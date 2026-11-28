@@ -43,8 +43,26 @@ function currencyForCountry(country: string | null): 'CAD' | 'USD' | 'EUR' {
   return 'USD'
 }
 
+// Soft defaults only — always one tap to change in the header's language
+// menu, so this favors simple, unambiguous mappings over exhaustively
+// covering every country that speaks each language. Scoped to where the
+// storefront actually ships (store.shipsTo: "Canada, USA & Europe"), not
+// every Francophone/Hispanophone country worldwide.
+const COUNTRY_LOCALE: Record<string, 'fr' | 'de' | 'es'> = {
+  FR: 'fr',
+  DE: 'de',
+  AT: 'de',
+  CH: 'de',
+  ES: 'es',
+}
+
+function localeForCountry(country: string | null): 'en' | 'fr' | 'de' | 'es' {
+  return (country && COUNTRY_LOCALE[country]) || 'en'
+}
+
 geoRouter.get('/geo', async (req, res) => {
   const country = await detectCountry(req)
   const currency = currencyForCountry(country)
-  res.json({ country, currency })
+  const locale = localeForCountry(country)
+  res.json({ country, currency, locale })
 })

@@ -1,5 +1,11 @@
-import { Routes, Route, useLocation } from 'react-router-dom'
+import { Routes, Route, useLocation, useNavigate } from 'react-router-dom'
 import { useEffect } from 'react'
+import {
+  supportedLocales,
+  getLocaleFromPathname,
+  getChosenLocale,
+  rememberChosenLocale,
+} from '@/lib/locale'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { CartDrawer } from '@/components/CartDrawer'
@@ -23,6 +29,55 @@ import AdminProducts from '@/pages/admin/AdminProducts'
 import AdminProductForm from '@/pages/admin/AdminProductForm'
 import AdminOrders from '@/pages/admin/AdminOrders'
 import AdminCategories from '@/pages/admin/AdminCategories'
+
+// One-time, IP-based "which language should this person see" check — the
+// same idea already used for currency (CurrencyContext fetches /api/geo
+// too), just applied to the locale prefix instead of a plain state value.
+// Only ever acts once per browser: landing directly on a /fr, /de or /es
+// link remembers that locale without a redirect (already correct), and
+// picking a language by hand in the header (LanguageMenu) remembers that
+// choice immediately — either way, once something is remembered, this never
+// runs again, so it can't silently flip a visitor back after they've chosen.
+function LocaleGeoRedirect() {
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (getChosenLocale()) return
+
+    const currentLocale = getLocaleFromPathname(location.pathname)
+    if (currentLocale !== 'en') {
+      rememberChosenLocale(currentLocale)
+      return
+    }
+
+    let cancelled = false
+    fetch('/api/geo')
+      .then((res) => res.json())
+      .then((data: { locale?: string }) => {
+        if (cancelled || getChosenLocale()) return
+        const suggested = data.locale
+        const match = (supportedLocales as readonly string[]).find((l) => l === suggested)
+        if (match && match !== 'en') {
+          rememberChosenLocale(match as (typeof supportedLocales)[number])
+          navigate(`/${match}${location.pathname}${location.search}`, { replace: true })
+        } else {
+          rememberChosenLocale('en')
+        }
+      })
+      .catch(() => {
+        if (!cancelled) rememberChosenLocale('en')
+      })
+    return () => {
+      cancelled = true
+    }
+    // Deliberately once-on-mount — this is a first-visit check, not
+    // something that should re-run on every route change.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return null
+}
 
 function ScrollToTop() {
   const { pathname, hash } = useLocation()
@@ -120,17 +175,20 @@ export default function App() {
           <AdminSection />
         </AdminAuthProvider>
       ) : (
-        <Routes>
-          {/* One explicit route per translated locale (not a generic
-              "/:lang/*") — a dynamic segment there would out-rank the
-              English "/*" below for every path, including plain English
-              ones like "/shop", since react-router scores a param above a
-              bare wildcard regardless of what it actually matches. */}
-          <Route path="/fr/*" element={<StorefrontLayout />} />
-          <Route path="/de/*" element={<StorefrontLayout />} />
-          <Route path="/es/*" element={<StorefrontLayout />} />
-          <Route path="/*" element={<StorefrontLayout />} />
-        </Routes>
+        <>
+          <LocaleGeoRedirect />
+          <Routes>
+            {/* One explicit route per translated locale (not a generic
+                "/:lang/*") — a dynamic segment there would out-rank the
+                English "/*" below for every path, including plain English
+                ones like "/shop", since react-router scores a param above a
+                bare wildcard regardless of what it actually matches. */}
+            <Route path="/fr/*" element={<StorefrontLayout />} />
+            <Route path="/de/*" element={<StorefrontLayout />} />
+            <Route path="/es/*" element={<StorefrontLayout />} />
+            <Route path="/*" element={<StorefrontLayout />} />
+          </Routes>
+        </>
       )}
     </>
   )

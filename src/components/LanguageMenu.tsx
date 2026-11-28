@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useLocale } from '@/hooks/useLocale'
 import { useDropdown } from '@/hooks/useDropdown'
-import { supportedLocales, localeLabels, stripLocalePrefix } from '@/lib/locale'
+import { supportedLocales, localeLabels, stripLocalePrefix, rememberChosenLocale } from '@/lib/locale'
 import { ChevronDown } from './icons'
 
 // Compact trigger (just the current language code) that expands into the
@@ -32,6 +32,7 @@ export function LanguageMenu() {
             <Link
               key={l}
               to={`${l === 'en' ? '' : `/${l}`}${bare}${location.search}`}
+              onClick={() => rememberChosenLocale(l)}
               className={`block px-3 py-1.5 text-xs tracking-widest uppercase ${
                 locale === l ? 'text-paper' : 'text-mist hover:text-paper/80'
               } transition-colors`}

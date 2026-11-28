@@ -34,3 +34,27 @@ export function getLocaleFromPathname(pathname: string): Locale {
   const match = pathname.match(/^\/(fr|de|es)(\/|$)/)
   return match ? (match[1] as Locale) : 'en'
 }
+
+// Once a locale is settled — by the one-time IP-based redirect on first
+// visit, by landing directly on a /fr, /de or /es link, or by a manual pick
+// in the header's language menu — it's remembered here so the geo redirect
+// (see App.tsx) never runs again and silently overrides a deliberate choice.
+const CHOSEN_LOCALE_KEY = 'witd:locale-chosen'
+
+export function getChosenLocale(): Locale | null {
+  try {
+    const saved = window.localStorage.getItem(CHOSEN_LOCALE_KEY)
+    return isLocale(saved ?? undefined) ? (saved as Locale) : null
+  } catch {
+    return null
+  }
+}
+
+export function rememberChosenLocale(locale: Locale): void {
+  try {
+    window.localStorage.setItem(CHOSEN_LOCALE_KEY, locale)
+  } catch {
+    /* localStorage can be blocked (private mode, etc.) — not persisting the
+       choice just means the geo check may run again next visit, not a crash */
+  }
+}
