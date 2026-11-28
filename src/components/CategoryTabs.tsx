@@ -65,13 +65,13 @@ export function CategoryTabs({ categories, onSelect }: CategoryTabsProps) {
       </div>
       <div
         aria-hidden="true"
-        className={`md:hidden pointer-events-none absolute right-0 top-0 bottom-2 w-10 bg-gradient-to-l from-black to-transparent transition-opacity duration-200 ${
+        className={`md:hidden pointer-events-none absolute right-0 top-0 bottom-2 w-6 bg-gradient-to-l from-black/60 to-transparent transition-opacity duration-200 ${
           canScrollRight ? 'opacity-100' : 'opacity-0'
         }`}
       />
       <div
         aria-hidden="true"
-        className={`md:hidden pointer-events-none absolute left-0 top-0 bottom-2 w-10 bg-gradient-to-r from-black to-transparent transition-opacity duration-200 ${
+        className={`md:hidden pointer-events-none absolute left-0 top-0 bottom-2 w-6 bg-gradient-to-r from-black/60 to-transparent transition-opacity duration-200 ${
           canScrollLeft ? 'opacity-100' : 'opacity-0'
         }`}
       />
