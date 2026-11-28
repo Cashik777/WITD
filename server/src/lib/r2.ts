@@ -58,15 +58,20 @@ export async function uploadProductImage(buffer: Buffer): Promise<string> {
   // needs, so nothing downstream loses quality versus processing the
   // original directly.
   //
-  // No .trim() here (unlike scripts/migrate_product_images.cjs, where every
-  // source photo comes from the same Printful mockup generator and is
-  // reliably framed identically) — two admin-uploaded photos that are
-  // otherwise the same size can still have a pixel or two of difference in
-  // where their actual content starts, and trim()'s bounding-box detection
-  // is sensitive enough to that that two "same size" uploads came out
-  // cropped to visibly different scales. Working from the untouched source
-  // means two identically-framed photos stay identically framed.
+  // .trim() was dropped here for a while (unlike
+  // scripts/migrate_product_images.cjs, where every source photo comes from
+  // the same Printful mockup generator and is reliably framed identically)
+  // because two admin-uploaded photos that were otherwise the same size
+  // could still come out cropped to visibly different scales from a pixel
+  // or two of noise at the edge. But without it, any upload with real empty
+  // margin around the garment (most non-Printful photos — a vendor photo, a
+  // differently-exported mockup) renders the garment floating small in the
+  // middle of the frame instead of filling it (reported directly — "the
+  // photos shrank"). A tolerant threshold (default is 10) ignores that kind
+  // of edge noise while still trimming genuine background margin, so real
+  // photos get cropped in close like Printful's own exports do.
   const base = await sharp(buffer)
+    .trim({ threshold: 30 })
     .flatten({ background: BG })
     .resize(1750, 1750, { fit: 'inside', withoutEnlargement: true })
     .toBuffer()

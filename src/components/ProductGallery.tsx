@@ -236,36 +236,62 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
   const viewportRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
   const zoomedRef = useRef(false)
-  const activeRef = useRef(0)
-  activeRef.current = active
 
-  const setTrackTransform = (index: number, dragPx: number, animated: boolean) => {
+  // Mobile swipe loops in either direction, matching the desktop arrows
+  // (which already wrap — see goTo below; reported directly that stopping
+  // dead at the last photo felt broken there too before). The sliding
+  // track is padded with one clone of the last photo before the first and
+  // one clone of the first photo after the last, so swiping past a real
+  // end lands on its clone; once that slide's animation finishes, the
+  // track silently snaps (no transition) to the matching real slide, which
+  // looks pixel-identical, so the loop is invisible.
+  const hasLoop = images.length > 1
+  const loopImages = hasLoop ? [images[images.length - 1], ...images, images[0]] : images
+  const [trackPos, setTrackPos] = useState(hasLoop ? 1 : 0)
+  const trackPosRef = useRef(trackPos)
+  trackPosRef.current = trackPos
+
+  const realIndexOf = (pos: number) => {
+    if (!hasLoop) return pos
+    if (pos <= 0) return images.length - 1
+    if (pos >= images.length + 1) return 0
+    return pos - 1
+  }
+
+  const setTrackTransform = (pos: number, dragPx: number, animated: boolean) => {
     const track = trackRef.current
     const viewport = viewportRef.current
     if (!track || !viewport) return
     const widthPx = viewport.clientWidth || 1
-    let dragPercent = (dragPx / widthPx) * 100
-    // Resistance past the first/last photo — a drag that goes nowhere still
-    // gives a little visual "give" instead of feeling like a dead stop.
-    if ((index === 0 && dragPx > 0) || (index === images.length - 1 && dragPx < 0)) {
-      dragPercent *= 0.3
-    }
+    const dragPercent = (dragPx / widthPx) * 100
     track.style.transition = animated ? 'transform 250ms ease-out' : 'none'
-    track.style.transform = `translateX(calc(${-index * 100}% + ${dragPercent}%))`
+    track.style.transform = `translateX(calc(${-pos * 100}% + ${dragPercent}%))`
   }
 
   // Reset to the first image whenever the color (and therefore the image
   // set) changes, and keep the mobile track in sync.
   useEffect(() => {
     setActive(0)
-    setTrackTransform(0, 0, false)
+    const startPos = images.length > 1 ? 1 : 0
+    setTrackPos(startPos)
+    setTrackTransform(startPos, 0, false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [images])
 
+  // Plays the slide to wherever trackPos now points (a real slide, or —
+  // mid-loop — a clone), then, only for a clone position, silently rebases
+  // to the real slide it's standing in for once that slide finishes.
   useEffect(() => {
-    setTrackTransform(active, 0, true)
+    setTrackTransform(trackPos, 0, true)
+    if (!hasLoop || (trackPos !== 0 && trackPos !== images.length + 1)) return
+    const settledPos = trackPos === 0 ? images.length : 1
+    const id = window.setTimeout(() => {
+      setTrackTransform(settledPos, 0, false)
+      setTrackPos(settledPos)
+    }, 260)
+    return () => window.clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active])
+  }, [trackPos])
 
   // The mobile track used to rely on native overflow-x-auto scroll-snap,
   // with touch-action telling the browser which axis to hand it versus the
@@ -308,7 +334,7 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
       if (gesture.mode === 'horizontal') {
         e.preventDefault()
         gesture.lastDx = dx
-        setTrackTransform(activeRef.current, dx, false)
+        setTrackTransform(trackPosRef.current, dx, false)
       }
       // mode === 'vertical': untouched on purpose — the browser scrolls the page.
     }
@@ -318,13 +344,19 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
       const el2 = viewportRef.current
       const widthPx = el2?.clientWidth || 1
       const ratio = gesture.lastDx / widthPx
-      const current = activeRef.current
+      const current = trackPosRef.current
       let next = current
-      if (ratio < -SWIPE_COMMIT_RATIO && current < images.length - 1) next = current + 1
-      else if (ratio > SWIPE_COMMIT_RATIO && current > 0) next = current - 1
+      if (hasLoop) {
+        if (ratio < -SWIPE_COMMIT_RATIO) next = current + 1
+        else if (ratio > SWIPE_COMMIT_RATIO) next = current - 1
+      }
       gesture.mode = 'none'
-      if (next !== current) setActive(next)
-      else setTrackTransform(current, 0, true)
+      if (next !== current) {
+        setTrackPos(next)
+        setActive(realIndexOf(next))
+      } else {
+        setTrackTransform(current, 0, true)
+      }
     }
 
     el.addEventListener('touchstart', onTouchStart, { passive: true })
@@ -340,11 +372,19 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [images.length])
 
-  // Wraps at both ends on desktop (arrows have no page-number readout, so a
-  // dead stop at the last photo reads as "broken button," not "end of
-  // list") — mobile's drag release above clamps instead, which suits a
-  // physical swipe gesture better than a sudden wraparound jump would.
-  const goTo = (delta: number) => setActive((a) => (a + delta + images.length) % images.length)
+  // Wraps at both ends (arrows have no page-number readout, so a dead stop
+  // at the last photo reads as "broken button," not "end of list") — same
+  // reasoning the mobile track's loop above follows. Desktop swaps the
+  // single visible image directly rather than sliding a track, so it just
+  // needs to keep the (hidden, but still mounted) mobile track's position
+  // in step in case the viewport is resized into mobile layout later.
+  const goTo = (delta: number) => {
+    const next = (active + delta + images.length) % images.length
+    setActive(next)
+    const nextPos = hasLoop ? next + 1 : next
+    setTrackPos(nextPos)
+    setTrackTransform(nextPos, 0, false)
+  }
 
   return (
     <div>
@@ -354,12 +394,12 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
           the top and bottom of every photo on a phone. */}
       <div ref={viewportRef} className="md:hidden w-full overflow-hidden aspect-[4/5] bg-[#151412]">
         <div ref={trackRef} className="flex w-full h-full">
-          {images.map((img, i) => (
+          {loopImages.map((img, i) => (
             <MobileZoomableImage
-              key={img + i}
+              key={`${img}-${i}`}
               src={productImage(img, GALLERY_WIDTH, GALLERY_HEIGHT)}
               alt={name}
-              isActive={active === i}
+              isActive={trackPos === i}
               onZoomChange={(z) => {
                 zoomedRef.current = z
               }}
