@@ -12,6 +12,7 @@ import type { SortOption } from '@/types/product'
 import { useLocale } from '@/hooks/useLocale'
 import { useSortLabels } from '@/hooks/useSortLabels'
 import { useCategoryLabel, useFilterLabels } from '@/hooks/useFilterLabels'
+import { CategoryTabs } from '@/components/CategoryTabs'
 
 // Every nav entry point into this page (header "Shop"/"New Drop", footer
 // "Bestsellers", category tabs, etc.) renders the same /shop route without
@@ -91,28 +92,18 @@ function ShopView() {
         <p className="mt-3 text-sm text-paper/70">{t('shop.subtitle')}</p>
       </div>
 
-      <div className="mt-10 flex items-center gap-2 overflow-x-auto pb-2 -mx-5 px-5 md:mx-0 md:px-0">
-        {availableCategories.map((cat) => {
-          const active = cat === 'All' ? filters.category.length === 0 : filters.category.includes(cat)
-          return (
-            <button
-              key={cat}
-              onClick={() => {
-                if (cat === 'All') {
-                  clearFilters()
-                } else {
-                  clearFilters()
-                  toggleFilter('category', cat)
-                }
-              }}
-              className={`shrink-0 px-4 py-2 text-xs tracking-widest uppercase border transition-colors ${
-                active ? 'bg-paper text-black border-paper' : 'border-line text-paper/70 hover:border-mist'
-              }`}
-            >
-              {cat === 'All' ? t('shop.all') : categoryLabel(cat)}
-            </button>
-          )
-        })}
+      <div className="mt-10">
+        <CategoryTabs
+          categories={availableCategories.map((cat) => ({
+            key: cat,
+            label: cat === 'All' ? t('shop.all') : categoryLabel(cat),
+            active: cat === 'All' ? filters.category.length === 0 : filters.category.includes(cat),
+          }))}
+          onSelect={(cat) => {
+            clearFilters()
+            if (cat !== 'All') toggleFilter('category', cat)
+          }}
+        />
       </div>
 
       <div className="mt-6 flex items-center justify-between border-y border-line py-3">
