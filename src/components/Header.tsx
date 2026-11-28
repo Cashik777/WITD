@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { WitdSymbol } from './WitdSymbol'
 import { SearchIcon, BagIcon, UserIcon, MenuIcon } from './icons'
 import { useCart } from '@/hooks/useCart'
@@ -9,7 +9,9 @@ import { shippingPolicy, store } from '@/lib/store'
 import { MobileNav } from './MobileNav'
 import { LL } from './LL'
 import { useLocale } from '@/hooks/useLocale'
-import { supportedLocales, localeLabels, stripLocalePrefix } from '@/lib/locale'
+import { stripLocalePrefix } from '@/lib/locale'
+import { LanguageSwitcher } from './LanguageSwitcher'
+import { CurrencySwitcher } from './CurrencySwitcher'
 
 function useNavLinks() {
   const { t } = useLocale()
@@ -31,53 +33,6 @@ function isNavLinkActive(to: string, pathname: string, search: string): boolean 
   const linkCollection = new URLSearchParams(linkQuery ?? '').get('collection')
   const currentCollection = new URLSearchParams(search).get('collection')
   return linkCollection === currentCollection
-}
-
-function LanguageSwitcher() {
-  const { locale } = useLocale()
-  const location = useLocation()
-  const bare = stripLocalePrefix(location.pathname)
-
-  return (
-    <div className="flex items-center text-[11px] tracking-widest">
-      {supportedLocales.map((l, i) => (
-        <Link
-          key={l}
-          to={`${l === 'en' ? '' : `/${l}`}${bare}${location.search}`}
-          className={`px-1.5 ${i === 0 ? '' : 'border-l border-line'} ${
-            locale === l ? 'text-paper' : 'text-mist hover:text-paper/80'
-          } transition-colors`}
-        >
-          {localeLabels[l]}
-        </Link>
-      ))}
-    </div>
-  )
-}
-
-function CurrencySwitcher() {
-  const { t } = useLocale()
-  const { currency, setCurrency, locked } = useCurrency()
-
-  return (
-    <div
-      className={`flex items-center text-[11px] tracking-widest ${locked ? 'opacity-40' : ''}`}
-      title={locked ? t('header.currencyLocked') : undefined}
-    >
-      {(['CAD', 'USD', 'EUR'] as const).map((c, i) => (
-        <button
-          key={c}
-          onClick={() => !locked && setCurrency(c)}
-          disabled={locked}
-          className={`px-1.5 ${i === 0 ? '' : 'border-l border-line'} ${
-            currency === c ? 'text-paper' : 'text-mist hover:text-paper/80'
-          } ${locked ? 'cursor-not-allowed' : ''} transition-colors`}
-        >
-          {c}
-        </button>
-      ))}
-    </div>
-  )
 }
 
 export function Header() {
@@ -134,8 +89,14 @@ export function Header() {
           </nav>
 
           <div className="flex items-center gap-4 md:gap-5 text-paper">
-            <LanguageSwitcher />
-            <CurrencySwitcher />
+            {/* Four locale links plus three currency buttons don't fit next
+                to the search/cart icons at phone widths without pushing them
+                off-screen (reported directly) — desktop-only here, and
+                reachable from the mobile nav drawer instead (MobileNav.tsx). */}
+            <div className="hidden md:flex items-center gap-5">
+              <LanguageSwitcher />
+              <CurrencySwitcher />
+            </div>
             <LL to="/search" aria-label={t('nav.search')} className="hover:opacity-70 transition-opacity">
               <SearchIcon />
             </LL>

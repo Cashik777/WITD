@@ -4,6 +4,8 @@ import { WitdSymbol } from './WitdSymbol'
 import { CloseIcon } from './icons'
 import { LL } from './LL'
 import { useLocale } from '@/hooks/useLocale'
+import { LanguageSwitcher } from './LanguageSwitcher'
+import { CurrencySwitcher } from './CurrencySwitcher'
 
 interface MobileNavProps {
   open: boolean
@@ -68,8 +70,10 @@ export function MobileNav({ open, onClose, links }: MobileNavProps) {
           ))}
         </nav>
 
-        <div className="mt-auto px-5 py-6 text-xs text-mist tracking-wide">
-          {t('mobileNav.tagline')}
+        <div className="mt-auto px-5 py-6 border-t border-line flex flex-col gap-3">
+          <LanguageSwitcher />
+          <CurrencySwitcher />
+          <p className="mt-1 text-xs text-mist tracking-wide">{t('mobileNav.tagline')}</p>
         </div>
       </div>
     </div>

@@ -9,11 +9,13 @@
 
   html {
     scroll-behavior: smooth;
+    overflow-x: hidden;
   }
 
   body {
     @apply bg-black text-paper antialiased;
     font-family: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+    overflow-x: hidden;
   }
 
   .font-display {
