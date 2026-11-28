@@ -317,6 +317,21 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
         gesture.mode = 'none'
         return
       }
+      // A swipe fast enough to start again before the previous one's 260ms
+      // clone-settle timer (below) has fired left trackPos sitting on a
+      // clone — rebase it to the real slide it mirrors right now, updating
+      // the ref synchronously so this (native, not React-scheduled) handler
+      // always sees a real position. Without this, a quick run of swipes in
+      // one direction could walk trackPos past the single clone on that
+      // side into a loop-array slot with no slide in it at all — the "photo
+      // stops loading / won't swipe anymore" reported directly after
+      // swiping right many times then left a few.
+      if (hasLoop && (trackPosRef.current === 0 || trackPosRef.current === images.length + 1)) {
+        const settled = trackPosRef.current === 0 ? images.length : 1
+        trackPosRef.current = settled
+        setTrackTransform(settled, 0, false)
+        setTrackPos(settled)
+      }
       gesture.mode = 'none'
       gesture.startX = e.touches[0].clientX
       gesture.startY = e.touches[0].clientY
@@ -349,6 +364,9 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
       if (hasLoop) {
         if (ratio < -SWIPE_COMMIT_RATIO) next = current + 1
         else if (ratio > SWIPE_COMMIT_RATIO) next = current - 1
+        // Belt and suspenders alongside the onTouchStart rebase above: never
+        // step further than the one clone on either side exists for.
+        next = Math.max(0, Math.min(images.length + 1, next))
       }
       gesture.mode = 'none'
       if (next !== current) {
