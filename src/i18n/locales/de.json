@@ -189,8 +189,7 @@
     "freeReturns": "{{days}} Tage kostenlose Rückgabe",
     "currencyLocked": "Die Währung ist gesperrt, solange sich Artikel in Ihrem Warenkorb befinden",
     "language": "Sprache",
-    "currency": "Währung",
-    "languageAndCurrency": "Sprache und Währung"
+    "currency": "Währung"
   },
   "product": {
     "new": "Neu",

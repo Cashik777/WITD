@@ -189,8 +189,7 @@
     "freeReturns": "Free {{days}}-day returns",
     "currencyLocked": "Currency is locked while your cart has items",
     "language": "Language",
-    "currency": "Currency",
-    "languageAndCurrency": "Language and currency"
+    "currency": "Currency"
   },
   "product": {
     "new": "New",

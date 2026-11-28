@@ -189,8 +189,7 @@
     "freeReturns": "Retours gratuits sous {{days}} jours",
     "currencyLocked": "La devise est verrouillée tant que votre panier contient des articles",
     "language": "Langue",
-    "currency": "Devise",
-    "languageAndCurrency": "Langue et devise"
+    "currency": "Devise"
   },
   "product": {
     "new": "Nouveau",

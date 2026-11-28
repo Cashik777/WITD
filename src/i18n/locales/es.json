@@ -189,8 +189,7 @@
     "freeReturns": "Devoluciones gratis en {{days}} días",
     "currencyLocked": "La moneda está bloqueada mientras tu carrito tenga artículos",
     "language": "Idioma",
-    "currency": "Moneda",
-    "languageAndCurrency": "Idioma y moneda"
+    "currency": "Moneda"
   },
   "product": {
     "new": "Nuevo",
