@@ -187,7 +187,10 @@
   "header": {
     "freeShipping": "Free shipping over {{amount}}",
     "freeReturns": "Free {{days}}-day returns",
-    "currencyLocked": "Currency is locked while your cart has items"
+    "currencyLocked": "Currency is locked while your cart has items",
+    "language": "Language",
+    "currency": "Currency",
+    "languageAndCurrency": "Language and currency"
   },
   "product": {
     "new": "New",

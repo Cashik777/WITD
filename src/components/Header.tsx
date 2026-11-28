@@ -10,8 +10,7 @@ import { MobileNav } from './MobileNav'
 import { LL } from './LL'
 import { useLocale } from '@/hooks/useLocale'
 import { stripLocalePrefix } from '@/lib/locale'
-import { LanguageSwitcher } from './LanguageSwitcher'
-import { CurrencySwitcher } from './CurrencySwitcher'
+import { LocaleCurrencyMenu } from './LocaleCurrencyMenu'
 
 function useNavLinks() {
   const { t } = useLocale()
@@ -89,14 +88,7 @@ export function Header() {
           </nav>
 
           <div className="flex items-center gap-4 md:gap-5 text-paper">
-            {/* Four locale links plus three currency buttons don't fit next
-                to the search/cart icons at phone widths without pushing them
-                off-screen (reported directly) — desktop-only here, and
-                reachable from the mobile nav drawer instead (MobileNav.tsx). */}
-            <div className="hidden md:flex items-center gap-5">
-              <LanguageSwitcher />
-              <CurrencySwitcher />
-            </div>
+            <LocaleCurrencyMenu />
             <LL to="/search" aria-label={t('nav.search')} className="hover:opacity-70 transition-opacity">
               <SearchIcon />
             </LL>
