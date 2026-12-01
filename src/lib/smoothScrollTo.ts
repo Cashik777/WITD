@@ -1,10 +1,14 @@
 // Native `scrollIntoView({ behavior: 'smooth' })` uses the browser's own
-// (usually fairly linear/abrupt) easing with no control over duration — it
-// reads as a mechanical snap rather than the gentle ease-out feel used for
-// every other motion on the site (see tailwind.config.js's `ease-witd`,
-// cubic-bezier(0.22, 1, 0.36, 1)). This re-implements that exact curve in
-// JS (the standard Newton-Raphson/bisection solver browsers use internally
-// for CSS cubic-bezier()) so a horizontal scroll can share the same feel.
+// easing with no control over duration — reads as a mechanical snap. The
+// site's own `ease-witd` (cubic-bezier(0.22, 1, 0.36, 1), tailwind.config.js)
+// isn't a better fit here either: it's tuned for short UI micro-transitions
+// and front-loads almost all of its motion into the first third of the
+// duration, so over a visible scroll distance it reads as a quick snap
+// followed by a long, confusing hang rather than a glide. A symmetric
+// ease-in-out-cubic (gentle start, gentle finish, speed peaks in the
+// middle) is what actually reads as smooth for this kind of motion. This
+// re-implements that curve in JS (the standard Newton-Raphson/bisection
+// solver browsers use internally for CSS cubic-bezier()).
 function cubicBezier(p1x: number, p1y: number, p2x: number, p2y: number) {
   const a = (a1: number, a2: number) => 1 - 3 * a2 + 3 * a1
   const b = (a1: number, a2: number) => 3 * a2 - 6 * a1
@@ -26,9 +30,9 @@ function cubicBezier(p1x: number, p1y: number, p2x: number, p2y: number) {
   return (x: number) => (x <= 0 ? 0 : x >= 1 ? 1 : calc(getTForX(x), p1y, p2y))
 }
 
-const easeWitd = cubicBezier(0.22, 1, 0.36, 1)
+const easeInOutCubic = cubicBezier(0.65, 0, 0.35, 1)
 
-export function smoothScrollTo(el: HTMLElement, targetLeft: number, duration = 500): void {
+export function smoothScrollTo(el: HTMLElement, targetLeft: number, duration = 600): void {
   const startLeft = el.scrollLeft
   const change = targetLeft - startLeft
   if (change === 0) return
@@ -36,7 +40,7 @@ export function smoothScrollTo(el: HTMLElement, targetLeft: number, duration = 5
 
   function step(now: number) {
     const progress = Math.min((now - startTime) / duration, 1)
-    el.scrollLeft = startLeft + change * easeWitd(progress)
+    el.scrollLeft = startLeft + change * easeInOutCubic(progress)
     if (progress < 1) requestAnimationFrame(step)
   }
   requestAnimationFrame(step)
