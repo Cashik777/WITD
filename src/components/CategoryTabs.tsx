@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { smoothScrollTo } from '@/lib/smoothScrollTo'
 
 interface CategoryTabsProps {
   categories: { key: string; label: string; active: boolean }[]
@@ -44,8 +45,12 @@ export function CategoryTabs({ categories, onSelect }: CategoryTabsProps) {
   // picking a tab, or a direct link straight into a category.
   const activeKey = categories.find((c) => c.active)?.key
   useEffect(() => {
-    if (!activeKey) return
-    itemRefs.current[activeKey]?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+    const container = scrollRef.current
+    const tab = activeKey ? itemRefs.current[activeKey] : null
+    if (!container || !tab) return
+    const target = tab.offsetLeft - container.clientWidth / 2 + tab.offsetWidth / 2
+    const max = container.scrollWidth - container.clientWidth
+    smoothScrollTo(container, Math.max(0, Math.min(target, max)))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeKey])
 
