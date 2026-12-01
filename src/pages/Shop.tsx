@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useProducts } from '@/hooks/useProducts'
 import { useFilteredProducts } from '@/hooks/useFilteredProducts'
 import { ProductGrid } from '@/components/ProductGrid'
 import { FilterPanel } from '@/components/FilterPanel'
 import { FilterDrawer } from '@/components/FilterDrawer'
+import { Pagination } from '@/components/Pagination'
 import { activeFilterChips } from '@/lib/filters'
 import { ChevronDown, CloseIcon } from '@/components/icons'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
@@ -13,6 +14,10 @@ import { useLocale } from '@/hooks/useLocale'
 import { useSortLabels } from '@/hooks/useSortLabels'
 import { useCategoryLabel, useFilterLabels } from '@/hooks/useFilterLabels'
 import { CategoryTabs } from '@/components/CategoryTabs'
+
+// 7 rows x 4 columns at desktop width — any view (All or a single category)
+// beyond that splits into pages instead of growing the grid indefinitely.
+const PAGE_SIZE = 28
 
 // Every nav entry point into this page (header "Shop"/"New Drop", footer
 // "Bestsellers", category tabs, etc.) renders the same /shop route without
@@ -57,6 +62,27 @@ function ShopView() {
     if (initialCollection) toggleFilter('collection', initialCollection)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  const [page, setPage] = useState(1)
+  // Any change to which products match (filters, sort, category) invalidates
+  // whatever page we were on — staying on "page 3" after narrowing down to
+  // 5 results would just show an empty grid.
+  useEffect(() => {
+    setPage(1)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters, sort])
+  const totalPages = Math.max(1, Math.ceil(result.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const pagedResult = result.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+  const gridRef = useRef<HTMLDivElement>(null)
+  const isFirstPageRender = useRef(true)
+  useEffect(() => {
+    if (isFirstPageRender.current) {
+      isFirstPageRender.current = false
+      return
+    }
+    gridRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [currentPage])
 
   const chips = activeFilterChips(filters)
   // Only list categories that actually have stock in the top nav — an empty
@@ -168,12 +194,15 @@ function ShopView() {
         </div>
       )}
 
-      <div className="mt-10 grid md:grid-cols-[220px_1fr] gap-12">
+      <div ref={gridRef} className="mt-10 grid md:grid-cols-[220px_1fr] gap-12 scroll-mt-24">
         <aside className="hidden md:block">
           <FilterPanel products={products} filters={filters} toggleFilter={toggleFilter} clearFilters={clearFilters} />
         </aside>
 
-        <ProductGrid products={result} />
+        <div>
+          <ProductGrid products={pagedResult} />
+          <Pagination page={currentPage} totalPages={totalPages} onChange={setPage} />
+        </div>
       </div>
 
       <FilterDrawer

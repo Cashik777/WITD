@@ -40,7 +40,10 @@
     "all": "Tout",
     "pieceCount": "{{count}} pièce",
     "pieceCount_plural": "{{count}} pièces",
-    "sortBy": "Trier : {{label}}"
+    "sortBy": "Trier : {{label}}",
+    "pagination": "Pagination",
+    "prevPage": "Précédent",
+    "nextPage": "Suivant"
   },
   "cart": {
     "title": "Panier",

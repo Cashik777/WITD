@@ -40,7 +40,10 @@
     "all": "Todo",
     "pieceCount": "{{count}} pieza",
     "pieceCount_plural": "{{count}} piezas",
-    "sortBy": "Ordenar: {{label}}"
+    "sortBy": "Ordenar: {{label}}",
+    "pagination": "Paginación",
+    "prevPage": "Anterior",
+    "nextPage": "Siguiente"
   },
   "cart": {
     "title": "Carrito",

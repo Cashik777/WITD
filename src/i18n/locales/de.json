@@ -40,7 +40,10 @@
     "all": "Alle",
     "pieceCount": "{{count}} Stück",
     "pieceCount_plural": "{{count}} Stück",
-    "sortBy": "Sortieren: {{label}}"
+    "sortBy": "Sortieren: {{label}}",
+    "pagination": "Seitennummerierung",
+    "prevPage": "Zurück",
+    "nextPage": "Weiter"
   },
   "cart": {
     "title": "Warenkorb",
