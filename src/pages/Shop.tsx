@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLocation, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useProducts } from '@/hooks/useProducts'
 import { useFilteredProducts } from '@/hooks/useFilteredProducts'
 import { ProductGrid } from '@/components/ProductGrid'
@@ -27,7 +27,8 @@ export default function Shop() {
 }
 
 function ShopView() {
-  const { t } = useLocale()
+  const { t, path } = useLocale()
+  const navigate = useNavigate()
   useDocumentMeta(t('meta.shopTitle'), t('meta.shopDescription'))
   const sortLabels = useSortLabels()
   const categoryLabel = useCategoryLabel()
@@ -102,6 +103,9 @@ function ShopView() {
           onSelect={(cat) => {
             clearFilters()
             if (cat !== 'All') toggleFilter('category', cat)
+            // Reflect the choice in the URL so a reload (or a shared/bookmarked
+            // link) lands back on the same category instead of resetting to All.
+            navigate(path(cat === 'All' ? '/shop' : `/shop?category=${encodeURIComponent(cat)}`), { replace: true })
           }}
         />
       </div>
