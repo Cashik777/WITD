@@ -43,12 +43,26 @@ export function CategoryTabs({ categories, onSelect }: CategoryTabsProps) {
   // active tab into view here instead, on mount/whenever it changes, lands
   // correctly however the component got to this state: a fresh mount from
   // picking a tab, or a direct link straight into a category.
+  //
+  // Nudge toward whichever edge the tab is nearest, rather than forcing it
+  // to the center — a small directional slide reads as "the strip followed
+  // your tap", where re-centering every time reads as a bigger, less
+  // predictable jump (and does nothing at all once the active tab is
+  // already near the middle).
   const activeKey = categories.find((c) => c.active)?.key
   useEffect(() => {
     const container = scrollRef.current
     const tab = activeKey ? itemRefs.current[activeKey] : null
     if (!container || !tab) return
-    const target = tab.offsetLeft - container.clientWidth / 2 + tab.offsetWidth / 2
+    const padding = 24
+    const visibleLeft = container.scrollLeft
+    const visibleRight = container.scrollLeft + container.clientWidth
+    let target = container.scrollLeft
+    if (tab.offsetLeft < visibleLeft + padding) {
+      target = tab.offsetLeft - padding
+    } else if (tab.offsetLeft + tab.offsetWidth > visibleRight - padding) {
+      target = tab.offsetLeft + tab.offsetWidth - container.clientWidth + padding
+    }
     const max = container.scrollWidth - container.clientWidth
     smoothScrollTo(container, Math.max(0, Math.min(target, max)))
     // eslint-disable-next-line react-hooks/exhaustive-deps
