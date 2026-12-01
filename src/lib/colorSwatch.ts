@@ -81,4 +81,15 @@ export const colorSwatch: Record<string, string | string[]> = {
   'G. Dyed Blue Grey': '#676D83',
   'G. Dyed Misty Grey': '#878D89',
   'G. Dyed Blush': '#CCA39F',
+  // Beyond the Known / Pure Intention / Elastic Reality / Self-Written /
+  // Infinite Potential / Self in Others (Independent SS4500)
+  'Black Camo': ['#1A1A18', '#3B3A35'],
+  'Classic Navy': '#1B2A4A',
+  Red: '#B5282A',
+  'Forest Camo': ['#2E3B26', '#5C6B45'],
+  'Gunmetal Heather': '#53575C',
+  Peach: '#F3B88A',
+  'Blue Aqua': '#5FB8C4',
+  'Light Pink': '#E8B9C2',
+  Mint: '#A8D5BA',
 }
