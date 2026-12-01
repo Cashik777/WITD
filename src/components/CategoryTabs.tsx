@@ -35,10 +35,19 @@ export function CategoryTabs({ categories, onSelect }: CategoryTabsProps) {
     }
   }, [categories.length])
 
-  const handleSelect = (key: string) => {
-    onSelect(key)
-    itemRefs.current[key]?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
-  }
+  // Picking a category now updates the URL (so a reload keeps it), and the
+  // Shop page remounts on every URL change — which recreates this whole
+  // strip from scratch, wiping out any scroll position an imperative
+  // scrollIntoView() in a click handler had just started. Scrolling the
+  // active tab into view here instead, on mount/whenever it changes, lands
+  // correctly however the component got to this state: a fresh mount from
+  // picking a tab, or a direct link straight into a category.
+  const activeKey = categories.find((c) => c.active)?.key
+  useEffect(() => {
+    if (!activeKey) return
+    itemRefs.current[activeKey]?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeKey])
 
   return (
     <div className="relative -mx-5 md:mx-0">
@@ -53,7 +62,7 @@ export function CategoryTabs({ categories, onSelect }: CategoryTabsProps) {
             ref={(el) => {
               itemRefs.current[cat.key] = el
             }}
-            onClick={() => handleSelect(cat.key)}
+            onClick={() => onSelect(cat.key)}
             style={{ scrollSnapAlign: 'start' }}
             className={`shrink-0 px-4 py-2 text-xs tracking-widest uppercase border transition-colors ${
               cat.active ? 'bg-paper text-black border-paper' : 'border-line text-paper/70 hover:border-mist'
