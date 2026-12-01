@@ -74,6 +74,8 @@ export default function AdminProductForm() {
   const [categories, setCategories] = useState<Category[]>([])
   const [colorImages, setColorImages] = useState<Record<string, string[]>>({})
   const [uploadingKey, setUploadingKey] = useState<string | null>(null)
+  const [draggingSlot, setDraggingSlot] = useState<{ color: string; index: number } | null>(null)
+  const [dragOverKey, setDragOverKey] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -158,6 +160,18 @@ export default function AdminProductForm() {
 
   const removeSlot = (color: string, index: number) => {
     setColorImages((prev) => ({ ...prev, [color]: slotsFor(prev, color).filter((_, i) => i !== index) }))
+  }
+
+  // The first two slots double as `images`/`hoverImage` on save (see
+  // handleSubmit) — dragging a photo to reorder is how an admin picks which
+  // upload is "front" vs "back" vs an extra angle, not just cosmetic.
+  const reorderSlots = (color: string, fromIndex: number, toIndex: number) => {
+    setColorImages((prev) => {
+      const slots = [...slotsFor(prev, color)]
+      const [moved] = slots.splice(fromIndex, 1)
+      slots.splice(toIndex, 0, moved)
+      return { ...prev, [color]: slots }
+    })
   }
 
   const handleSlotUpload = async (color: string, index: number, file: File) => {
@@ -375,8 +389,10 @@ export default function AdminProductForm() {
           <label className={label}>Product Photos</label>
           <p className="text-xs text-mist mb-3">
             Upload a front (required) and back (optional) photo for each color — type colors above first. Use + to
-            add extra photos, × to remove any of them. Upload a transparent PNG (the same export Printful's mockup
-            generator makes) — it gets flattened onto the brand's dark background and resized automatically.
+            add extra photos, × to remove any of them. Drag a photo onto another to reorder them — the first two
+            slots are what show as the front/back everywhere on the site. Upload a transparent PNG (the same export
+            Printful's mockup generator makes) — it gets flattened onto the brand's dark background and resized
+            automatically.
           </p>
           {colorList.length === 0 ? (
             <p className="text-xs text-mist">Add colors above first — photo slots appear here per color.</p>
@@ -396,8 +412,42 @@ export default function AdminProductForm() {
                           <div key={index}>
                             <p className="text-[10px] tracking-widest uppercase text-mist mb-1">{slotLabel}</p>
                             {url ? (
-                              <div className="relative w-20 h-24 bg-[#151412]">
-                                <img src={productImage(url, 180, 210)} alt="" className="w-full h-full object-cover" />
+                              <div
+                                draggable
+                                onDragStart={(e) => {
+                                  setDraggingSlot({ color, index })
+                                  e.dataTransfer.effectAllowed = 'move'
+                                }}
+                                onDragEnd={() => {
+                                  setDraggingSlot(null)
+                                  setDragOverKey(null)
+                                }}
+                                onDragOver={(e) => {
+                                  if (!draggingSlot || draggingSlot.color !== color) return
+                                  e.preventDefault()
+                                  e.dataTransfer.dropEffect = 'move'
+                                  setDragOverKey(key)
+                                }}
+                                onDragLeave={() => setDragOverKey((k) => (k === key ? null : k))}
+                                onDrop={(e) => {
+                                  e.preventDefault()
+                                  if (draggingSlot && draggingSlot.color === color && draggingSlot.index !== index) {
+                                    reorderSlots(color, draggingSlot.index, index)
+                                  }
+                                  setDraggingSlot(null)
+                                  setDragOverKey(null)
+                                }}
+                                className={`relative w-20 h-24 bg-[#151412] cursor-grab active:cursor-grabbing transition-opacity ${
+                                  draggingSlot?.color === color && draggingSlot.index === index ? 'opacity-30' : ''
+                                } ${dragOverKey === key && draggingSlot?.index !== index ? 'ring-2 ring-paper' : ''}`}
+                                title="Drag to reorder"
+                              >
+                                <img
+                                  src={productImage(url, 180, 210)}
+                                  alt=""
+                                  draggable={false}
+                                  className="w-full h-full object-cover pointer-events-none"
+                                />
                                 <button
                                   type="button"
                                   onClick={() => removeSlot(color, index)}
