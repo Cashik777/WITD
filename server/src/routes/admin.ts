@@ -27,6 +27,11 @@ adminRouter.get('/health', async (_req, res) => {
   res.json({
     ok: true,
     stripeConfigured: isStripeConfigured,
+    // Distinct from stripeConfigured (which only checks the secret key):
+    // without this, /api/webhooks/stripe refuses every event (see its own
+    // check), so payment still succeeds but fulfillment/confirmation email
+    // never fires and the order sits "pending" forever. Worth its own flag.
+    stripeWebhookConfigured: Boolean(process.env.STRIPE_WEBHOOK_SECRET),
     printfulConfigured: Boolean(process.env.PRINTFUL_API_KEY && process.env.PRINTFUL_STORE_ID),
     printifyConfigured: Boolean(process.env.PRINTIFY_API_KEY && process.env.PRINTIFY_SHOP_ID),
     databaseConfigured: isUsingDatabase,
