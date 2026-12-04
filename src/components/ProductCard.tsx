@@ -11,6 +11,7 @@ import { productImage } from '@/lib/productImage'
 import { localizedProductText } from '@/lib/productText'
 import { useFilterLabels } from '@/hooks/useFilterLabels'
 import { sizeLabel } from '@/lib/sizeLabel'
+import { sizesAvailableForColor } from '@/lib/variantAvailability'
 
 export function ProductCard({ product }: { product: Product }) {
   const [hovered, setHovered] = useState(false)
@@ -104,7 +105,7 @@ export function ProductCard({ product }: { product: Product }) {
           <div className="absolute bottom-0 left-0 right-0 bg-paper p-2.5">
             <p className="text-[10px] tracking-widest uppercase text-black/60 mb-1.5 px-0.5">{t('product.selectSize')}</p>
             <div className="flex flex-wrap gap-1.5">
-              {product.availableSizes.map((s) => (
+              {sizesAvailableForColor(product, product.colors[0] ?? null).map((s) => (
                 <button
                   key={s}
                   onClick={(e) => pickSize(e, s)}

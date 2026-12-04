@@ -7,7 +7,7 @@ import { couponRepository } from '../data/couponsDb.js'
 import { generateOrderNumber } from '../lib/orderNumber.js'
 import { requireCustomer, type CustomerRequest } from '../lib/requireCustomer.js'
 import type { Order, OrderItem } from '../models/Order.js'
-import type { Product } from '../models/Product.js'
+import { variantKey, type Product } from '../models/Product.js'
 
 export const checkoutRouter = Router()
 
@@ -87,6 +87,18 @@ checkoutRouter.post('/create-checkout-session', async (req, res) => {
       }
       if (!product.availableSizes.includes(raw.size)) {
         return res.status(400).json({ error: `${product.name} is not available in size ${raw.size}.` })
+      }
+      // Not every color carries every size `availableSizes` lists (Printful
+      // often only stocks a garment's largest/smallest sizes in a subset of
+      // colorways) — providerVariantMappings is the real source of truth for
+      // a given color+size combo. Reject here rather than letting a customer
+      // pay for something PrintfulProvider.createOrder can't actually submit
+      // (see its own comment on why a missing mapping throws there too).
+      if (
+        Object.keys(product.providerVariantMappings).length > 0 &&
+        !product.providerVariantMappings[variantKey(raw.color, raw.size)]
+      ) {
+        return res.status(400).json({ error: `${product.name} is not available in ${raw.color} / ${raw.size}.` })
       }
       items.push({
         productId: product.id,

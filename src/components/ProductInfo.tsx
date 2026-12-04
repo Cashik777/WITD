@@ -9,6 +9,7 @@ import { translateFit, translateMaterials, translateCare } from '@/lib/productSp
 import type { useProductPurchase } from '@/hooks/useProductPurchase'
 import { SizeSelector } from './SizeSelector'
 import { ColorSelector } from './ColorSelector'
+import { sizesAvailableForColor } from '@/lib/variantAvailability'
 import { NotifyMeForm } from './NotifyMeForm'
 import { Accordion } from './Accordion'
 
@@ -52,7 +53,7 @@ export function ProductInfo({ product, purchase, onOpenGuide }: ProductInfoProps
         <div id="size-selector">
           <SizeSelector
             sizes={product.sizes}
-            availableSizes={soldOut ? [] : product.availableSizes}
+            availableSizes={soldOut ? [] : sizesAvailableForColor(product, color)}
             selected={size}
             onSelect={selectSize}
             onOpenGuide={onOpenGuide}

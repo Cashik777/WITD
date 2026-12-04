@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import type { Product } from '@/types/product'
 import { useCart } from './useCart'
 import { useLocale } from './useLocale'
+import { sizesAvailableForColor } from '@/lib/variantAvailability'
 
 // Shared selection + add-to-cart/buy-now logic so the main product form and
 // the sticky mobile buy bar (which mirrors it once you've scrolled past the
@@ -36,6 +37,16 @@ export function useProductPurchase(product: Product | undefined) {
     setNeedsSize(false)
   }
 
+  // Not every color comes in every size Printful offers elsewhere in the
+  // product — switching to one that doesn't carry the currently-picked size
+  // must drop that selection rather than leave an unorderable combo "chosen".
+  const changeColor = (newColor: string) => {
+    setColor(newColor)
+    if (product && size && !sizesAvailableForColor(product, newColor).includes(size)) {
+      setSize(null)
+    }
+  }
+
   const requireSelection = () => {
     if (!size) {
       setNeedsSize(true)
@@ -56,5 +67,5 @@ export function useProductPurchase(product: Product | undefined) {
     navigate(path('/checkout'))
   }
 
-  return { color, setColor, size, selectSize, needsSize, soldOut, addToCart, buyNow }
+  return { color, setColor: changeColor, size, selectSize, needsSize, soldOut, addToCart, buyNow }
 }
