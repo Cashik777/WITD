@@ -50,7 +50,15 @@ export class PrintfulProvider implements FulfillmentProvider {
       })
     )
 
-    const res = await fetch(`${API_BASE}/orders`, {
+    // confirm=true (a query param, not a body field — see Printful's own
+    // API reference) skips the draft phase and charges this store's
+    // Printful billing on submission. Without it, POST /orders creates an
+    // unconfirmed draft: not charged, not sent to production, and sitting
+    // there until something explicitly calls POST /orders/{id}/confirm —
+    // which nothing in this codebase did. Caught in a pre-launch audit:
+    // every paid order would have sat in limbo on Printful's side forever,
+    // with the customer already charged and emailed a confirmation.
+    const res = await fetch(`${API_BASE}/orders?confirm=true`, {
       method: 'POST',
       headers: this.headers(),
       body: JSON.stringify({
@@ -65,7 +73,19 @@ export class PrintfulProvider implements FulfillmentProvider {
       throw new Error(`Printful order creation failed (${res.status}): ${body}`)
     }
 
-    const data = (await res.json()) as { result: { id: number } }
+    const data = (await res.json()) as { result: { id: number; status: string } }
+
+    // Printful's own docs call out an edge case: an order can still come
+    // back as `draft` even with confirm=true (an asynchronous cost-
+    // calculation hold). That is not "submitted" — surfacing it as a
+    // failure gets it into the admin orders list for manual attention
+    // instead of silently sitting unconfirmed and never produced.
+    if (data.result.status === 'draft') {
+      throw new Error(
+        `Printful order ${data.result.id} came back as draft despite confirm=true — needs manual confirmation in the Printful dashboard.`
+      )
+    }
+
     return { fulfillmentOrderId: String(data.result.id), status: 'submitted' }
   }
 

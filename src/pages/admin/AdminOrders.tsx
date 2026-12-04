@@ -18,6 +18,13 @@ interface AdminOrder {
 }
 
 const FULFILLMENT_STATUSES = ['pending', 'submitted', 'in_production', 'shipped', 'delivered', 'cancelled', 'failed']
+// A paid order with fulfillmentStatus 'failed' means the customer was
+// charged but Printful rejected or never confirmed the print order (bad
+// address, our card on file declined, a stale variant mapping, etc.) — see
+// PrintfulProvider.createOrder. Nothing else pages anyone about this today,
+// so this list is the only place it surfaces; it needs to be impossible to
+// miss while scanning, not just plain text identical to every other status.
+const NEEDS_ATTENTION = new Set(['failed'])
 
 const input = 'w-full bg-transparent border border-mist/50 focus:border-paper px-3 py-2 text-xs text-paper placeholder:text-mist outline-none transition-colors'
 
@@ -96,9 +103,23 @@ export default function AdminOrders() {
     setEditingId(null)
   }
 
+  const attentionCount = orders.filter((o) => NEEDS_ATTENTION.has(o.fulfillmentStatus)).length
+  // Surface the problem orders at the top rather than relying on someone to
+  // scroll through everything — a failed order can otherwise sit buried
+  // under a page of normal ones.
+  const sortedOrders = [...orders].sort(
+    (a, b) => Number(NEEDS_ATTENTION.has(b.fulfillmentStatus)) - Number(NEEDS_ATTENTION.has(a.fulfillmentStatus))
+  )
+
   return (
     <div>
       <h1 className="font-display text-2xl text-paper mb-6">Orders</h1>
+
+      {attentionCount > 0 && (
+        <p className="mb-4 px-4 py-3 text-sm text-[#E05B4F] border border-[#E05B4F]/40 bg-[#E05B4F]/5">
+          {attentionCount} order{attentionCount === 1 ? '' : 's'} need{attentionCount === 1 ? 's' : ''} attention — paid but fulfillment failed.
+        </p>
+      )}
 
       {error && <p className="text-xs text-[#B5674F] mb-4">{error}</p>}
       {loading ? (
@@ -107,7 +128,7 @@ export default function AdminOrders() {
         <p className="text-sm text-mist">No orders yet.</p>
       ) : (
         <div className="border border-line divide-y divide-line">
-          {orders.map((o) => (
+          {sortedOrders.map((o) => (
             <div key={o.id} className="px-4 py-3">
               <div className="flex items-center justify-between gap-4">
                 <div>
@@ -117,7 +138,11 @@ export default function AdminOrders() {
                 <div className="text-right">
                   <p className="text-sm text-paper">{formatPrice(o.total, o.currency)}</p>
                   <p className="text-xs text-mist">
-                    {o.paymentStatus} · {o.fulfillmentStatus}
+                    {o.paymentStatus} ·{' '}
+                    <span className={NEEDS_ATTENTION.has(o.fulfillmentStatus) ? 'text-[#E05B4F] font-medium' : undefined}>
+                      {o.fulfillmentStatus}
+                      {NEEDS_ATTENTION.has(o.fulfillmentStatus) ? ' — needs attention' : ''}
+                    </span>
                     {o.trackingNumber ? ` · ${o.trackingNumber}` : ''}
                   </p>
                 </div>
