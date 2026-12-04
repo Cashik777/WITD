@@ -8,6 +8,7 @@ import { productRepository } from '../data/productsDb.js'
 import { getFulfillmentProvider } from '../lib/fulfillment/index.js'
 import { sendOrderConfirmationEmail, sendInProductionEmail, sendShippingNotificationEmail, sendDeliveredEmail } from '../lib/email.js'
 import { registerTracking } from '../lib/aftership.js'
+import { fromPrintfulExternalId } from '../lib/fulfillment/printfulExternalId.js'
 
 export const webhookRouter = Router()
 
@@ -166,7 +167,11 @@ webhookRouter.post('/printful', async (req: Request, res) => {
     return res.status(200).send('No external_id — ignored.')
   }
 
-  const order = await orderRepository.findById(externalId)
+  // PrintfulProvider.createOrder strips the hyphens from our order id before
+  // sending it as external_id (Printful's 32-char limit — see
+  // printfulExternalId.ts) — reverse that to look the order back up by its
+  // real id.
+  const order = await orderRepository.findById(fromPrintfulExternalId(externalId))
   if (!order) {
     console.error(`Printful webhook for unknown order ${externalId} — ignored.`)
     return res.status(200).send('No matching order — ignored.')

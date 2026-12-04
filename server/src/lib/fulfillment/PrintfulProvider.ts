@@ -2,6 +2,7 @@ import type { FulfillmentProvider, FulfillmentOrderResult, FulfillmentTracking }
 import type { Order } from '../../models/Order.js'
 import { productRepository } from '../../data/productsDb.js'
 import { variantKey } from '../../models/Product.js'
+import { toPrintfulExternalId } from './printfulExternalId.js'
 
 const API_BASE = 'https://api.printful.com'
 
@@ -50,6 +51,23 @@ export class PrintfulProvider implements FulfillmentProvider {
       })
     )
 
+    // Printful's `recipient` fields are named differently from our own
+    // ShippingAddress model (address1/zip/state_code/country_code, not
+    // line1/postalCode/state/country) — confirmed directly against the live
+    // API in the same audit: posting our field names as-is gets back 400
+    // "Address line 1 cannot be blank" every time, since Printful never
+    // recognizes line1/postalCode/state/country at all.
+    const addr = order.shippingAddress
+    const recipient = addr && {
+      name: addr.name,
+      address1: addr.line1,
+      address2: addr.line2,
+      city: addr.city,
+      state_code: addr.state,
+      country_code: addr.country,
+      zip: addr.postalCode,
+    }
+
     // confirm=true (a query param, not a body field — see Printful's own
     // API reference) skips the draft phase and charges this store's
     // Printful billing on submission. Without it, POST /orders creates an
@@ -62,8 +80,13 @@ export class PrintfulProvider implements FulfillmentProvider {
       method: 'POST',
       headers: this.headers(),
       body: JSON.stringify({
-        external_id: order.id,
-        recipient: order.shippingAddress,
+        // Printful's external_id has an undocumented 32-character hard
+        // limit (also confirmed live) — our order ids are 36-character
+        // UUIDs, so this would 400 on every single order without stripping
+        // the hyphens first. See printfulExternalId.ts for the reverse map
+        // the webhook handler uses to find the order back by its real id.
+        external_id: toPrintfulExternalId(order.id),
+        recipient,
         items,
       }),
     })
