@@ -12,6 +12,268 @@ const SITE_URL = process.env.FRONTEND_URL || 'https://wakeinthedream.com'
 export const isEmailConfigured = Boolean(RESEND_API_KEY)
 export const isNewsletterConfigured = Boolean(RESEND_API_KEY && NEWSLETTER_AUDIENCE_ID)
 
+type Locale = 'en' | 'fr' | 'de' | 'es'
+
+// Every order-lifecycle email goes out in the site's locale at checkout time
+// (see Order['locale'], set in routes/checkout.ts from whatever language the
+// customer was browsing in) — the print on the garment is always English;
+// WITD's own words about it don't have to be. The verification-code email
+// uses whatever locale the account page was on when it was requested (see
+// routes/account.ts). Reuses the exact wording the storefront's cart/
+// checkout already use for shared terms (subtotal/shipping/total/etc.) via
+// src/i18n/locales/*.json, so an email receipt never says something
+// different from what the site showed.
+interface EmailCopy {
+  shared: {
+    orderNo: string
+    trackingNo: string
+    shippingTo: string
+    qty: string
+    tagline: string
+    subtotal: string
+    discount: string
+    shipping: string
+    free: string
+    tax: string
+    total: string
+    trackPackage: string
+  }
+  verification: { subject: string; docTitle: string; title: string; subtitle: string; label: string; body: string }
+  confirmation: { subjectPrefix: string; docTitle: string; title: string; subtitle: string; footer: string }
+  inProduction: { subjectPrefix: string; docTitle: string; title: string; subtitle: string; body: string }
+  shipped: { subjectPrefix: string; docTitle: string; title: string; subtitle: string; body: (orderNumber: string) => string }
+  delivered: { subjectPrefix: string; docTitle: string; title: string; subtitle: string; body: string }
+}
+
+// Real UTF-8 characters throughout, not HTML entities — the subject line is
+// sent as plain text to Resend's API, never parsed as HTML, so an entity
+// like "&eacute;" would show up literally as those six characters in a
+// customer's inbox instead of "é". Every modern client (and Resend's API)
+// handles UTF-8 subjects and bodies natively; the <meta charset="utf-8"> on
+// the HTML shell below covers the body half of that.
+const EMAIL_COPY: Record<Locale, EmailCopy> = {
+  en: {
+    shared: {
+      orderNo: 'Order No.',
+      trackingNo: 'Tracking No.',
+      shippingTo: 'Shipping To',
+      qty: 'Qty',
+      tagline: 'The dream does not end. You wake up inside it.',
+      subtotal: 'Subtotal',
+      discount: 'Discount',
+      shipping: 'Shipping',
+      free: 'Free',
+      tax: 'Tax',
+      total: 'Total',
+      trackPackage: 'Track Package',
+    },
+    verification: {
+      subject: 'Your WITD verification code',
+      docTitle: 'Verification Code — WITD',
+      title: 'Verification Code',
+      subtitle: 'A small proof you’re really here.',
+      label: 'Verification&nbsp;Code',
+      body: 'This code expires in 15 minutes. If you didn’t request this, you can safely ignore this email.',
+    },
+    confirmation: {
+      subjectPrefix: 'Order confirmed',
+      docTitle: 'Order Confirmed — WITD',
+      title: 'Order Confirmed',
+      subtitle: 'You’re officially awake.',
+      footer:
+        'Ships in 3–5 business days. Keep this order number with your email on hand to verify the purchase for community access.',
+    },
+    inProduction: {
+      subjectPrefix: 'Your order is in production',
+      docTitle: 'In Production — WITD',
+      title: 'In Production',
+      subtitle: 'Your pieces are being made.',
+      body: 'Your pieces are being made right now. We’ll send a tracking link the moment they ship.',
+    },
+    shipped: {
+      subjectPrefix: 'Your order has shipped',
+      docTitle: 'Order Shipped — WITD',
+      title: 'On Its Way',
+      subtitle: 'The dream is in transit.',
+      body: (orderNumber) =>
+        `Order ${orderNumber}. Delivery times vary by destination — the tracking link above has the latest from the carrier.`,
+    },
+    delivered: {
+      subjectPrefix: 'Your order has arrived',
+      docTitle: 'Delivered — WITD',
+      title: 'Delivered',
+      subtitle: 'It found you.',
+      body: 'It found you. Keep this order number with your email on hand to verify the purchase for community access.',
+    },
+  },
+  fr: {
+    shared: {
+      orderNo: 'N° de Commande',
+      trackingNo: 'N° de Suivi',
+      shippingTo: 'Expédié À',
+      qty: 'Qté',
+      tagline: 'Le rêve ne se termine pas. Vous vous réveillez à l’intérieur.',
+      subtotal: 'Sous-total',
+      discount: 'Remise',
+      shipping: 'Livraison',
+      free: 'Gratuit',
+      tax: 'Taxe',
+      total: 'Total',
+      trackPackage: 'Suivre le Colis',
+    },
+    verification: {
+      subject: 'Votre code de vérification WITD',
+      docTitle: 'Code de Vérification — WITD',
+      title: 'Code de Vérification',
+      subtitle: 'Une petite preuve que vous êtes bien là.',
+      label: 'Code de Vérification',
+      body: 'Ce code expire dans 15 minutes. Si vous n’avez pas demandé ceci, vous pouvez ignorer cet e-mail en toute sécurité.',
+    },
+    confirmation: {
+      subjectPrefix: 'Commande confirmée',
+      docTitle: 'Commande Confirmée — WITD',
+      title: 'Commande Confirmée',
+      subtitle: 'Vous êtes officiellement éveillé.',
+      footer:
+        'Expédition sous 3 à 5 jours ouvrés. Gardez ce numéro de commande avec votre e-mail à portée de main pour vérifier l’achat et accéder à la communauté.',
+    },
+    inProduction: {
+      subjectPrefix: 'Votre commande est en production',
+      docTitle: 'En Production — WITD',
+      title: 'En Production',
+      subtitle: 'Vos pièces sont en cours de fabrication.',
+      body: 'Vos pièces sont fabriquées en ce moment même. Nous vous enverrons un lien de suivi dès leur expédition.',
+    },
+    shipped: {
+      subjectPrefix: 'Votre commande a été expédiée',
+      docTitle: 'Commande Expédiée — WITD',
+      title: 'En Chemin',
+      subtitle: 'Le rêve est en transit.',
+      body: (orderNumber) =>
+        `Commande ${orderNumber}. Les délais de livraison varient selon la destination — le lien de suivi ci-dessus affiche les dernières informations du transporteur.`,
+    },
+    delivered: {
+      subjectPrefix: 'Votre commande est arrivée',
+      docTitle: 'Livrée — WITD',
+      title: 'Livrée',
+      subtitle: 'Elle vous a trouvé.',
+      body: 'Elle vous a trouvé. Gardez ce numéro de commande avec votre e-mail à portée de main pour vérifier l’achat et accéder à la communauté.',
+    },
+  },
+  de: {
+    shared: {
+      orderNo: 'Bestellnr.',
+      trackingNo: 'Sendungsnr.',
+      shippingTo: 'Versand An',
+      qty: 'Menge',
+      tagline: 'Der Traum endet nicht. Du erwachst in ihm.',
+      subtotal: 'Zwischensumme',
+      discount: 'Rabatt',
+      shipping: 'Versand',
+      free: 'Kostenlos',
+      tax: 'Steuer',
+      total: 'Gesamt',
+      trackPackage: 'Sendung Verfolgen',
+    },
+    verification: {
+      subject: 'Ihr WITD-Bestätigungscode',
+      docTitle: 'Bestätigungscode — WITD',
+      title: 'Bestätigungscode',
+      subtitle: 'Ein kleiner Beweis, dass Sie wirklich hier sind.',
+      label: 'Bestätigungscode',
+      body: 'Dieser Code läuft in 15 Minuten ab. Wenn Sie dies nicht angefordert haben, können Sie diese E-Mail bedenkenlos ignorieren.',
+    },
+    confirmation: {
+      subjectPrefix: 'Bestellung bestätigt',
+      docTitle: 'Bestellung Bestätigt — WITD',
+      title: 'Bestellung Bestätigt',
+      subtitle: 'Sie sind offiziell erwacht.',
+      footer:
+        'Versand innerhalb von 3–5 Werktagen. Halten Sie diese Bestellnummer zusammen mit Ihrer E-Mail bereit, um den Kauf für den Community-Zugang zu bestätigen.',
+    },
+    inProduction: {
+      subjectPrefix: 'Ihre Bestellung wird gefertigt',
+      docTitle: 'In Produktion — WITD',
+      title: 'In Produktion',
+      subtitle: 'Ihre Teile werden gerade gefertigt.',
+      body: 'Ihre Teile werden gerade jetzt hergestellt. Sobald sie versandt werden, senden wir Ihnen einen Tracking-Link.',
+    },
+    shipped: {
+      subjectPrefix: 'Ihre Bestellung wurde versandt',
+      docTitle: 'Bestellung Versandt — WITD',
+      title: 'Unterwegs',
+      subtitle: 'Der Traum ist unterwegs.',
+      body: (orderNumber) =>
+        `Bestellung ${orderNumber}. Die Lieferzeiten variieren je nach Ziel — der Tracking-Link oben zeigt die neuesten Informationen des Zustelldienstes.`,
+    },
+    delivered: {
+      subjectPrefix: 'Ihre Bestellung ist angekommen',
+      docTitle: 'Zugestellt — WITD',
+      title: 'Zugestellt',
+      subtitle: 'Es hat Sie gefunden.',
+      body: 'Es hat Sie gefunden. Halten Sie diese Bestellnummer zusammen mit Ihrer E-Mail bereit, um den Kauf für den Community-Zugang zu bestätigen.',
+    },
+  },
+  es: {
+    shared: {
+      orderNo: 'N.º de Pedido',
+      trackingNo: 'N.º de Seguimiento',
+      shippingTo: 'Enviado A',
+      qty: 'Cant.',
+      tagline: 'El sueño no termina. Despiertas dentro de él.',
+      subtotal: 'Subtotal',
+      discount: 'Descuento',
+      shipping: 'Envío',
+      free: 'Gratis',
+      tax: 'Impuesto',
+      total: 'Total',
+      trackPackage: 'Rastrear Paquete',
+    },
+    verification: {
+      subject: 'Tu código de verificación de WITD',
+      docTitle: 'Código de Verificación — WITD',
+      title: 'Código de Verificación',
+      subtitle: 'Una pequeña prueba de que realmente estás aquí.',
+      label: 'Código de Verificación',
+      body: 'Este código caduca en 15 minutos. Si no lo solicitaste, puedes ignorar este correo con tranquilidad.',
+    },
+    confirmation: {
+      subjectPrefix: 'Pedido confirmado',
+      docTitle: 'Pedido Confirmado — WITD',
+      title: 'Pedido Confirmado',
+      subtitle: 'Oficialmente has despertado.',
+      footer:
+        'Se envía en 3–5 días hábiles. Ten a mano este número de pedido junto con tu correo para verificar la compra y acceder a la comunidad.',
+    },
+    inProduction: {
+      subjectPrefix: 'Tu pedido está en producción',
+      docTitle: 'En Producción — WITD',
+      title: 'En Producción',
+      subtitle: 'Tus piezas se están haciendo.',
+      body: 'Tus piezas se están fabricando en este momento. Te enviaremos un enlace de seguimiento en cuanto se envíen.',
+    },
+    shipped: {
+      subjectPrefix: 'Tu pedido ha sido enviado',
+      docTitle: 'Pedido Enviado — WITD',
+      title: 'En Camino',
+      subtitle: 'El sueño está en tránsito.',
+      body: (orderNumber) =>
+        `Pedido ${orderNumber}. Los tiempos de entrega varían según el destino — el enlace de seguimiento de arriba tiene la información más reciente del transportista.`,
+    },
+    delivered: {
+      subjectPrefix: 'Tu pedido ha llegado',
+      docTitle: 'Entregado — WITD',
+      title: 'Entregado',
+      subtitle: 'Te encontró.',
+      body: 'Te encontró. Ten a mano este número de pedido junto con tu correo para verificar la compra y acceder a la comunidad.',
+    },
+  },
+}
+
+function copyFor(locale: string | undefined): EmailCopy {
+  return EMAIL_COPY[locale as Locale] ?? EMAIL_COPY.en
+}
+
 // Same reasoning as src/lib/productImage.ts on the frontend: photos are
 // pre-rendered locally (scripts/migrate_product_images.cjs) into every fixed
 // size actually used, including these 112x140 / 96x120 email sizes — already
@@ -54,10 +316,10 @@ const hairlineRule = `<table role="presentation" width="100%" cellpadding="0" ce
 // the closing tagline) in the shared wordmark + card + footer shell used by
 // every email this brand sends. `title`/`subtitle` render exactly like
 // "Order Confirmed" / "You're officially awake." did originally.
-function renderEmailShell(opts: { docTitle: string; title: string; subtitle: string; bodyHtml: string }): string {
-  const { docTitle, title, subtitle, bodyHtml } = opts
+function renderEmailShell(opts: { lang: Locale; docTitle: string; title: string; subtitle: string; bodyHtml: string; tagline: string }): string {
+  const { lang, docTitle, title, subtitle, bodyHtml, tagline } = opts
   return `<!doctype html>
-<html lang="en">
+<html lang="${lang}">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -102,7 +364,7 @@ function renderEmailShell(opts: { docTitle: string; title: string; subtitle: str
               <td align="center" style="padding: 44px 36px 44px;">
                 <p style="margin: 0 0 14px; font-family: ${sans}; font-size: 13px; color: #3A362D;">&#9671;</p>
                 <p style="margin: 0; font-family: ${serif}; font-style: italic; font-size: 13px; color: ${mist};">
-                  The dream does not end. You wake up inside it.
+                  ${tagline}
                 </p>
               </td>
             </tr>
@@ -144,11 +406,13 @@ async function sendEmail(to: string, subject: string, html: string): Promise<voi
 // still works end-to-end in dev: the code just lands in the server log
 // instead of an inbox, mirroring how MockProvider stands in for
 // Printful/Printify until real fulfillment keys are set.
-export async function sendVerificationEmail(to: string, code: string): Promise<void> {
+export async function sendVerificationEmail(to: string, code: string, locale: string = 'en'): Promise<void> {
   if (!isEmailConfigured) {
     console.warn(`[email] RESEND_API_KEY not set — verification code for ${to}: ${code}`)
     return
   }
+
+  const c = copyFor(locale)
 
   const bodyHtml = `
     <tr>
@@ -157,7 +421,7 @@ export async function sendVerificationEmail(to: string, code: string): Promise<v
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
           <tr>
             <td align="center" style="padding: 22px 0; font-family: ${sans}; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: ${mist};">
-              Verification&nbsp;Code<br />
+              ${c.verification.label}<br />
               <span style="font-size: 22px; letter-spacing: 6px; color: ${ink};">${code}</span>
             </td>
           </tr>
@@ -169,19 +433,21 @@ export async function sendVerificationEmail(to: string, code: string): Promise<v
     <tr>
       <td style="padding: 36px 36px 0;">
         <p style="margin: 0; font-family: ${sans}; font-size: 12px; line-height: 1.8; color: ${mist};">
-          This code expires in 15 minutes. If you didn&rsquo;t request this, you can safely ignore this email.
+          ${c.verification.body}
         </p>
       </td>
     </tr>`
 
   const html = renderEmailShell({
-    docTitle: 'Verification Code — WITD',
-    title: 'Verification Code',
-    subtitle: 'A small proof you&rsquo;re really here.',
+    lang: (locale as Locale) in EMAIL_COPY ? (locale as Locale) : 'en',
+    docTitle: c.verification.docTitle,
+    title: c.verification.title,
+    subtitle: c.verification.subtitle,
     bodyHtml,
+    tagline: c.shared.tagline,
   })
 
-  await sendEmail(to, 'Your WITD verification code', html)
+  await sendEmail(to, c.verification.subject, html)
 }
 
 const formatMoney = (amount: number, currency: string) =>
@@ -202,6 +468,8 @@ export async function sendOrderConfirmationEmail(order: Order): Promise<void> {
     console.warn(`[email] RESEND_API_KEY not set — order confirmation for ${order.orderNumber} not sent.`)
     return
   }
+
+  const c = copyFor(order.locale)
 
   // Product photos are already flattened to a fixed 4:5 ratio on the brand's
   // dark background (see scripts/migrate_product_images.cjs), so a plain
@@ -225,7 +493,7 @@ export async function sendOrderConfirmationEmail(order: Order): Promise<void> {
                 <td style="font-family: ${serif}; font-size: 16px; color: ${ink}; vertical-align: top;">
                   ${item.name}
                   <div style="font-family: ${sans}; font-size: 12px; color: ${mist}; margin-top: 5px; letter-spacing: 0.2px;">
-                    ${item.color} &nbsp;&middot;&nbsp; ${item.size} &nbsp;&middot;&nbsp; Qty ${item.quantity}
+                    ${item.color} &nbsp;&middot;&nbsp; ${item.size} &nbsp;&middot;&nbsp; ${c.shared.qty} ${item.quantity}
                   </div>
                 </td>
                 <td style="font-family: ${sans}; font-size: 14px; color: ${ink}; text-align: right; white-space: nowrap; vertical-align: top; padding-left: 16px;">
@@ -249,7 +517,7 @@ export async function sendOrderConfirmationEmail(order: Order): Promise<void> {
     ? `
       <tr>
         <td style="padding: 32px 36px 0;">
-          <p style="margin: 0 0 12px; font-family: ${sans}; font-size: 10px; letter-spacing: 1.8px; text-transform: uppercase; color: ${mist};">Shipping To</p>
+          <p style="margin: 0 0 12px; font-family: ${sans}; font-size: 10px; letter-spacing: 1.8px; text-transform: uppercase; color: ${mist};">${c.shared.shippingTo}</p>
           <p style="margin: 0 0 3px; font-family: ${sans}; font-size: 14px; color: ${ink};">${addr.name ?? ''}</p>
           <p style="margin: 0; font-family: ${sans}; font-size: 13px; line-height: 1.7; color: ${mist};">
             ${addr.line1 ?? ''}${addr.line2 ? `, ${addr.line2}` : ''}<br />
@@ -267,7 +535,7 @@ export async function sendOrderConfirmationEmail(order: Order): Promise<void> {
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
           <tr>
             <td align="center" style="padding: 22px 0; font-family: ${sans}; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: ${mist};">
-              Order&nbsp;No.<br />
+              ${c.shared.orderNo}<br />
               <span style="font-size: 15px; letter-spacing: 3px; color: ${ink};">${order.orderNumber}</span>
             </td>
           </tr>
@@ -287,10 +555,10 @@ export async function sendOrderConfirmationEmail(order: Order): Promise<void> {
     <tr>
       <td style="padding: 28px 36px 0;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-          ${summaryRow('Subtotal', formatMoney(order.subtotal, order.currency))}
-          ${order.discount > 0 ? summaryRow('Discount', `&minus;${formatMoney(order.discount, order.currency)}`) : ''}
-          ${summaryRow('Shipping', order.shipping === 0 ? 'Free' : formatMoney(order.shipping, order.currency))}
-          ${order.tax > 0 ? summaryRow('Tax', formatMoney(order.tax, order.currency)) : ''}
+          ${summaryRow(c.shared.subtotal, formatMoney(order.subtotal, order.currency))}
+          ${order.discount > 0 ? summaryRow(c.shared.discount, `&minus;${formatMoney(order.discount, order.currency)}`) : ''}
+          ${summaryRow(c.shared.shipping, order.shipping === 0 ? c.shared.free : formatMoney(order.shipping, order.currency))}
+          ${order.tax > 0 ? summaryRow(c.shared.tax, formatMoney(order.tax, order.currency)) : ''}
         </table>
       </td>
     </tr>
@@ -299,7 +567,7 @@ export async function sendOrderConfirmationEmail(order: Order): Promise<void> {
       <td style="padding: 16px 36px 0;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top: 1px solid ${line};">
           <tr>
-            <td style="padding-top: 16px; font-family: ${sans}; font-size: 15px; color: ${ink};">Total</td>
+            <td style="padding-top: 16px; font-family: ${sans}; font-size: 15px; color: ${ink};">${c.shared.total}</td>
             <td style="padding-top: 16px; font-family: ${sans}; font-size: 15px; color: ${ink}; text-align: right;">${formatMoney(order.total, order.currency)}</td>
           </tr>
         </table>
@@ -311,25 +579,26 @@ export async function sendOrderConfirmationEmail(order: Order): Promise<void> {
     <tr>
       <td style="padding: 36px 36px 0;">
         <p style="margin: 0; font-family: ${sans}; font-size: 12px; line-height: 1.8; color: ${mist};">
-          Ships in 3&ndash;5 business days. Keep this order number with your email on hand to verify the
-          purchase for community access.
+          ${c.confirmation.footer}
         </p>
       </td>
     </tr>`
 
   const html = renderEmailShell({
-    docTitle: 'Order Confirmed — WITD',
-    title: 'Order Confirmed',
-    subtitle: 'You&rsquo;re officially awake.',
+    lang: (order.locale as Locale) in EMAIL_COPY ? (order.locale as Locale) : 'en',
+    docTitle: c.confirmation.docTitle,
+    title: c.confirmation.title,
+    subtitle: c.confirmation.subtitle,
     bodyHtml,
+    tagline: c.shared.tagline,
   })
 
-  await sendEmail(to, `Order confirmed — ${order.orderNumber}`, html)
+  await sendEmail(to, `${c.confirmation.subjectPrefix} — ${order.orderNumber}`, html)
 }
 
 // Compact item list (no price — these fire after checkout, not at it) shared
 // by every fulfillment-lifecycle email below.
-function renderItemList(order: Order): string {
+function renderItemList(order: Order, qtyLabel: string): string {
   return order.items
     .map(
       (item, i) => `
@@ -347,7 +616,7 @@ function renderItemList(order: Order): string {
                 <td style="font-family: ${serif}; font-size: 15px; color: ${ink}; vertical-align: top;">
                   ${item.name}
                   <div style="font-family: ${sans}; font-size: 12px; color: ${mist}; margin-top: 4px; letter-spacing: 0.2px;">
-                    ${item.color} &nbsp;&middot;&nbsp; ${item.size} &nbsp;&middot;&nbsp; Qty ${item.quantity}
+                    ${item.color} &nbsp;&middot;&nbsp; ${item.size} &nbsp;&middot;&nbsp; ${qtyLabel} ${item.quantity}
                   </div>
                 </td>
               </tr>
@@ -394,13 +663,15 @@ export async function sendInProductionEmail(order: Order): Promise<void> {
     return
   }
 
+  const c = copyFor(order.locale)
+
   const bodyHtml = `
-    ${renderSealBlock('Order&nbsp;No.', order.orderNumber)}
+    ${renderSealBlock(c.shared.orderNo, order.orderNumber)}
 
     <tr>
       <td style="padding: 36px 36px 0;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-          ${renderItemList(order)}
+          ${renderItemList(order, c.shared.qty)}
         </table>
       </td>
     </tr>
@@ -408,19 +679,21 @@ export async function sendInProductionEmail(order: Order): Promise<void> {
     <tr>
       <td style="padding: 32px 36px 0;">
         <p style="margin: 0; font-family: ${sans}; font-size: 12px; line-height: 1.8; color: ${mist};">
-          Your pieces are being made right now. We&rsquo;ll send a tracking link the moment they ship.
+          ${c.inProduction.body}
         </p>
       </td>
     </tr>`
 
   const html = renderEmailShell({
-    docTitle: 'In Production — WITD',
-    title: 'In Production',
-    subtitle: 'Your pieces are being made.',
+    lang: (order.locale as Locale) in EMAIL_COPY ? (order.locale as Locale) : 'en',
+    docTitle: c.inProduction.docTitle,
+    title: c.inProduction.title,
+    subtitle: c.inProduction.subtitle,
     bodyHtml,
+    tagline: c.shared.tagline,
   })
 
-  await sendEmail(to, `Your order is in production — ${order.orderNumber}`, html)
+  await sendEmail(to, `${c.inProduction.subjectPrefix} — ${order.orderNumber}`, html)
 }
 
 // Fired when fulfillmentStatus transitions to 'shipped' — either the
@@ -439,25 +712,27 @@ export async function sendShippingNotificationEmail(order: Order): Promise<void>
     return
   }
 
+  const c = copyFor(order.locale)
+
   const trackButton = order.trackingUrl
     ? `<tr>
         <td align="center" style="padding: 24px 36px 0;">
           <a href="${order.trackingUrl}" style="display: inline-block; font-family: ${sans}; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: ${ink}; border: 1px solid ${mist}; padding: 14px 32px;">
-            Track Package
+            ${c.shared.trackPackage}
           </a>
         </td>
       </tr>`
     : ''
 
   const bodyHtml = `
-    ${renderSealBlock(order.trackingNumber ? 'Tracking&nbsp;No.' : 'Order&nbsp;No.', order.trackingNumber ?? order.orderNumber)}
+    ${renderSealBlock(order.trackingNumber ? c.shared.trackingNo : c.shared.orderNo, order.trackingNumber ?? order.orderNumber)}
 
     ${trackButton}
 
     <tr>
       <td style="padding: 36px 36px 0;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-          ${renderItemList(order)}
+          ${renderItemList(order, c.shared.qty)}
         </table>
       </td>
     </tr>
@@ -465,20 +740,21 @@ export async function sendShippingNotificationEmail(order: Order): Promise<void>
     <tr>
       <td style="padding: 32px 36px 0;">
         <p style="margin: 0; font-family: ${sans}; font-size: 12px; line-height: 1.8; color: ${mist};">
-          Order ${order.orderNumber}. Delivery times vary by destination — the tracking link above has the
-          latest from the carrier.
+          ${c.shipped.body(order.orderNumber)}
         </p>
       </td>
     </tr>`
 
   const html = renderEmailShell({
-    docTitle: 'Order Shipped — WITD',
-    title: 'On Its Way',
-    subtitle: 'The dream is in transit.',
+    lang: (order.locale as Locale) in EMAIL_COPY ? (order.locale as Locale) : 'en',
+    docTitle: c.shipped.docTitle,
+    title: c.shipped.title,
+    subtitle: c.shipped.subtitle,
     bodyHtml,
+    tagline: c.shared.tagline,
   })
 
-  await sendEmail(to, `Your order has shipped — ${order.orderNumber}`, html)
+  await sendEmail(to, `${c.shipped.subjectPrefix} — ${order.orderNumber}`, html)
 }
 
 // Fired when fulfillmentStatus transitions to 'delivered'. Printful has no
@@ -498,13 +774,15 @@ export async function sendDeliveredEmail(order: Order): Promise<void> {
     return
   }
 
+  const c = copyFor(order.locale)
+
   const bodyHtml = `
-    ${renderSealBlock('Order&nbsp;No.', order.orderNumber)}
+    ${renderSealBlock(c.shared.orderNo, order.orderNumber)}
 
     <tr>
       <td style="padding: 36px 36px 0;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-          ${renderItemList(order)}
+          ${renderItemList(order, c.shared.qty)}
         </table>
       </td>
     </tr>
@@ -512,20 +790,21 @@ export async function sendDeliveredEmail(order: Order): Promise<void> {
     <tr>
       <td style="padding: 32px 36px 0;">
         <p style="margin: 0; font-family: ${sans}; font-size: 12px; line-height: 1.8; color: ${mist};">
-          It found you. Keep this order number with your email on hand to verify the purchase for community
-          access.
+          ${c.delivered.body}
         </p>
       </td>
     </tr>`
 
   const html = renderEmailShell({
-    docTitle: 'Delivered — WITD',
-    title: 'Delivered',
-    subtitle: 'It found you.',
+    lang: (order.locale as Locale) in EMAIL_COPY ? (order.locale as Locale) : 'en',
+    docTitle: c.delivered.docTitle,
+    title: c.delivered.title,
+    subtitle: c.delivered.subtitle,
     bodyHtml,
+    tagline: c.shared.tagline,
   })
 
-  await sendEmail(to, `Your order has arrived — ${order.orderNumber}`, html)
+  await sendEmail(to, `${c.delivered.subjectPrefix} — ${order.orderNumber}`, html)
 }
 
 // Adds an address to the Resend Audience backing the "Enter the dream"

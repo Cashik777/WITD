@@ -29,12 +29,20 @@ export interface ShippingAddress {
   country?: string
 }
 
+// The site's locale at checkout time — not the customer's shipping country
+// or card, just which language version of the site they placed the order
+// from. Drives which language every order-lifecycle email goes out in (see
+// server/src/lib/email.ts). Defaults to 'en' for anything created before
+// this field existed.
+export type OrderLocale = 'en' | 'fr' | 'de' | 'es'
+
 export interface Order {
   id: string
   orderNumber: string
   stripeSessionId: string
   paymentStatus: PaymentStatus
   fulfillmentStatus: FulfillmentStatus
+  locale: OrderLocale
   customer: { email?: string }
   items: OrderItem[]
   subtotal: number

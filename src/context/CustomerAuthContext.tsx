@@ -1,4 +1,5 @@
 import { createContext, useEffect, useState, type ReactNode } from 'react'
+import { useLocale } from '@/hooks/useLocale'
 
 export interface CustomerProfile {
   firstName: string | null
@@ -30,6 +31,7 @@ interface CustomerAuthValue {
 export const CustomerAuthContext = createContext<CustomerAuthValue | null>(null)
 
 export function CustomerAuthProvider({ children }: { children: ReactNode }) {
+  const { locale } = useLocale()
   const [email, setEmail] = useState<string | null>(null)
   const [profile, setProfile] = useState<CustomerProfile>(emptyProfile)
   const [loading, setLoading] = useState(true)
@@ -63,7 +65,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
 
   const register = async (email: string, password: string): Promise<string | null> => {
     try {
-      const { data, ok } = await submit('/api/account/register', { email, password })
+      const { data, ok } = await submit('/api/account/register', { email, password, locale })
       if (!ok) return data.error || 'Something went wrong.'
       setPendingVerificationEmail(data.email)
       return null
@@ -74,7 +76,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (email: string, password: string): Promise<'ok' | 'pending' | string> => {
     try {
-      const { data, ok } = await submit('/api/account/login', { email, password })
+      const { data, ok } = await submit('/api/account/login', { email, password, locale })
       if (!ok) {
         if (data.verificationRequired) {
           setPendingVerificationEmail(email)
@@ -105,7 +107,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const resendCode = async (): Promise<string | null> => {
     if (!pendingVerificationEmail) return 'Nothing to resend.'
     try {
-      const { data, ok } = await submit('/api/account/resend-code', { email: pendingVerificationEmail })
+      const { data, ok } = await submit('/api/account/resend-code', { email: pendingVerificationEmail, locale })
       if (!ok) return data.error || 'Something went wrong.'
       return null
     } catch {

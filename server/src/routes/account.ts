@@ -38,10 +38,15 @@ function profileResponse(customer: Customer) {
   }
 }
 
-async function issueAndSendCode(customerId: string, email: string) {
+function resolveLocale(raw: unknown): 'en' | 'fr' | 'de' | 'es' {
+  if (raw === 'fr' || raw === 'de' || raw === 'es') return raw
+  return 'en'
+}
+
+async function issueAndSendCode(customerId: string, email: string, locale: 'en' | 'fr' | 'de' | 'es') {
   const code = generateCode()
   await customerRepository.setVerification(customerId, { codeHash: hashCode(code), expiresAt: codeExpiresAt(), attempts: 0 })
-  await sendVerificationEmail(email, code)
+  await sendVerificationEmail(email, code, locale)
 }
 
 // Accounts are entirely optional — checkout never requires one (guest
@@ -63,7 +68,7 @@ accountRouter.post('/account/register', async (req, res) => {
   }
   const customer = await customerRepository.create({ email, passwordHash: await hashPassword(password) })
   try {
-    await issueAndSendCode(customer.id, customer.email)
+    await issueAndSendCode(customer.id, customer.email, resolveLocale(req.body?.locale))
   } catch (err) {
     console.error('Failed to send verification email:', err)
     return res.status(502).json({ error: 'Could not send a verification email. Please try again.' })
@@ -111,7 +116,7 @@ accountRouter.post('/account/resend-code', async (req, res) => {
   }
 
   try {
-    await issueAndSendCode(customer.id, customer.email)
+    await issueAndSendCode(customer.id, customer.email, resolveLocale(req.body?.locale))
   } catch (err) {
     console.error('Failed to send verification email:', err)
     return res.status(502).json({ error: 'Could not send a verification email. Please try again.' })
@@ -132,7 +137,7 @@ accountRouter.post('/account/login', async (req, res) => {
 
   if (!customer.emailVerified) {
     try {
-      await issueAndSendCode(customer.id, customer.email)
+      await issueAndSendCode(customer.id, customer.email, resolveLocale(req.body?.locale))
     } catch (err) {
       console.error('Failed to send verification email:', err)
     }

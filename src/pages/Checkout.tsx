@@ -113,6 +113,7 @@ export default function Checkout() {
           email: email.trim(),
           couponCode: couponCode.trim() || undefined,
           currency,
+          locale,
           items: lines.map((l) => ({
             productId: l.productId,
             size: l.size,

@@ -6,7 +6,7 @@ import { orderRepository } from '../data/db.js'
 import { couponRepository } from '../data/couponsDb.js'
 import { generateOrderNumber } from '../lib/orderNumber.js'
 import { requireCustomer, type CustomerRequest } from '../lib/requireCustomer.js'
-import type { Order, OrderItem } from '../models/Order.js'
+import type { Order, OrderItem, OrderLocale } from '../models/Order.js'
 import { variantKey, type Product } from '../models/Product.js'
 import { getLiveAvailability } from '../lib/printfulStock.js'
 
@@ -40,6 +40,14 @@ function resolveCurrency(raw: unknown): 'CAD' | 'USD' | 'EUR' {
   return 'CAD'
 }
 
+// Which language every order-lifecycle email goes out in (see
+// server/src/lib/email.ts) — the site's locale at checkout time, same
+// client-selected/not-security-sensitive treatment as currency above.
+function resolveLocale(raw: unknown): OrderLocale {
+  if (raw === 'fr' || raw === 'de' || raw === 'es') return raw
+  return 'en'
+}
+
 function priceFor(product: Product, currency: 'CAD' | 'USD' | 'EUR'): number {
   if (currency === 'USD') return product.priceUSD ?? product.price
   if (currency === 'EUR') return product.priceEUR ?? product.price
@@ -70,6 +78,7 @@ checkoutRouter.post('/create-checkout-session', async (req, res) => {
     // The actual dollar amount always comes from the product record below,
     // never from the browser.
     const currency = resolveCurrency(req.body?.currency)
+    const locale = resolveLocale(req.body?.locale)
 
     // --- Server-side validation. Nothing about price, product identity, or
     // stock comes from the browser past this point. ---
@@ -162,6 +171,7 @@ checkoutRouter.post('/create-checkout-session', async (req, res) => {
       stripeSessionId: '', // filled in right after the Stripe session is created
       paymentStatus: 'pending',
       fulfillmentStatus: 'pending',
+      locale,
       customer: { email },
       items,
       subtotal,
