@@ -12,9 +12,38 @@ export function useProductPurchase(product: Product | undefined) {
   const [color, setColor] = useState<string | null>(null)
   const [size, setSize] = useState<string | null>(null)
   const [needsSize, setNeedsSize] = useState(false)
+  const [liveAvailability, setLiveAvailability] = useState<Record<string, boolean> | null>(null)
   const { addItem, openCart } = useCart()
   const navigate = useNavigate()
   const { path } = useLocale()
+
+  // Fired alongside the page's own render, not blocking it — see
+  // server/src/lib/printfulStock.ts. A slow/failed check just leaves
+  // liveAvailability null, which sizesAvailableForColor treats as "nothing
+  // more to say" rather than "nothing available."
+  useEffect(() => {
+    setLiveAvailability(null)
+    if (!product) return
+    let cancelled = false
+    fetch(`/api/products/${product.id}/availability`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled) setLiveAvailability(data?.availability ?? null)
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [product?.id])
+
+  // The live check can resolve after the customer already picked a size —
+  // drop it if it turns out to not actually be in stock, same as switching
+  // color away from one that doesn't carry it.
+  useEffect(() => {
+    if (!product || !color || !size) return
+    if (!sizesAvailableForColor(product, color, liveAvailability).includes(size)) setSize(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [liveAvailability])
 
   // useState's initializer only runs on mount — on a direct/fresh page load
   // (as opposed to client-side navigation from an already-loaded page),
@@ -42,7 +71,7 @@ export function useProductPurchase(product: Product | undefined) {
   // must drop that selection rather than leave an unorderable combo "chosen".
   const changeColor = (newColor: string) => {
     setColor(newColor)
-    if (product && size && !sizesAvailableForColor(product, newColor).includes(size)) {
+    if (product && size && !sizesAvailableForColor(product, newColor, liveAvailability).includes(size)) {
       setSize(null)
     }
   }
@@ -67,5 +96,5 @@ export function useProductPurchase(product: Product | undefined) {
     navigate(path('/checkout'))
   }
 
-  return { color, setColor: changeColor, size, selectSize, needsSize, soldOut, addToCart, buyNow }
+  return { color, setColor: changeColor, size, selectSize, needsSize, soldOut, addToCart, buyNow, liveAvailability }
 }

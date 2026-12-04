@@ -8,6 +8,7 @@ import { generateOrderNumber } from '../lib/orderNumber.js'
 import { requireCustomer, type CustomerRequest } from '../lib/requireCustomer.js'
 import type { Order, OrderItem } from '../models/Order.js'
 import { variantKey, type Product } from '../models/Product.js'
+import { getLiveAvailability } from '../lib/printfulStock.js'
 
 export const checkoutRouter = Router()
 
@@ -99,6 +100,16 @@ checkoutRouter.post('/create-checkout-session', async (req, res) => {
         !product.providerVariantMappings[variantKey(raw.color, raw.size)]
       ) {
         return res.status(400).json({ error: `${product.name} is not available in ${raw.color} / ${raw.size}.` })
+      }
+      // Beyond "does this variant exist" — is it in stock at the supplier
+      // *right now*. The product page already shows this live (see
+      // printfulStock.ts), but minutes can pass between loading it and
+      // checking out, so it's re-checked here too, right before payment.
+      // A failed/slow live check (liveAvailability === null) must never
+      // block checkout on its own — only an explicit "false" does.
+      const liveAvailability = await getLiveAvailability(product).catch(() => null)
+      if (liveAvailability?.[variantKey(raw.color, raw.size)] === false) {
+        return res.status(400).json({ error: `${product.name} just went out of stock in ${raw.color} / ${raw.size}.` })
       }
       items.push({
         productId: product.id,

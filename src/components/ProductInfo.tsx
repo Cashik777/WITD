@@ -28,7 +28,7 @@ interface ProductInfoProps {
 // ProductDetailsAccordion below, which ProductDetail.tsx now renders full-
 // width underneath both columns instead.
 export function ProductInfo({ product, purchase, onOpenGuide }: ProductInfoProps) {
-  const { color, setColor, size, selectSize, needsSize, soldOut, addToCart, buyNow } = purchase
+  const { color, setColor, size, selectSize, needsSize, soldOut, addToCart, buyNow, liveAvailability } = purchase
   const { currency } = useCurrency()
   const { t, locale } = useLocale()
   const price = getProductPrice(product, currency)
@@ -53,7 +53,7 @@ export function ProductInfo({ product, purchase, onOpenGuide }: ProductInfoProps
         <div id="size-selector">
           <SizeSelector
             sizes={product.sizes}
-            availableSizes={soldOut ? [] : sizesAvailableForColor(product, color)}
+            availableSizes={soldOut ? [] : sizesAvailableForColor(product, color, liveAvailability)}
             selected={size}
             onSelect={selectSize}
             onOpenGuide={onOpenGuide}
