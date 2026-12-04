@@ -103,7 +103,7 @@ export default function ProductDetail() {
         <ProductDetailsAccordion product={product} onOpenGuide={() => setGuideOpen(true)} />
       </div>
 
-      <SizeGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} />
+      <SizeGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} slug={product.slug} />
 
       <StickyMobileBuyBar product={product} purchase={purchase} />
 
