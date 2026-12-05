@@ -300,7 +300,7 @@
       "agreementBody": "Al realizar un pedido o usar wakeinthedream.com de cualquier otra forma, aceptas los siguientes términos.",
       "ordersPaymentLabel": "Pedidos y Pago",
       "ordersPaymentBody": "Los precios se muestran en CAD, USD o EUR según tu ubicación y se cobran en consecuencia al finalizar la compra. Validamos el producto, el precio y el stock en el servidor en el momento en que pagas — un precio mostrado puede cambiar si se actualiza un listado antes de que completes el pago. Un pedido se confirma una vez que el pago se realiza correctamente; recibirás un correo de confirmación.",
-      "shippingBody": "Los pedidos se envían dentro de {{min}}–{{max}} días hábiles. El envío tiene una tarifa fija de {{cadFlat}}, gratis en pedidos superiores a {{cadFree}} ({{usdFlat}} de tarifa fija / gratis por encima de {{usdFree}} para pedidos en USD, {{eurFlat}} de tarifa fija / gratis por encima de {{eurFree}} para pedidos en EUR). Enviamos a {{shipsTo}}.",
+      "shippingBody": "Los pedidos se envían dentro de {{min}}–{{max}} días hábiles. El envío tiene una tarifa fija de {{cadFlat}} CAD, gratis en pedidos superiores a {{cadFree}} CAD — este es el importe cobrado sin importar la moneda en la que navegues el sitio, ya que todos los pedidos se facturan en CAD. Enviamos a {{shipsTo}}.",
       "returnsBodyBefore": "Los artículos sin usar y en su estado original pueden devolverse dentro de los {{days}} días posteriores a la entrega — consulta la sección",
       "returnsBodyAfter": "para ver cómo iniciar una.",
       "discountCodesLabel": "Códigos de Descuento",

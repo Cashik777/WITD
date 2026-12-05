@@ -96,7 +96,7 @@ export default function Checkout() {
   // catalog instead.
   const cadLines = lines.map((l) => ({ ...l, cadPrice: getProductById(l.productId)?.price ?? l.price }))
   const subtotal = cadLines.reduce((sum, l) => sum + l.cadPrice * l.quantity, 0)
-  const shipping = calculateShipping(subtotal, 'CAD')
+  const shipping = calculateShipping(subtotal)
   const total = subtotal + shipping
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())

@@ -300,7 +300,7 @@
       "agreementBody": "Durch das Aufgeben einer Bestellung oder die sonstige Nutzung von wakeinthedream.com stimmen Sie den nachstehenden Bedingungen zu.",
       "ordersPaymentLabel": "Bestellungen & Zahlung",
       "ordersPaymentBody": "Preise werden je nach Ihrem Standort in CAD, USD oder EUR angezeigt und entsprechend an der Kasse berechnet. Wir validieren Produkt, Preis und Bestand serverseitig zum Zeitpunkt des Checkouts — ein angezeigter Preis kann sich ändern, wenn ein Angebot aktualisiert wird, bevor Sie die Zahlung abschließen. Eine Bestellung ist bestätigt, sobald die Zahlung erfolgreich ist; Sie erhalten eine E-Mail-Bestätigung.",
-      "shippingBody": "Bestellungen werden innerhalb von {{min}}–{{max}} Werktagen versandt. Der Versand kostet pauschal {{cadFlat}}, kostenlos ab Bestellungen über {{cadFree}} ({{usdFlat}} Pauschalpreis / kostenlos ab {{usdFree}} für USD-Bestellungen, {{eurFlat}} Pauschalpreis / kostenlos ab {{eurFree}} für EUR-Bestellungen). Wir versenden nach {{shipsTo}}.",
+      "shippingBody": "Bestellungen werden innerhalb von {{min}}–{{max}} Werktagen versandt. Der Versand kostet pauschal {{cadFlat}} CAD, kostenlos ab Bestellungen über {{cadFree}} CAD — das wird unabhängig von der auf der Website angezeigten Währung berechnet, da alle Bestellungen in CAD abgerechnet werden. Wir versenden nach {{shipsTo}}.",
       "returnsBodyBefore": "Ungetragene Artikel im Originalzustand können innerhalb von {{days}} Tagen nach Lieferung zurückgesendet werden — siehe den Abschnitt",
       "returnsBodyAfter": "um zu erfahren, wie Sie eine Rücksendung starten.",
       "discountCodesLabel": "Rabattcodes",

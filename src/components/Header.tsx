@@ -3,7 +3,6 @@ import { useLocation } from 'react-router-dom'
 import { WitdSymbol } from './WitdSymbol'
 import { SearchIcon, BagIcon, UserIcon, MenuIcon } from './icons'
 import { useCart } from '@/hooks/useCart'
-import { useCurrency } from '@/context/CurrencyContext'
 import { formatPrice } from '@/lib/format'
 import { shippingPolicy, store } from '@/lib/store'
 import { MobileNav } from './MobileNav'
@@ -38,8 +37,7 @@ function isNavLinkActive(to: string, pathname: string, search: string): boolean 
 export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const { itemCount, openCart } = useCart()
-  const { currency } = useCurrency()
-  const policy = shippingPolicy(currency)
+  const policy = shippingPolicy()
   const location = useLocation()
   const { t } = useLocale()
   const navLinks = useNavLinks()
@@ -49,7 +47,7 @@ export function Header() {
     <>
       <div className="sticky top-0 z-50 bg-black border-b border-line">
         <p className="max-w-content mx-auto px-5 md:px-8 h-9 flex items-center justify-center text-center text-[11px] tracking-wide text-paper/70">
-          {t('header.freeShipping', { amount: formatPrice(policy.freeShippingThreshold, currency) })} &nbsp;/&nbsp;{' '}
+          {t('header.freeShipping', { amount: formatPrice(policy.freeShippingThreshold, 'CAD') })} &nbsp;/&nbsp;{' '}
           {t('header.freeReturns', { days: store.returnWindowDays })}
         </p>
       </div>

@@ -2,7 +2,6 @@ import { LL } from './LL'
 import { useCart } from '@/hooks/useCart'
 import { formatPrice } from '@/lib/format'
 import { calculateShipping, amountToFreeShipping, shippingPolicy } from '@/lib/store'
-import { useCurrency } from '@/context/CurrencyContext'
 import { useLocale } from '@/hooks/useLocale'
 import { useFilterLabels } from '@/hooks/useFilterLabels'
 import { useProducts } from '@/hooks/useProducts'
@@ -13,18 +12,18 @@ import { PairsWellWith } from './PairsWellWith'
 import { CloseIcon, BagIcon } from './icons'
 
 export function CartDrawer() {
-  const { lines, isOpen, closeCart, subtotal, lastAdded } = useCart()
-  const { currency: activeCurrency } = useCurrency()
+  const { lines, isOpen, closeCart, cadSubtotal, lastAdded } = useCart()
   const { t, locale } = useLocale()
   const { colorLabel } = useFilterLabels()
   const { getProductById } = useProducts()
-  const currency = lines[0]?.currency ?? activeCurrency
 
-  const shipping = calculateShipping(subtotal, currency)
-  const total = subtotal + shipping
-  const remaining = amountToFreeShipping(subtotal, currency)
-  const policy = shippingPolicy(currency)
-  const progressPct = Math.min(100, (subtotal / policy.freeShippingThreshold) * 100)
+  // Everything below is CAD — the real checkout total (see
+  // server/src/routes/checkout.ts) — not the browsing-currency estimate.
+  const shipping = calculateShipping(cadSubtotal)
+  const total = cadSubtotal + shipping
+  const remaining = amountToFreeShipping(cadSubtotal)
+  const policy = shippingPolicy()
+  const progressPct = Math.min(100, (cadSubtotal / policy.freeShippingThreshold) * 100)
   const lastAddedProduct = lastAdded ? getProductById(lastAdded.productId) : undefined
   const lastAddedName = lastAdded
     ? lastAddedProduct
@@ -84,8 +83,8 @@ export function CartDrawer() {
                 <p className="text-xs text-paper mb-2">
                   {remaining > 0
                     ? t('cart.shippingProgress', {
-                        flatRate: formatPrice(policy.shippingFlatRate, currency),
-                        remaining: formatPrice(remaining, currency),
+                        flatRate: formatPrice(policy.shippingFlatRate, 'CAD'),
+                        remaining: formatPrice(remaining, 'CAD'),
                       })
                     : t('cart.freeShippingUnlocked')}
                 </p>
@@ -106,17 +105,17 @@ export function CartDrawer() {
             <div className="shrink-0 px-6 py-5 border-t border-line space-y-4">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-mist">{t('cart.subtotal')}</span>
-                <span className="text-paper">{formatPrice(subtotal, currency)}</span>
+                <span className="text-paper">{formatPrice(cadSubtotal, 'CAD')}</span>
               </div>
               <p className="text-xs text-mist">
-                {t('cart.shippingLine', { amount: shipping === 0 ? t('cart.free') : formatPrice(shipping, currency) })}
+                {t('cart.shippingLine', { amount: shipping === 0 ? t('cart.free') : formatPrice(shipping, 'CAD') })}
               </p>
               <LL
                 to="/checkout"
                 onClick={closeCart}
                 className="block w-full text-center py-3.5 bg-paper text-black text-xs tracking-widest uppercase hover:bg-white transition-colors"
               >
-                {t('cart.checkoutWithTotal', { total: formatPrice(total, currency) })}
+                {t('cart.checkoutWithTotal', { total: formatPrice(total, 'CAD') })}
               </LL>
               <div className="flex items-center justify-between text-xs">
                 <button onClick={closeCart} className="text-mist hover:text-paper underline underline-offset-4">

@@ -1,20 +1,17 @@
 // Single source of truth for storewide commerce policy. Shipping, returns,
 // and fulfillment copy should always read from here rather than being
 // restated (and risking drift) on individual pages.
-import type { Currency } from '@/context/CurrencyContext'
-
-// Flat shipping is set well above what fulfillment actually costs us per
-// order — checked against real Printful rates (mostly $7-16 CAD depending
-// on destination) — so that "add a bit more for free shipping" is a real
-// nudge toward the threshold, not a rounding error. The EUR rate is a
-// conservative estimate (Printful's EU destinations typically run a bit
-// above US international) pending the same real-rate check CAD/USD got —
-// revisit before volume gets large.
-const SHIPPING_POLICY: Record<Currency, { shippingFlatRate: number; freeShippingThreshold: number }> = {
-  CAD: { shippingFlatRate: 30, freeShippingThreshold: 150 },
-  USD: { shippingFlatRate: 24, freeShippingThreshold: 120 },
-  EUR: { shippingFlatRate: 28, freeShippingThreshold: 140 },
-}
+//
+// CAD only, always — Stripe only ever charges CAD (see
+// server/src/routes/checkout.ts, which has the same policy and the same
+// reasoning), regardless of which currency a shopper is browsing in.
+// Checked against real Printful /orders/estimate-costs calls across CA/US/
+// DE/IS and 1-20 units, same-product and mixed carts: real cost ran
+// $6.59-$25.59 CAD for every realistic cart (1-10 items), so $30 flat /
+// free over $150 comfortably covers it — a single-product order of ~20+
+// units is the one case that can exceed $30 in real cost, and the
+// per-order margin at that volume absorbs it.
+const SHIPPING_POLICY = { shippingFlatRate: 30, freeShippingThreshold: 150 }
 
 export const store = {
   returnWindowDays: 14,
@@ -23,16 +20,15 @@ export const store = {
   shipsTo: 'Canada, USA & Europe',
 }
 
-export function shippingPolicy(currency: Currency) {
-  return SHIPPING_POLICY[currency]
+export function shippingPolicy() {
+  return SHIPPING_POLICY
 }
 
-export function calculateShipping(subtotal: number, currency: Currency = 'CAD'): number {
-  if (subtotal <= 0) return 0
-  const policy = SHIPPING_POLICY[currency]
-  return subtotal >= policy.freeShippingThreshold ? 0 : policy.shippingFlatRate
+export function calculateShipping(cadSubtotal: number): number {
+  if (cadSubtotal <= 0) return 0
+  return cadSubtotal >= SHIPPING_POLICY.freeShippingThreshold ? 0 : SHIPPING_POLICY.shippingFlatRate
 }
 
-export function amountToFreeShipping(subtotal: number, currency: Currency = 'CAD'): number {
-  return Math.max(0, SHIPPING_POLICY[currency].freeShippingThreshold - subtotal)
+export function amountToFreeShipping(cadSubtotal: number): number {
+  return Math.max(0, SHIPPING_POLICY.freeShippingThreshold - cadSubtotal)
 }

@@ -19,6 +19,11 @@ interface CartContextValue {
   updateQuantity: (productId: string, size: string, color: string, quantity: number) => void
   clearCart: () => void
   subtotal: number
+  // CAD-equivalent subtotal — the number shipping/free-shipping/checkout math
+  // should use, since that's what Stripe actually charges (see cadPrice on
+  // CartLine). `subtotal` above stays in the browsing currency purely for
+  // display of the estimate shoppers saw while adding items.
+  cadSubtotal: number
   itemCount: number
 }
 
@@ -69,6 +74,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       image: product.imagesByColor[color]?.[0] ?? product.images[0],
       price: getProductPrice(product, currency),
       currency,
+      cadPrice: product.price,
       size,
       color,
       quantity,
@@ -111,6 +117,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const subtotal = useMemo(() => lines.reduce((sum, l) => sum + l.price * l.quantity, 0), [lines])
+  // A cart line persisted in localStorage from before cadPrice existed won't
+  // have it — falling back to `price` there is only exact for a CAD-browsing
+  // cart, but it's a self-healing gap (every line gets a real cadPrice the
+  // next time it's added/updated) and far better than crashing on undefined.
+  const cadSubtotal = useMemo(
+    () => lines.reduce((sum, l) => sum + (l.cadPrice ?? l.price) * l.quantity, 0),
+    [lines]
+  )
   const itemCount = useMemo(() => lines.reduce((sum, l) => sum + l.quantity, 0), [lines])
 
   const value: CartContextValue = {
@@ -124,6 +138,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     updateQuantity,
     clearCart,
     subtotal,
+    cadSubtotal,
     itemCount,
   }
 

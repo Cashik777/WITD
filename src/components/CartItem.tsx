@@ -64,7 +64,7 @@ export function CartItem({ line }: { line: CartLine }) {
               <PlusIcon className="w-3.5 h-3.5" />
             </button>
           </div>
-          <span className="text-sm text-paper">{formatPrice(line.price * line.quantity, line.currency)}</span>
+          <span className="text-sm text-paper">{formatPrice((line.cadPrice ?? line.price) * line.quantity, 'CAD')}</span>
         </div>
       </div>
     </div>

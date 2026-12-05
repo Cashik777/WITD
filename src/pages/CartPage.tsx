@@ -2,19 +2,18 @@ import { LL } from '@/components/LL'
 import { useCart } from '@/hooks/useCart'
 import { formatPrice } from '@/lib/format'
 import { calculateShipping } from '@/lib/store'
-import { useCurrency } from '@/context/CurrencyContext'
 import { useLocale } from '@/hooks/useLocale'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { CartItem } from '@/components/CartItem'
 
 export default function CartPage() {
-  const { lines, subtotal } = useCart()
-  const { currency: activeCurrency } = useCurrency()
+  const { lines, cadSubtotal } = useCart()
   const { t } = useLocale()
   useDocumentMeta(t('meta.cartTitle'))
-  const currency = lines[0]?.currency ?? activeCurrency
-  const shipping = calculateShipping(subtotal, currency)
-  const total = subtotal + shipping
+  // CAD — the real checkout total (see server/src/routes/checkout.ts), not
+  // the browsing-currency estimate.
+  const shipping = calculateShipping(cadSubtotal)
+  const total = cadSubtotal + shipping
 
   return (
     <div className="max-w-content mx-auto px-5 md:px-8 py-12 md:py-16">
@@ -39,15 +38,15 @@ export default function CartPage() {
             <h2 className="text-xs tracking-widest uppercase text-paper">{t('cart.orderSummary')}</h2>
             <div className="flex justify-between text-sm">
               <span className="text-mist">{t('cart.subtotal')}</span>
-              <span className="text-paper">{formatPrice(subtotal, currency)}</span>
+              <span className="text-paper">{formatPrice(cadSubtotal, 'CAD')}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-mist">{t('cart.shipping')}</span>
-              <span className="text-paper">{shipping === 0 ? t('cart.free') : formatPrice(shipping, currency)}</span>
+              <span className="text-paper">{shipping === 0 ? t('cart.free') : formatPrice(shipping, 'CAD')}</span>
             </div>
             <div className="flex justify-between text-sm pt-3 border-t border-line">
               <span className="text-paper">{t('cart.total')}</span>
-              <span className="text-paper">{formatPrice(total, currency)}</span>
+              <span className="text-paper">{formatPrice(total, 'CAD')}</span>
             </div>
             <LL
               to="/checkout"

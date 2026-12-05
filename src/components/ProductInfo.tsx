@@ -32,7 +32,7 @@ export function ProductInfo({ product, purchase, onOpenGuide }: ProductInfoProps
   const { currency } = useCurrency()
   const { t, locale } = useLocale()
   const price = getProductPrice(product, currency)
-  const policy = shippingPolicy(currency)
+  const policy = shippingPolicy()
   const { name, description } = localizedProductText(product, locale)
 
   return (
@@ -88,8 +88,8 @@ export function ProductInfo({ product, purchase, onOpenGuide }: ProductInfoProps
 
           <div className="mt-5 space-y-1.5 text-xs text-mist">
             <p>
-              {t('product.freeShippingOver', { amount: formatPrice(policy.freeShippingThreshold, currency) })} &middot;{' '}
-              {t('product.flatRateOtherwise', { amount: formatPrice(policy.shippingFlatRate, currency) })}
+              {t('product.freeShippingOver', { amount: formatPrice(policy.freeShippingThreshold, 'CAD') })} &middot;{' '}
+              {t('product.flatRateOtherwise', { amount: formatPrice(policy.shippingFlatRate, 'CAD') })}
             </p>
             <p>
               {t('product.returnsShipsIn', {
@@ -120,9 +120,8 @@ export function ProductInfo({ product, purchase, onOpenGuide }: ProductInfoProps
 // the right half. Two columns that both do something, rather than one
 // column and a void.
 export function ProductDetailsAccordion({ product, onOpenGuide }: { product: Product; onOpenGuide: () => void }) {
-  const { currency } = useCurrency()
   const { t, locale } = useLocale()
-  const policy = shippingPolicy(currency)
+  const policy = shippingPolicy()
   const { idea } = localizedProductText(product, locale)
 
   return (
@@ -150,7 +149,7 @@ export function ProductDetailsAccordion({ product, onOpenGuide }: { product: Pro
             {t('product.shippingReturnsBody', {
               min: store.fulfillmentDaysMin,
               max: store.fulfillmentDaysMax,
-              amount: formatPrice(policy.freeShippingThreshold, currency),
+              amount: formatPrice(policy.freeShippingThreshold, 'CAD'),
               days: store.returnWindowDays,
               shipsTo: store.shipsTo,
             })}

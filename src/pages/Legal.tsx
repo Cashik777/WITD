@@ -5,9 +5,7 @@ import { formatPrice } from '@/lib/format'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { useLocale } from '@/hooks/useLocale'
 
-const cadPolicy = shippingPolicy('CAD')
-const usdPolicy = shippingPolicy('USD')
-const eurPolicy = shippingPolicy('EUR')
+const cadPolicy = shippingPolicy()
 
 // Matches the label-left / copy-right row pattern already used for
 // Shipping/Returns/Contact on the About page, rather than a generic
@@ -128,10 +126,6 @@ export function Terms() {
             max: store.fulfillmentDaysMax,
             cadFlat: formatPrice(cadPolicy.shippingFlatRate, 'CAD'),
             cadFree: formatPrice(cadPolicy.freeShippingThreshold, 'CAD'),
-            usdFlat: formatPrice(usdPolicy.shippingFlatRate, 'USD'),
-            usdFree: formatPrice(usdPolicy.freeShippingThreshold, 'USD'),
-            eurFlat: formatPrice(eurPolicy.shippingFlatRate, 'EUR'),
-            eurFree: formatPrice(eurPolicy.freeShippingThreshold, 'EUR'),
             shipsTo: store.shipsTo,
           })}
         </p>
