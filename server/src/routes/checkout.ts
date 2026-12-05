@@ -1,11 +1,11 @@
 import { Router } from 'express'
-import { randomUUID } from 'crypto'
 import rateLimit from 'express-rate-limit'
 import { stripe, isStripeConfigured } from '../lib/stripe.js'
 import { productRepository } from '../data/productsDb.js'
 import { orderRepository } from '../data/db.js'
 import { couponRepository } from '../data/couponsDb.js'
 import { generateOrderNumber } from '../lib/orderNumber.js'
+import { generateOrderId } from '../lib/orderId.js'
 import { requireCustomer, type CustomerRequest } from '../lib/requireCustomer.js'
 import type { Order, OrderItem, OrderLocale } from '../models/Order.js'
 import { variantKey } from '../models/Product.js'
@@ -166,7 +166,7 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
     // Create our own order record *before* redirecting to Stripe, in
     // `pending` state. The webhook flips it to `paid` — fulfillment is only
     // ever triggered from there, never from this route.
-    const orderId = randomUUID()
+    const orderId = generateOrderId()
     const now = new Date().toISOString()
     const order: Order = {
       id: orderId,

@@ -81,10 +81,12 @@ export class PrintfulProvider implements FulfillmentProvider {
       headers: this.headers(),
       body: JSON.stringify({
         // Printful's external_id has an undocumented 32-character hard
-        // limit (also confirmed live) — our order ids are 36-character
-        // UUIDs, so this would 400 on every single order without stripping
-        // the hyphens first. See printfulExternalId.ts for the reverse map
-        // the webhook handler uses to find the order back by its real id.
+        // limit (also confirmed live). Current order ids (lib/orderId.ts)
+        // are 24 hex characters, well under it — this call is a no-op for
+        // them. Kept for any order placed before that change, whose
+        // 36-character UUID id still needs its hyphens stripped to fit.
+        // See printfulExternalId.ts for the reverse map the webhook
+        // handler uses to find the order back by its real id.
         external_id: toPrintfulExternalId(order.id),
         recipient,
         items,
