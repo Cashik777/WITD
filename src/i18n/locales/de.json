@@ -191,9 +191,7 @@
   "header": {
     "freeShipping": "Kostenloser Versand ab {{amount}}",
     "freeReturns": "{{days}} Tage kostenlose Rückgabe",
-    "currencyLocked": "Die Währung ist gesperrt, solange sich Artikel in Ihrem Warenkorb befinden",
-    "language": "Sprache",
-    "currency": "Währung"
+    "language": "Sprache"
   },
   "product": {
     "new": "Neu",

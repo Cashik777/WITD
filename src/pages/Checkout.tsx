@@ -87,14 +87,10 @@ export default function Checkout() {
     return () => window.removeEventListener('pageshow', onPageShow)
   }, [])
 
-  // Stripe only ever charges in CAD now (see server/src/routes/checkout.ts) —
-  // this page shows that real CAD total rather than the browsing-currency
-  // estimate used on the shop/cart pages, so the number here matches what
-  // Stripe's own hosted page shows next. l.price/l.currency snapshot
-  // whatever currency was active when a line was added, which is no longer
-  // what gets charged, so each line's CAD price is read fresh from the
-  // catalog instead.
-  const cadLines = lines.map((l) => ({ ...l, cadPrice: getProductById(l.productId)?.price ?? l.cadPrice ?? l.price }))
+  // Reads each line's price fresh from the live catalog rather than
+  // trusting the line's own cadPrice snapshot, which could be stale if the
+  // product's price changed since it was added to the cart.
+  const cadLines = lines.map((l) => ({ ...l, cadPrice: getProductById(l.productId)?.price ?? l.cadPrice }))
   const subtotal = cadLines.reduce((sum, l) => sum + l.cadPrice * l.quantity, 0)
   const shipping = calculateShipping(subtotal)
   const total = subtotal + shipping

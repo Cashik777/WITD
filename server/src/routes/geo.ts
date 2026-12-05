@@ -29,20 +29,6 @@ async function detectCountry(req: import('express').Request): Promise<string | n
   }
 }
 
-// Eurozone + the broader EU/EEA markets we now ship to — anyone detected in
-// one of these gets EUR pricing by default (still switchable by hand).
-const EUR_COUNTRIES = new Set([
-  'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU',
-  'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES',
-  'SE', 'IS', 'LI', 'NO', 'CH',
-])
-
-function currencyForCountry(country: string | null): 'CAD' | 'USD' | 'EUR' {
-  if (country === 'CA') return 'CAD'
-  if (country && EUR_COUNTRIES.has(country)) return 'EUR'
-  return 'USD'
-}
-
 // Soft defaults only — always one tap to change in the header's language
 // menu, so this favors simple, unambiguous mappings over exhaustively
 // covering every country that speaks each language. Scoped to where the
@@ -62,7 +48,6 @@ function localeForCountry(country: string | null): 'en' | 'fr' | 'de' | 'es' {
 
 geoRouter.get('/geo', async (req, res) => {
   const country = await detectCountry(req)
-  const currency = currencyForCountry(country)
   const locale = localeForCountry(country)
-  res.json({ country, currency, locale })
+  res.json({ country, locale })
 })

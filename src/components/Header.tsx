@@ -10,7 +10,6 @@ import { LL } from './LL'
 import { useLocale } from '@/hooks/useLocale'
 import { stripLocalePrefix } from '@/lib/locale'
 import { LanguageMenu } from './LanguageMenu'
-import { CurrencyMenu } from './CurrencyMenu'
 
 function useNavLinks() {
   const { t } = useLocale()
@@ -87,10 +86,7 @@ export function Header() {
           </nav>
 
           <div className="flex items-center gap-4 md:gap-5 text-paper">
-            <div className="flex items-center gap-3">
-              <LanguageMenu />
-              <CurrencyMenu />
-            </div>
+            <LanguageMenu />
             <LL to="/search" aria-label={t('nav.search')} className="hover:opacity-70 transition-opacity">
               <SearchIcon />
             </LL>

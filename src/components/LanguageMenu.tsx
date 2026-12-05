@@ -5,9 +5,7 @@ import { supportedLocales, localeLabels, stripLocalePrefix, rememberChosenLocale
 import { ChevronDown } from './icons'
 
 // Compact trigger (just the current language code) that expands into the
-// four locale links — kept separate from CurrencyMenu since language and
-// currency are different decisions for a shopper, even though both use the
-// same small anchored-dropdown pattern.
+// four locale links.
 export function LanguageMenu() {
   const { t, locale } = useLocale()
   const location = useLocation()

@@ -7,13 +7,13 @@ import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { CartItem } from '@/components/CartItem'
 
 export default function CartPage() {
-  const { lines, cadSubtotal } = useCart()
+  const { lines, subtotal } = useCart()
   const { t } = useLocale()
   useDocumentMeta(t('meta.cartTitle'))
   // CAD — the real checkout total (see server/src/routes/checkout.ts), not
   // the browsing-currency estimate.
-  const shipping = calculateShipping(cadSubtotal)
-  const total = cadSubtotal + shipping
+  const shipping = calculateShipping(subtotal)
+  const total = subtotal + shipping
 
   return (
     <div className="max-w-content mx-auto px-5 md:px-8 py-12 md:py-16">
@@ -38,7 +38,7 @@ export default function CartPage() {
             <h2 className="text-xs tracking-widest uppercase text-paper">{t('cart.orderSummary')}</h2>
             <div className="flex justify-between text-sm">
               <span className="text-mist">{t('cart.subtotal')}</span>
-              <span className="text-paper">{formatPrice(cadSubtotal, 'CAD')}</span>
+              <span className="text-paper">{formatPrice(subtotal, 'CAD')}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-mist">{t('cart.shipping')}</span>

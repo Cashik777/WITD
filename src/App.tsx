@@ -30,10 +30,9 @@ import AdminProductForm from '@/pages/admin/AdminProductForm'
 import AdminOrders from '@/pages/admin/AdminOrders'
 import AdminCategories from '@/pages/admin/AdminCategories'
 
-// One-time, IP-based "which language should this person see" check — the
-// same idea already used for currency (CurrencyContext fetches /api/geo
-// too), just applied to the locale prefix instead of a plain state value.
-// Only ever acts once per browser: landing directly on a /fr, /de or /es
+// One-time, IP-based "which language should this person see" check (see
+// server/src/routes/geo.ts). Only ever acts once per browser: landing
+// directly on a /fr, /de or /es
 // link remembers that locale without a redirect (already correct), and
 // picking a language by hand in the header (LanguageMenu) remembers that
 // choice immediately — either way, once something is remembered, this never

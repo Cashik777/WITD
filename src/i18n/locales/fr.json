@@ -191,9 +191,7 @@
   "header": {
     "freeShipping": "Livraison gratuite dès {{amount}}",
     "freeReturns": "Retours gratuits sous {{days}} jours",
-    "currencyLocked": "La devise est verrouillée tant que votre panier contient des articles",
-    "language": "Langue",
-    "currency": "Devise"
+    "language": "Langue"
   },
   "product": {
     "new": "Nouveau",

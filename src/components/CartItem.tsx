@@ -15,8 +15,8 @@ export function CartItem({ line }: { line: CartLine }) {
   const { colorLabel } = useFilterLabels()
   const { getProductById } = useProducts()
   // The cart line's own `name` is a snapshot taken at add-to-cart time (same
-  // pattern as its price/currency), so it stays in whichever language was
-  // active then. Re-resolving against the live catalog here means an item
+  // pattern as its price), so it stays in whichever language was active
+  // then. Re-resolving against the live catalog here means an item
   // added in French still reads in French if the shopper later switches to
   // German — falls back to the snapshot only if the product can't be found
   // (e.g. since discontinued).
@@ -64,7 +64,7 @@ export function CartItem({ line }: { line: CartLine }) {
               <PlusIcon className="w-3.5 h-3.5" />
             </button>
           </div>
-          <span className="text-sm text-paper">{formatPrice((product?.price ?? line.cadPrice ?? line.price) * line.quantity, 'CAD')}</span>
+          <span className="text-sm text-paper">{formatPrice((product?.price ?? line.cadPrice) * line.quantity, 'CAD')}</span>
         </div>
       </div>
     </div>

@@ -1,8 +1,6 @@
 import type { Product } from '@/types/product'
 import { formatPrice } from '@/lib/format'
-import { getProductPrice } from '@/lib/price'
 import { store, shippingPolicy } from '@/lib/store'
-import { useCurrency } from '@/context/CurrencyContext'
 import { useLocale } from '@/hooks/useLocale'
 import { localizedProductText } from '@/lib/productText'
 import { translateFit, translateMaterials, translateCare } from '@/lib/productSpecLabels'
@@ -29,16 +27,15 @@ interface ProductInfoProps {
 // width underneath both columns instead.
 export function ProductInfo({ product, purchase, onOpenGuide }: ProductInfoProps) {
   const { color, setColor, size, selectSize, needsSize, soldOut, addToCart, buyNow, liveAvailability } = purchase
-  const { currency } = useCurrency()
   const { t, locale } = useLocale()
-  const price = getProductPrice(product, currency)
+  const price = product.price
   const policy = shippingPolicy()
   const { name, description } = localizedProductText(product, locale)
 
   return (
     <div>
       <h1 className="font-display text-3xl md:text-4xl text-paper">{name}</h1>
-      <p className="mt-2 text-lg text-paper/80">{formatPrice(price, currency)}</p>
+      <p className="mt-2 text-lg text-paper/80">{formatPrice(price, 'CAD')}</p>
       <p className="mt-5 text-sm text-paper/70 leading-relaxed max-w-md">{description}</p>
 
       {soldOut && (
@@ -76,7 +73,7 @@ export function ProductInfo({ product, purchase, onOpenGuide }: ProductInfoProps
               disabled={!size}
               className="w-full py-4 bg-paper text-black text-xs tracking-widest uppercase hover:bg-white transition-colors disabled:opacity-60"
             >
-              {size ? t('product.addToCartWithPrice', { price: formatPrice(price, currency) }) : t('product.selectSize')}
+              {size ? t('product.addToCartWithPrice', { price: formatPrice(price, 'CAD') }) : t('product.selectSize')}
             </button>
             <button
               onClick={buyNow}

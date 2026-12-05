@@ -1,8 +1,6 @@
 import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { CartLine } from '@/types/cart'
 import type { Product } from '@/types/product'
-import { useCurrency } from '@/context/CurrencyContext'
-import { getProductPrice } from '@/lib/price'
 import { useLocale } from '@/hooks/useLocale'
 import { localizedProductText } from '@/lib/productText'
 import { useProducts } from '@/hooks/useProducts'
@@ -20,11 +18,6 @@ interface CartContextValue {
   updateQuantity: (productId: string, size: string, color: string, quantity: number) => void
   clearCart: () => void
   subtotal: number
-  // CAD-equivalent subtotal — the number shipping/free-shipping/checkout math
-  // should use, since that's what Stripe actually charges (see cadPrice on
-  // CartLine). `subtotal` above stays in the browsing currency purely for
-  // display of the estimate shoppers saw while adding items.
-  cadSubtotal: number
   itemCount: number
 }
 
@@ -43,7 +36,6 @@ function loadInitial(): CartLine[] {
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const { currency, setLocked } = useCurrency()
   const { locale } = useLocale()
   const { getProductById } = useProducts()
   const [lines, setLines] = useState<CartLine[]>(loadInitial)
@@ -58,24 +50,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [lines])
 
-  // The currency switcher is locked while the cart has anything in it. Each
-  // line snapshots its price in whichever currency was active when it was
-  // added — letting currency change mid-cart would either need to re-fetch
-  // every product to re-price every line, or leave the cart silently mixing
-  // CAD and USD amounts into one subtotal. Simplest correct behavior: you
-  // can switch currency freely, just not with items already in the cart.
-  useEffect(() => {
-    setLocked(lines.length > 0)
-  }, [lines.length, setLocked])
-
   const addItem = useCallback((product: Product, size: string, color: string, quantity = 1) => {
     const addedLine: CartLine = {
       productId: product.id,
       slug: product.slug,
       name: localizedProductText(product, locale).name,
       image: product.imagesByColor[color]?.[0] ?? product.images[0],
-      price: getProductPrice(product, currency),
-      currency,
       cadPrice: product.price,
       size,
       color,
@@ -95,7 +75,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     })
     setLastAdded(addedLine)
     setIsOpen(true)
-  }, [currency, locale])
+  }, [locale])
 
   const removeItem = useCallback((productId: string, size: string, color: string) => {
     setLines((prev) => prev.filter((l) => !(l.productId === productId && l.size === size && l.color === color)))
@@ -118,15 +98,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setLastAdded(null)
   }, [])
 
-  const subtotal = useMemo(() => lines.reduce((sum, l) => sum + l.price * l.quantity, 0), [lines])
-  // Read the CAD price fresh from the live catalog rather than trusting the
-  // line's own cadPrice snapshot — a cart line added before cadPrice existed
-  // won't have one, and even a line that does have one could be stale if
-  // the product's price changed since it was added. Only falls back to the
-  // snapshot (then, last resort, the browsing-currency price) if the
+  // Read the price fresh from the live catalog rather than trusting the
+  // line's own cadPrice snapshot — it could be stale if the product's price
+  // changed since it was added. Only falls back to the snapshot if the
   // product can't be found at all, e.g. it was deleted from the catalog.
-  const cadSubtotal = useMemo(
-    () => lines.reduce((sum, l) => sum + (getProductById(l.productId)?.price ?? l.cadPrice ?? l.price) * l.quantity, 0),
+  const subtotal = useMemo(
+    () => lines.reduce((sum, l) => sum + (getProductById(l.productId)?.price ?? l.cadPrice) * l.quantity, 0),
     [lines, getProductById]
   )
   const itemCount = useMemo(() => lines.reduce((sum, l) => sum + l.quantity, 0), [lines])
@@ -142,7 +119,6 @@ export function CartProvider({ children }: { children: ReactNode }) {
     updateQuantity,
     clearCart,
     subtotal,
-    cadSubtotal,
     itemCount,
   }
 

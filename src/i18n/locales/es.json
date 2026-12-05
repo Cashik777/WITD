@@ -191,9 +191,7 @@
   "header": {
     "freeShipping": "Envío gratis en pedidos superiores a {{amount}}",
     "freeReturns": "Devoluciones gratis en {{days}} días",
-    "currencyLocked": "La moneda está bloqueada mientras tu carrito tenga artículos",
-    "language": "Idioma",
-    "currency": "Moneda"
+    "language": "Idioma"
   },
   "product": {
     "new": "Nuevo",

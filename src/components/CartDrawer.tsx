@@ -12,18 +12,18 @@ import { PairsWellWith } from './PairsWellWith'
 import { CloseIcon, BagIcon } from './icons'
 
 export function CartDrawer() {
-  const { lines, isOpen, closeCart, cadSubtotal, lastAdded } = useCart()
+  const { lines, isOpen, closeCart, subtotal, lastAdded } = useCart()
   const { t, locale } = useLocale()
   const { colorLabel } = useFilterLabels()
   const { getProductById } = useProducts()
 
   // Everything below is CAD — the real checkout total (see
   // server/src/routes/checkout.ts) — not the browsing-currency estimate.
-  const shipping = calculateShipping(cadSubtotal)
-  const total = cadSubtotal + shipping
-  const remaining = amountToFreeShipping(cadSubtotal)
+  const shipping = calculateShipping(subtotal)
+  const total = subtotal + shipping
+  const remaining = amountToFreeShipping(subtotal)
   const policy = shippingPolicy()
-  const progressPct = Math.min(100, (cadSubtotal / policy.freeShippingThreshold) * 100)
+  const progressPct = Math.min(100, (subtotal / policy.freeShippingThreshold) * 100)
   const lastAddedProduct = lastAdded ? getProductById(lastAdded.productId) : undefined
   const lastAddedName = lastAdded
     ? lastAddedProduct
@@ -105,7 +105,7 @@ export function CartDrawer() {
             <div className="shrink-0 px-6 py-5 border-t border-line space-y-4">
               <div className="flex items-center justify-between text-sm">
                 <span className="text-mist">{t('cart.subtotal')}</span>
-                <span className="text-paper">{formatPrice(cadSubtotal, 'CAD')}</span>
+                <span className="text-paper">{formatPrice(subtotal, 'CAD')}</span>
               </div>
               <p className="text-xs text-mist">
                 {t('cart.shippingLine', { amount: shipping === 0 ? t('cart.free') : formatPrice(shipping, 'CAD') })}

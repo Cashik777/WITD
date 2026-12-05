@@ -3,9 +3,7 @@ import type { MouseEvent } from 'react'
 import { useProducts } from '@/hooks/useProducts'
 import type { CartLine } from '@/types/cart'
 import { formatPrice } from '@/lib/format'
-import { getProductPrice } from '@/lib/price'
 import { useCart } from '@/hooks/useCart'
-import { useCurrency } from '@/context/CurrencyContext'
 import { useLocale } from '@/hooks/useLocale'
 import { productImage } from '@/lib/productImage'
 import { localizedProductText } from '@/lib/productText'
@@ -17,7 +15,6 @@ import { sizeLabel } from '@/lib/sizeLabel'
 export function PairsWellWith({ lines }: { lines: CartLine[] }) {
   const { products } = useProducts()
   const { addItem } = useCart()
-  const { currency } = useCurrency()
   const { t, locale } = useLocale()
   const [pickingId, setPickingId] = useState<string | null>(null)
   const inCartIds = new Set(lines.map((l) => l.productId))
@@ -49,7 +46,7 @@ export function PairsWellWith({ lines }: { lines: CartLine[] }) {
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs text-paper truncate">{name}</p>
-              <p className="text-xs text-mist">{formatPrice(getProductPrice(p, currency), currency)}</p>
+              <p className="text-xs text-mist">{formatPrice(p.price, 'CAD')}</p>
             </div>
             {pickingId === p.id ? (
               <div className="flex flex-wrap gap-1 justify-end max-w-[140px]">

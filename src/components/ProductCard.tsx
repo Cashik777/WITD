@@ -3,9 +3,7 @@ import { LL } from './LL'
 import { useLocale } from '@/hooks/useLocale'
 import type { Product } from '@/types/product'
 import { formatPrice } from '@/lib/format'
-import { getProductPrice } from '@/lib/price'
 import { useCart } from '@/hooks/useCart'
-import { useCurrency } from '@/context/CurrencyContext'
 import { SwatchDot } from './SwatchDot'
 import { productImage } from '@/lib/productImage'
 import { localizedProductText } from '@/lib/productText'
@@ -17,7 +15,6 @@ export function ProductCard({ product }: { product: Product }) {
   const [hovered, setHovered] = useState(false)
   const [pickingSize, setPickingSize] = useState(false)
   const { addItem, openCart } = useCart()
-  const { currency } = useCurrency()
   const { t, locale } = useLocale()
   const { colorLabel } = useFilterLabels()
   const { name } = localizedProductText(product, locale)
@@ -131,7 +128,7 @@ export function ProductCard({ product }: { product: Product }) {
             ))}
           </div>
         </div>
-        <span className="text-sm text-paper/80 whitespace-nowrap">{formatPrice(getProductPrice(product, currency), currency)}</span>
+        <span className="text-sm text-paper/80 whitespace-nowrap">{formatPrice(product.price, 'CAD')}</span>
       </div>
     </LL>
   )
