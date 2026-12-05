@@ -1,7 +1,7 @@
 import bcrypt from 'bcryptjs'
 import { createHmac, timingSafeEqual } from 'crypto'
 
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000 // 7 days
+const DEFAULT_SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000 // 7 days — admin's session length
 
 function sessionSecret(): string {
   const secret = process.env.SESSION_SECRET
@@ -19,8 +19,13 @@ export async function verifyPassword(password: string, hash: string): Promise<bo
   return bcrypt.compare(password, hash)
 }
 
-export function signSession(userId: string): string {
-  const expires = Date.now() + SESSION_TTL_MS
+// ttlMs used to be hardcoded to the 7-day default regardless of caller —
+// the customer session cookie (see routes/account.ts) was set with a
+// 30-day maxAge, but every token actually stopped verifying after 7 days
+// since that's all signSession ever baked into the signature, silently
+// logging customers out 23 days earlier than the cookie implied.
+export function signSession(userId: string, ttlMs: number = DEFAULT_SESSION_TTL_MS): string {
+  const expires = Date.now() + ttlMs
   const payload = `${userId}.${expires}`
   const sig = createHmac('sha256', sessionSecret()).update(payload).digest('hex')
   return Buffer.from(`${payload}.${sig}`).toString('base64url')

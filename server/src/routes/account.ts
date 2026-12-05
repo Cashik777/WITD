@@ -54,7 +54,7 @@ const COOKIE_MAX_AGE = 30 * 24 * 60 * 60 * 1000 // 30 days — customer convenie
 const isHttps = (process.env.FRONTEND_URL || '').startsWith('https')
 
 function setSessionCookie(res: import('express').Response, customerId: string) {
-  res.cookie(CUSTOMER_SESSION_COOKIE, signSession(customerId), {
+  res.cookie(CUSTOMER_SESSION_COOKIE, signSession(customerId, COOKIE_MAX_AGE), {
     httpOnly: true,
     secure: isHttps,
     sameSite: 'lax',
