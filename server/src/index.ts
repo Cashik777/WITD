@@ -28,6 +28,15 @@ const app = express()
 const PORT = process.env.PORT ? Number(process.env.PORT) : 4242
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173'
 
+// Required for req.ip / express-rate-limit to see the real client IP
+// instead of Render's own proxy address for every request — the live site
+// is reached as Client -> Cloudflare -> Render -> here, two hops of proxy
+// in front of this app. Without this, every rate limiter below shares one
+// bucket across all visitors globally instead of limiting per-IP (see
+// lib/rateLimit.ts for the Cloudflare-specific header those limiters
+// prefer over req.ip anyway).
+app.set('trust proxy', 1)
+
 // contentSecurityPolicy and crossOriginEmbedderPolicy are off: the frontend
 // relies on React inline style props (blocked by a default style-src) and
 // loads Google Fonts cross-origin (blocked by default COEP) — a

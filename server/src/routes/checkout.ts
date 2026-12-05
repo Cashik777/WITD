@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { randomUUID } from 'crypto'
+import rateLimit from 'express-rate-limit'
 import { stripe, isStripeConfigured } from '../lib/stripe.js'
 import { productRepository } from '../data/productsDb.js'
 import { orderRepository } from '../data/db.js'
@@ -9,8 +10,24 @@ import { requireCustomer, type CustomerRequest } from '../lib/requireCustomer.js
 import type { Order, OrderItem, OrderLocale } from '../models/Order.js'
 import { variantKey } from '../models/Product.js'
 import { getLiveAvailability } from '../lib/printfulStock.js'
+import { rateLimitKey } from '../lib/rateLimit.js'
 
 export const checkoutRouter = Router()
+
+// Each call here creates a real Stripe Checkout Session and a `pending`
+// order row, and (per item) calls Printful's live-stock API — unlimited,
+// that's a free way to spam our own DB, burn Stripe/Printful API quota, and
+// (since the coupon code is checked in this same handler) brute-force
+// coupon codes. 20 per 5 minutes is well above anything a real shopper
+// hits retrying a card or tweaking their cart, but stops a script cold.
+const checkoutLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: rateLimitKey,
+  message: { error: 'Too many checkout attempts. Please wait a few minutes and try again.' },
+})
 
 interface CheckoutRequestItem {
   productId: string
@@ -46,7 +63,7 @@ function resolveLocale(raw: unknown): OrderLocale {
   return 'en'
 }
 
-checkoutRouter.post('/create-checkout-session', async (req, res) => {
+checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res) => {
   try {
     if (!isStripeConfigured || !stripe) {
       return res.status(503).json({
@@ -260,7 +277,7 @@ async function buildSessionParams(args: {
 // Checkout Session for that same order so "pending" in order history isn't a
 // dead end — it's ownership-checked by email so one customer can't resume
 // another's order by guessing an order number.
-checkoutRouter.post('/checkout/resume/:orderNumber', requireCustomer, async (req: CustomerRequest, res) => {
+checkoutRouter.post('/checkout/resume/:orderNumber', checkoutLimiter, requireCustomer, async (req: CustomerRequest, res) => {
   try {
     if (!isStripeConfigured || !stripe) {
       return res.status(503).json({ error: 'Stripe is not connected yet.' })

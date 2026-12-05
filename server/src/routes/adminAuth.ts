@@ -4,6 +4,7 @@ import { timingSafeEqual } from 'crypto'
 import { userRepository } from '../data/usersDb.js'
 import { hashPassword, verifyPassword, signSession, isAuthConfigured } from '../lib/auth.js'
 import { requireAdmin, SESSION_COOKIE, type AdminRequest } from '../lib/requireAdmin.js'
+import { rateLimitKey } from '../lib/rateLimit.js'
 
 export const adminAuthRouter = Router()
 
@@ -18,6 +19,7 @@ const loginLimiter = rateLimit({
   limit: 10,
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: rateLimitKey,
   message: { error: 'Too many login attempts. Try again later.' },
 })
 

@@ -1,10 +1,12 @@
 import { Router } from 'express'
+import rateLimit from 'express-rate-limit'
 import { customerRepository } from '../data/customersDb.js'
 import { orderRepository } from '../data/db.js'
 import type { Customer } from '../models/Customer.js'
 import { hashPassword, verifyPassword, signSession, verifySession, isAuthConfigured } from '../lib/auth.js'
 import { requireCustomer, CUSTOMER_SESSION_COOKIE, type CustomerRequest } from '../lib/requireCustomer.js'
 import { sendVerificationEmail } from '../lib/email.js'
+import { rateLimitKey } from '../lib/rateLimit.js'
 import {
   generateCode,
   hashCode,
@@ -16,6 +18,37 @@ import {
 } from '../lib/verificationCode.js'
 
 export const accountRouter = Router()
+
+// Customer accounts have no existing IP-based throttle at all — login is a
+// credential-stuffing target, register/resend-code both trigger a real
+// email send per request, and verify-email's per-account attempt cap (see
+// hasAttemptsRemaining) doesn't stop someone from hammering many different
+// accounts' codes in parallel. One shared limiter per route is enough here;
+// these aren't high-frequency legitimate actions.
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: rateLimitKey,
+  message: { error: 'Too many attempts. Please wait a few minutes and try again.' },
+})
+const signupLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: rateLimitKey,
+  message: { error: 'Too many attempts. Please wait a while and try again.' },
+})
+const codeLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: rateLimitKey,
+  message: { error: 'Too many attempts. Please wait a few minutes and try again.' },
+})
 
 const COOKIE_MAX_AGE = 30 * 24 * 60 * 60 * 1000 // 30 days — customer convenience over admin's tighter 7
 const isHttps = (process.env.FRONTEND_URL || '').startsWith('https')
@@ -54,7 +87,7 @@ async function issueAndSendCode(customerId: string, email: string, locale: 'en' 
 // who *wants* one see their order history across visits. Email must be
 // verified with a code before the account can log in, so an order history
 // page can't be spoofed just by knowing someone else's order email.
-accountRouter.post('/account/register', async (req, res) => {
+accountRouter.post('/account/register', signupLimiter, async (req, res) => {
   if (!isAuthConfigured) {
     return res.status(503).json({ error: 'Accounts are not available yet.' })
   }
@@ -76,7 +109,7 @@ accountRouter.post('/account/register', async (req, res) => {
   res.status(201).json({ email: customer.email, verificationRequired: true })
 })
 
-accountRouter.post('/account/verify-email', async (req, res) => {
+accountRouter.post('/account/verify-email', codeLimiter, async (req, res) => {
   const email = String(req.body?.email ?? '').trim().toLowerCase()
   const code = String(req.body?.code ?? '').trim()
   const customer = await customerRepository.findByEmail(email)
@@ -104,7 +137,7 @@ accountRouter.post('/account/verify-email', async (req, res) => {
   res.json(profileResponse(customer))
 })
 
-accountRouter.post('/account/resend-code', async (req, res) => {
+accountRouter.post('/account/resend-code', codeLimiter, async (req, res) => {
   const email = String(req.body?.email ?? '').trim().toLowerCase()
   const customer = await customerRepository.findByEmail(email)
   if (!customer) return res.status(404).json({ error: 'No account found for that email.' })
@@ -124,7 +157,7 @@ accountRouter.post('/account/resend-code', async (req, res) => {
   res.json({ ok: true })
 })
 
-accountRouter.post('/account/login', async (req, res) => {
+accountRouter.post('/account/login', loginLimiter, async (req, res) => {
   if (!isAuthConfigured) {
     return res.status(503).json({ error: 'Accounts are not available yet.' })
   }
