@@ -46,13 +46,14 @@ const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173'
 //
 // Everything that actually moves money (this, and unitPrice below) is CAD
 // only — our Stripe account's settlement currency (verified via GET
-// /v1/account: default_currency "cad"). Charging in CAD regardless of which
-// currency the customer was *browsing* in means a customer with a EUR card
-// shipping to Canada is charged exactly what a CAD customer would be, never
-// more — their own card network converts CAD to their card's currency at
-// its own real rate, not at a markup we set. (The site's CAD/USD/EUR
-// display toggle, src/context/CurrencyContext.tsx + src/lib/price.ts, is a
-// browsing estimate only now and no longer affects what Stripe charges.)
+// /v1/account: default_currency "cad"). Charging in CAD regardless of where
+// the customer's card is from means a customer with a EUR card shipping to
+// Canada is charged exactly what a CAD customer would be, never more —
+// their own card network converts CAD to their card's currency at its own
+// real rate, not at a markup we set. (The site used to also show a CAD/
+// USD/EUR browsing-estimate toggle; it was removed entirely rather than
+// kept as a second, inevitably-drifting number — see git history for
+// CurrencyContext.tsx/lib/price.ts if you need the old approach.)
 const SHIPPING_POLICY = { freeThreshold: 150, flatRate: 30 }
 
 // Which language every order-lifecycle email goes out in (see
@@ -255,8 +256,7 @@ async function buildSessionParams(args: {
       shipping > 0
         ? [{ shipping_rate_data: { type: 'fixed_amount', fixed_amount: { amount: shipping * 100, currency }, display_name: 'Standard Shipping' } }]
         : [{ shipping_rate_data: { type: 'fixed_amount', fixed_amount: { amount: 0, currency }, display_name: 'Free Shipping' } }],
-    // Every country the storefront actually ships to — independent of the
-    // site's CAD/USD/EUR display-currency toggle, see routes/geo.ts.
+    // Every country the storefront actually ships to.
     shipping_address_collection: {
       allowed_countries: [
         'CA', 'US', 'GB',

@@ -1,8 +1,24 @@
 import { Router } from 'express'
+import rateLimit from 'express-rate-limit'
 import { orderRepository } from '../data/db.js'
 import { isDiscordConfigured, signOrderState, buildAuthorizeUrl } from '../lib/discord.js'
+import { rateLimitKey } from '../lib/rateLimit.js'
 
 export const ordersRouter = Router()
+
+// Unauthenticated, matches by order number + email — the order number has
+// real entropy (WITD- plus 6 chars from a 31-char alphabet, see
+// lib/orderNumber.ts) so this isn't realistically brute-forceable, but
+// every other unauthenticated endpoint in this app gets a limiter too; no
+// reason to leave this one as the exception.
+const verifyPurchaseLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: rateLimitKey,
+  message: { error: 'Too many attempts. Please wait a few minutes and try again.' },
+})
 
 // Used by the order-confirmation page (redirected here from Stripe with
 // ?session_id=...) to show the customer's order number — needed later to
@@ -25,7 +41,7 @@ ordersRouter.get('/orders/:sessionId', async (req, res) => {
 // invite. Errors are intentionally generic (no distinction between "no such
 // order" and "wrong email") so this can't be used to enumerate order
 // numbers or probe which email a given order used.
-ordersRouter.post('/verify-purchase', async (req, res) => {
+ordersRouter.post('/verify-purchase', verifyPurchaseLimiter, async (req, res) => {
   const orderNumber = String(req.body?.orderNumber ?? '').trim()
   const email = String(req.body?.email ?? '').trim().toLowerCase()
 
