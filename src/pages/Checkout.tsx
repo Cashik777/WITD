@@ -94,7 +94,7 @@ export default function Checkout() {
   // whatever currency was active when a line was added, which is no longer
   // what gets charged, so each line's CAD price is read fresh from the
   // catalog instead.
-  const cadLines = lines.map((l) => ({ ...l, cadPrice: getProductById(l.productId)?.price ?? l.price }))
+  const cadLines = lines.map((l) => ({ ...l, cadPrice: getProductById(l.productId)?.price ?? l.cadPrice ?? l.price }))
   const subtotal = cadLines.reduce((sum, l) => sum + l.cadPrice * l.quantity, 0)
   const shipping = calculateShipping(subtotal)
   const total = subtotal + shipping

@@ -5,6 +5,7 @@ import { useCurrency } from '@/context/CurrencyContext'
 import { getProductPrice } from '@/lib/price'
 import { useLocale } from '@/hooks/useLocale'
 import { localizedProductText } from '@/lib/productText'
+import { useProducts } from '@/hooks/useProducts'
 
 const STORAGE_KEY = 'witd:cart'
 
@@ -44,6 +45,7 @@ function loadInitial(): CartLine[] {
 export function CartProvider({ children }: { children: ReactNode }) {
   const { currency, setLocked } = useCurrency()
   const { locale } = useLocale()
+  const { getProductById } = useProducts()
   const [lines, setLines] = useState<CartLine[]>(loadInitial)
   const [isOpen, setIsOpen] = useState(false)
   const [lastAdded, setLastAdded] = useState<CartLine | null>(null)
@@ -117,13 +119,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const subtotal = useMemo(() => lines.reduce((sum, l) => sum + l.price * l.quantity, 0), [lines])
-  // A cart line persisted in localStorage from before cadPrice existed won't
-  // have it — falling back to `price` there is only exact for a CAD-browsing
-  // cart, but it's a self-healing gap (every line gets a real cadPrice the
-  // next time it's added/updated) and far better than crashing on undefined.
+  // Read the CAD price fresh from the live catalog rather than trusting the
+  // line's own cadPrice snapshot — a cart line added before cadPrice existed
+  // won't have one, and even a line that does have one could be stale if
+  // the product's price changed since it was added. Only falls back to the
+  // snapshot (then, last resort, the browsing-currency price) if the
+  // product can't be found at all, e.g. it was deleted from the catalog.
   const cadSubtotal = useMemo(
-    () => lines.reduce((sum, l) => sum + (l.cadPrice ?? l.price) * l.quantity, 0),
-    [lines]
+    () => lines.reduce((sum, l) => sum + (getProductById(l.productId)?.price ?? l.cadPrice ?? l.price) * l.quantity, 0),
+    [lines, getProductById]
   )
   const itemCount = useMemo(() => lines.reduce((sum, l) => sum + l.quantity, 0), [lines])
 
