@@ -17,6 +17,7 @@ import {
   sendDeliveredEmail,
 } from '../lib/email.js'
 import { isAfterShipConfigured } from '../lib/aftership.js'
+import { getFulfillmentProvider } from '../lib/fulfillment/index.js'
 import type { Product } from '../models/Product.js'
 import type { Order } from '../models/Order.js'
 
@@ -218,6 +219,27 @@ adminRouter.patch('/orders/:id', async (req, res) => {
   }
 
   const updated = await orderRepository.update(order.id, patch)
+
+  // Tell the fulfillment provider too — otherwise cancelling here only ever
+  // changed our own record, and Printful/Printify would go on producing and
+  // shipping an order the customer (or we) just cancelled.
+  if (
+    updated &&
+    patch.fulfillmentStatus === 'cancelled' &&
+    order.fulfillmentStatus !== 'cancelled' &&
+    order.fulfillmentProvider &&
+    order.fulfillmentProvider !== 'mock' &&
+    order.fulfillmentOrderId
+  ) {
+    try {
+      await getFulfillmentProvider(order.fulfillmentProvider).cancelOrder(order.fulfillmentOrderId)
+    } catch (cancelErr) {
+      // Printful/Printify legitimately reject cancelling an order that's
+      // already shipped/fulfilled — log and keep our own status change
+      // either way, since a human just made this call deliberately.
+      console.error(`Provider cancelOrder failed for order ${order.id}`, cancelErr)
+    }
+  }
 
   // Same transition-triggered notifications as the Printful webhook (see
   // routes/webhooks.ts) — covers Printify orders, "delivered" (which has no

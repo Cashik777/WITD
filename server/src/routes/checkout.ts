@@ -169,6 +169,7 @@ checkoutRouter.post('/create-checkout-session', async (req, res) => {
       id: orderId,
       orderNumber: generateOrderNumber(),
       stripeSessionId: '', // filled in right after the Stripe session is created
+      stripePaymentIntentId: null, // filled in from the webhook once payment completes
       paymentStatus: 'pending',
       fulfillmentStatus: 'pending',
       locale,

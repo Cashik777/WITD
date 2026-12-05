@@ -24,6 +24,7 @@ import { PostgresOrderRepository } from './PostgresOrderRepository.js'
 
 export interface OrderRepository {
   findByStripeSessionId(sessionId: string): Promise<Order | null>
+  findByPaymentIntentId(paymentIntentId: string): Promise<Order | null>
   findById(id: string): Promise<Order | null>
   findByOrderNumber(orderNumber: string): Promise<Order | null>
   findByTrackingNumber(trackingNumber: string): Promise<Order | null>
@@ -47,6 +48,10 @@ class InMemoryOrderRepository implements OrderRepository {
   async findByStripeSessionId(sessionId: string): Promise<Order | null> {
     const id = this.byStripeSession.get(sessionId)
     return id ? this.orders.get(id) ?? null : null
+  }
+
+  async findByPaymentIntentId(paymentIntentId: string): Promise<Order | null> {
+    return [...this.orders.values()].find((o) => o.stripePaymentIntentId === paymentIntentId) ?? null
   }
 
   async findById(id: string): Promise<Order | null> {

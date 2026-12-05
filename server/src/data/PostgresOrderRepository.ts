@@ -35,6 +35,8 @@ const MIGRATE_SQL = `
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS coupon_code TEXT;
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS tracking_url TEXT;
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS locale TEXT NOT NULL DEFAULT 'en';
+  ALTER TABLE orders ADD COLUMN IF NOT EXISTS stripe_payment_intent_id TEXT;
+  CREATE INDEX IF NOT EXISTS idx_orders_payment_intent_id ON orders(stripe_payment_intent_id);
   CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_order_number ON orders(order_number);
 `
 
@@ -43,6 +45,7 @@ function rowToOrder(row: Record<string, unknown>): Order {
     id: row.id as string,
     orderNumber: row.order_number as string,
     stripeSessionId: row.stripe_session_id as string,
+    stripePaymentIntentId: (row.stripe_payment_intent_id as string | null) ?? null,
     paymentStatus: row.payment_status as Order['paymentStatus'],
     fulfillmentStatus: row.fulfillment_status as Order['fulfillmentStatus'],
     locale: (row.locale as Order['locale'] | null) ?? 'en',
@@ -100,6 +103,12 @@ export class PostgresOrderRepository implements OrderRepository {
     return rows[0] ? rowToOrder(rows[0]) : null
   }
 
+  async findByPaymentIntentId(paymentIntentId: string): Promise<Order | null> {
+    await this.ready
+    const { rows } = await this.pool.query('SELECT * FROM orders WHERE stripe_payment_intent_id = $1', [paymentIntentId])
+    return rows[0] ? rowToOrder(rows[0]) : null
+  }
+
   async findByOrderNumber(orderNumber: string): Promise<Order | null> {
     await this.ready
     const { rows } = await this.pool.query('SELECT * FROM orders WHERE order_number = $1', [orderNumber.toUpperCase()])
@@ -133,8 +142,9 @@ export class PostgresOrderRepository implements OrderRepository {
       `INSERT INTO orders (
         id, order_number, stripe_session_id, payment_status, fulfillment_status, customer_email,
         items, subtotal, discount, coupon_code, shipping, tax, total, currency, shipping_address,
-        created_at, updated_at, fulfillment_provider, fulfillment_order_id, tracking_number, tracking_url, discord_verified_at, locale
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23)`,
+        created_at, updated_at, fulfillment_provider, fulfillment_order_id, tracking_number, tracking_url, discord_verified_at, locale,
+        stripe_payment_intent_id
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)`,
       [
         order.id,
         order.orderNumber,
@@ -159,6 +169,7 @@ export class PostgresOrderRepository implements OrderRepository {
         order.trackingUrl,
         order.discordVerifiedAt,
         order.locale,
+        order.stripePaymentIntentId,
       ]
     )
     return order
@@ -173,7 +184,8 @@ export class PostgresOrderRepository implements OrderRepository {
       `UPDATE orders SET
         stripe_session_id = $2, payment_status = $3, fulfillment_status = $4, customer_email = $5,
         shipping_address = $6, updated_at = $7, fulfillment_provider = $8,
-        fulfillment_order_id = $9, tracking_number = $10, tracking_url = $11, discord_verified_at = $12
+        fulfillment_order_id = $9, tracking_number = $10, tracking_url = $11, discord_verified_at = $12,
+        stripe_payment_intent_id = $13
       WHERE id = $1`,
       [
         id,
@@ -188,6 +200,7 @@ export class PostgresOrderRepository implements OrderRepository {
         updated.trackingNumber,
         updated.trackingUrl,
         updated.discordVerifiedAt,
+        updated.stripePaymentIntentId,
       ]
     )
     return updated

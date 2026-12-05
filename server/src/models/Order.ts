@@ -40,6 +40,11 @@ export interface Order {
   id: string
   orderNumber: string
   stripeSessionId: string
+  // Set from the Checkout Session once payment completes (see
+  // routes/webhooks.ts) — the one identifier a later `charge.refunded` event
+  // shares with this order, since a refund's payload never carries the
+  // Checkout Session id back.
+  stripePaymentIntentId: string | null
   paymentStatus: PaymentStatus
   fulfillmentStatus: FulfillmentStatus
   locale: OrderLocale

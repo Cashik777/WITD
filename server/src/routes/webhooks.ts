@@ -51,6 +51,7 @@ webhookRouter.post('/stripe', async (req: Request, res) => {
       const session = event.data.object as {
         id: string
         payment_status: string
+        payment_intent?: string | null
         customer_details?: { email?: string }
         shipping_details?: {
           name?: string
@@ -78,6 +79,7 @@ webhookRouter.post('/stripe', async (req: Request, res) => {
       const addr = session.shipping_details?.address
       const paidOrder = await orderRepository.update(order.id, {
         paymentStatus: 'paid',
+        stripePaymentIntentId: session.payment_intent ?? null,
         // Stripe always collects an email on its hosted checkout page, even
         // when we didn't pre-fill one — this is the authoritative address to
         // store, since it's what the customer will later prove ownership
@@ -130,9 +132,25 @@ webhookRouter.post('/stripe', async (req: Request, res) => {
       }
     }
 
-    // Other event types (charge.refunded, etc.) can be handled here as
-    // they're needed — left out for now per "don't build unused API
-    // surface" (see PrintifyProvider.ts for the same principle).
+    if (event.type === 'charge.refunded') {
+      const charge = event.data.object as {
+        payment_intent?: string | null
+        refunded: boolean
+      }
+
+      if (charge.payment_intent) {
+        const order = await orderRepository.findByPaymentIntentId(charge.payment_intent)
+        // Only a full refund (charge.refunded === true) flips paymentStatus —
+        // a partial refund leaves it 'paid', since the order itself wasn't
+        // cancelled. Nothing in this codebase tracks partial-refund amounts
+        // yet; this only needs to catch the full-refund case admins care
+        // about (see AdminOrders.tsx's "needs attention" treatment of
+        // fulfillmentStatus, which this intentionally doesn't touch).
+        if (order && charge.refunded && order.paymentStatus !== 'refunded') {
+          await orderRepository.update(order.id, { paymentStatus: 'refunded' })
+        }
+      }
+    }
 
     res.status(200).send('OK')
   } catch (err) {
