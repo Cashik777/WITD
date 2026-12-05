@@ -89,6 +89,7 @@
     "couponCode": "Code promo",
     "optional": "Facultatif",
     "securityNote": "L'adresse de livraison et le paiement sont recueillis de façon sécurisée à l'étape suivante — WITD ne voit ni ne conserve jamais vos informations de carte.",
+    "billedInCad": "Le paiement est facturé en CAD — votre émetteur de carte le convertit dans votre devise à son propre taux.",
     "testModeNote": "Cette boutique fonctionne actuellement en mode test, sans identifiants de paiement/exécution en direct connectés.",
     "redirecting": "Redirection vers le paiement…",
     "continueToPayment": "Continuer vers le paiement"

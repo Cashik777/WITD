@@ -89,6 +89,7 @@
     "couponCode": "Gutscheincode",
     "optional": "Optional",
     "securityNote": "Lieferadresse und Zahlung werden im nächsten Schritt sicher erfasst — WITD sieht oder speichert Ihre Kartendaten niemals.",
+    "billedInCad": "Die Abrechnung erfolgt in CAD — Ihr Kartenaussteller rechnet dies zu seinem eigenen Kurs in Ihre Währung um.",
     "testModeNote": "Dieser Shop läuft derzeit im Testmodus, ohne verbundene Live-Zahlungs-/Fulfillment-Zugangsdaten.",
     "redirecting": "Weiterleitung zur Zahlung…",
     "continueToPayment": "Weiter zur Zahlung"

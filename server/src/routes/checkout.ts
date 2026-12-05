@@ -7,7 +7,7 @@ import { couponRepository } from '../data/couponsDb.js'
 import { generateOrderNumber } from '../lib/orderNumber.js'
 import { requireCustomer, type CustomerRequest } from '../lib/requireCustomer.js'
 import type { Order, OrderItem, OrderLocale } from '../models/Order.js'
-import { variantKey, type Product } from '../models/Product.js'
+import { variantKey } from '../models/Product.js'
 import { getLiveAvailability } from '../lib/printfulStock.js'
 
 export const checkoutRouter = Router()
@@ -25,20 +25,18 @@ const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173'
 // per order (see the real per-destination rates checked against the live
 // API — mostly $7-16 CAD) — the gap is intentional, to make "just add a
 // little more for free shipping" a real nudge toward the threshold instead
-// of a rounding error. The EUR rate is a conservative estimate (Printful's
-// EU destinations typically run a bit above US international) pending a
-// real-rate check the way CAD/USD got — revisit before volume gets large.
-const SHIPPING_POLICY = {
-  CAD: { freeThreshold: 150, flatRate: 30 },
-  USD: { freeThreshold: 120, flatRate: 24 },
-  EUR: { freeThreshold: 140, flatRate: 28 },
-} as const
-
-function resolveCurrency(raw: unknown): 'CAD' | 'USD' | 'EUR' {
-  if (raw === 'USD') return 'USD'
-  if (raw === 'EUR') return 'EUR'
-  return 'CAD'
-}
+// of a rounding error.
+//
+// Everything that actually moves money (this, and unitPrice below) is CAD
+// only — our Stripe account's settlement currency (verified via GET
+// /v1/account: default_currency "cad"). Charging in CAD regardless of which
+// currency the customer was *browsing* in means a customer with a EUR card
+// shipping to Canada is charged exactly what a CAD customer would be, never
+// more — their own card network converts CAD to their card's currency at
+// its own real rate, not at a markup we set. (The site's CAD/USD/EUR
+// display toggle, src/context/CurrencyContext.tsx + src/lib/price.ts, is a
+// browsing estimate only now and no longer affects what Stripe charges.)
+const SHIPPING_POLICY = { freeThreshold: 150, flatRate: 30 }
 
 // Which language every order-lifecycle email goes out in (see
 // server/src/lib/email.ts) — the site's locale at checkout time, same
@@ -46,12 +44,6 @@ function resolveCurrency(raw: unknown): 'CAD' | 'USD' | 'EUR' {
 function resolveLocale(raw: unknown): OrderLocale {
   if (raw === 'fr' || raw === 'de' || raw === 'es') return raw
   return 'en'
-}
-
-function priceFor(product: Product, currency: 'CAD' | 'USD' | 'EUR'): number {
-  if (currency === 'USD') return product.priceUSD ?? product.price
-  if (currency === 'EUR') return product.priceEUR ?? product.price
-  return product.price
 }
 
 checkoutRouter.post('/create-checkout-session', async (req, res) => {
@@ -73,11 +65,6 @@ checkoutRouter.post('/create-checkout-session', async (req, res) => {
       return res.status(400).json({ error: 'A valid email is required to check out.' })
     }
 
-    // Which price list to charge from — client-selected (geo-detected or
-    // manually switched), not a security-sensitive value like price itself.
-    // The actual dollar amount always comes from the product record below,
-    // never from the browser.
-    const currency = resolveCurrency(req.body?.currency)
     const locale = resolveLocale(req.body?.locale)
 
     // --- Server-side validation. Nothing about price, product identity, or
@@ -126,7 +113,7 @@ checkoutRouter.post('/create-checkout-session', async (req, res) => {
         size: raw.size,
         color: raw.color,
         quantity,
-        unitPrice: priceFor(product, currency), // server-side price — the only price Stripe ever sees
+        unitPrice: product.price, // CAD, server-side — the only price Stripe ever sees (see SHIPPING_POLICY comment above)
         image: product.imagesByColor[raw.color]?.[0] ?? product.images[0],
       })
     }
@@ -155,8 +142,7 @@ checkoutRouter.post('/create-checkout-session', async (req, res) => {
       appliedCouponCode = coupon.code
     }
 
-    const policy = SHIPPING_POLICY[currency]
-    const shipping = subtotal >= policy.freeThreshold ? 0 : policy.flatRate
+    const shipping = subtotal >= SHIPPING_POLICY.freeThreshold ? 0 : SHIPPING_POLICY.flatRate
     const total = subtotal - discount + shipping
     const percentOff = appliedCouponCode ? discount / subtotal * 100 : 0
 
@@ -181,7 +167,7 @@ checkoutRouter.post('/create-checkout-session', async (req, res) => {
       shipping,
       tax: 0,
       total,
-      currency,
+      currency: 'CAD', // what's actually charged — see SHIPPING_POLICY comment above
       shippingAddress: null,
       createdAt: now,
       updatedAt: now,
@@ -193,7 +179,7 @@ checkoutRouter.post('/create-checkout-session', async (req, res) => {
     }
 
     const session = await stripe.checkout.sessions.create(
-      await buildSessionParams({ items, currency, shipping, email, orderId, percentOff, couponCode: appliedCouponCode }),
+      await buildSessionParams({ items, shipping, email, orderId, percentOff, couponCode: appliedCouponCode }),
     )
 
     order.stripeSessionId = session.id
@@ -216,14 +202,15 @@ checkoutRouter.post('/create-checkout-session', async (req, res) => {
 // reused, so there's nothing to clean up afterward.
 async function buildSessionParams(args: {
   items: OrderItem[]
-  currency: string
   shipping: number
   email: string | undefined
   orderId: string
   percentOff?: number
   couponCode?: string | null
 }): Promise<import('stripe').default.Checkout.SessionCreateParams> {
-  const { items, currency, shipping, email, orderId, percentOff = 0, couponCode } = args
+  const { items, shipping, email, orderId, percentOff = 0, couponCode } = args
+  // Always CAD — see the SHIPPING_POLICY comment up top for why.
+  const currency = 'cad'
 
   let discounts: import('stripe').default.Checkout.SessionCreateParams.Discount[] | undefined
   if (percentOff > 0 && stripe) {
@@ -251,9 +238,8 @@ async function buildSessionParams(args: {
       shipping > 0
         ? [{ shipping_rate_data: { type: 'fixed_amount', fixed_amount: { amount: shipping * 100, currency }, display_name: 'Standard Shipping' } }]
         : [{ shipping_rate_data: { type: 'fixed_amount', fixed_amount: { amount: 0, currency }, display_name: 'Free Shipping' } }],
-    // Keep in sync with the EUR_COUNTRIES list in routes/geo.ts — that one
-    // decides default currency, this one decides who Stripe will actually
-    // let check out.
+    // Every country the storefront actually ships to — independent of the
+    // site's CAD/USD/EUR display-currency toggle, see routes/geo.ts.
     shipping_address_collection: {
       allowed_countries: [
         'CA', 'US', 'GB',
@@ -287,11 +273,18 @@ checkoutRouter.post('/checkout/resume/:orderNumber', requireCustomer, async (req
     if (order.paymentStatus !== 'pending') {
       return res.status(400).json({ error: 'This order has already been paid or is no longer payable.' })
     }
+    // A pending order from before checkout switched to CAD-only (see
+    // SHIPPING_POLICY comment above) has its item prices in whatever
+    // currency was active then — buildSessionParams would now charge that
+    // same number as CAD, which is wrong for a USD/EUR-priced old order.
+    // Safer to ask for a fresh cart than risk an incorrect charge.
+    if (order.currency !== 'CAD') {
+      return res.status(400).json({ error: 'This order is outdated — please add these items to your cart again to check out.' })
+    }
 
     const session = await stripe.checkout.sessions.create(
       await buildSessionParams({
         items: order.items,
-        currency: order.currency,
         shipping: order.shipping,
         email: order.customer.email,
         orderId: order.id,

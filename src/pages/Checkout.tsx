@@ -4,7 +4,6 @@ import { useCart } from '@/hooks/useCart'
 import { useCustomerAuth } from '@/hooks/useCustomerAuth'
 import { formatPrice } from '@/lib/format'
 import { calculateShipping } from '@/lib/store'
-import { useCurrency } from '@/context/CurrencyContext'
 import { useLocale } from '@/hooks/useLocale'
 import { useFilterLabels } from '@/hooks/useFilterLabels'
 import { useProducts } from '@/hooks/useProducts'
@@ -41,9 +40,7 @@ export default function Checkout() {
     return product ? localizedProductText(product, locale).name : fallback
   }
   const PAYMENTS_NOT_OPEN_MESSAGE = t('checkout.paymentsNotOpen')
-  const { lines, subtotal } = useCart()
-  const { currency: activeCurrency } = useCurrency()
-  const currency = lines[0]?.currency ?? activeCurrency
+  const { lines } = useCart()
   const { email: accountEmail } = useCustomerAuth()
   const [email, setEmail] = useState('')
   const [couponCode, setCouponCode] = useState('')
@@ -90,7 +87,16 @@ export default function Checkout() {
     return () => window.removeEventListener('pageshow', onPageShow)
   }, [])
 
-  const shipping = calculateShipping(subtotal, currency)
+  // Stripe only ever charges in CAD now (see server/src/routes/checkout.ts) —
+  // this page shows that real CAD total rather than the browsing-currency
+  // estimate used on the shop/cart pages, so the number here matches what
+  // Stripe's own hosted page shows next. l.price/l.currency snapshot
+  // whatever currency was active when a line was added, which is no longer
+  // what gets charged, so each line's CAD price is read fresh from the
+  // catalog instead.
+  const cadLines = lines.map((l) => ({ ...l, cadPrice: getProductById(l.productId)?.price ?? l.price }))
+  const subtotal = cadLines.reduce((sum, l) => sum + l.cadPrice * l.quantity, 0)
+  const shipping = calculateShipping(subtotal, 'CAD')
   const total = subtotal + shipping
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
@@ -112,7 +118,6 @@ export default function Checkout() {
         body: JSON.stringify({
           email: email.trim(),
           couponCode: couponCode.trim() || undefined,
-          currency,
           locale,
           items: lines.map((l) => ({
             productId: l.productId,
@@ -166,28 +171,29 @@ export default function Checkout() {
             )}
           </span>
           <span className="flex items-center gap-2">
-            {formatPrice(total, currency)}
+            {formatPrice(total, 'CAD')}
             <ChevronDown className={`w-3.5 h-3.5 transition-transform ${summaryOpen ? 'rotate-180' : ''}`} />
           </span>
         </button>
         {summaryOpen && (
           <div className="px-4 pb-4 space-y-3 border-t border-line pt-4">
-            {lines.map((l) => (
+            {cadLines.map((l) => (
               <div key={`${l.productId}-${l.size}-${l.color}`} className="flex justify-between text-sm">
                 <span className="text-paper/80">
                   {lineName(l.productId, l.name)} ({colorLabel(l.color)}/{sizeLabel(l.size, t)}) &times; {l.quantity}
                 </span>
-                <span className="text-paper">{formatPrice(l.price * l.quantity, l.currency)}</span>
+                <span className="text-paper">{formatPrice(l.cadPrice * l.quantity, 'CAD')}</span>
               </div>
             ))}
             <div className="flex justify-between text-sm pt-3 border-t border-line">
               <span className="text-mist">{t('cart.subtotal')}</span>
-              <span className="text-paper">{formatPrice(subtotal, currency)}</span>
+              <span className="text-paper">{formatPrice(subtotal, 'CAD')}</span>
             </div>
             <div className="flex justify-between text-sm">
               <span className="text-mist">{t('cart.shipping')}</span>
-              <span className="text-paper">{shipping === 0 ? t('cart.free') : formatPrice(shipping, currency)}</span>
+              <span className="text-paper">{shipping === 0 ? t('cart.free') : formatPrice(shipping, 'CAD')}</span>
             </div>
+            <p className="text-[11px] text-mist leading-relaxed pt-1">{t('checkout.billedInCad')}</p>
           </div>
         )}
       </div>
@@ -237,27 +243,28 @@ export default function Checkout() {
         <div className="hidden md:block border border-line p-6 h-fit space-y-4">
           <h2 className="text-xs tracking-widest uppercase text-paper">{t('cart.orderSummary')}</h2>
           <div className="space-y-3 max-h-64 overflow-y-auto">
-            {lines.map((l) => (
+            {cadLines.map((l) => (
               <div key={`${l.productId}-${l.size}-${l.color}`} className="flex justify-between text-sm">
                 <span className="text-paper/80">
                   {lineName(l.productId, l.name)} ({colorLabel(l.color)}/{sizeLabel(l.size, t)}) &times; {l.quantity}
                 </span>
-                <span className="text-paper">{formatPrice(l.price * l.quantity, l.currency)}</span>
+                <span className="text-paper">{formatPrice(l.cadPrice * l.quantity, 'CAD')}</span>
               </div>
             ))}
           </div>
           <div className="flex justify-between text-sm pt-3 border-t border-line">
             <span className="text-mist">{t('cart.subtotal')}</span>
-            <span className="text-paper">{formatPrice(subtotal, currency)}</span>
+            <span className="text-paper">{formatPrice(subtotal, 'CAD')}</span>
           </div>
           <div className="flex justify-between text-sm">
             <span className="text-mist">{t('cart.shipping')}</span>
-            <span className="text-paper">{shipping === 0 ? t('cart.free') : formatPrice(shipping, currency)}</span>
+            <span className="text-paper">{shipping === 0 ? t('cart.free') : formatPrice(shipping, 'CAD')}</span>
           </div>
           <div className="flex justify-between text-sm pt-3 border-t border-line">
             <span className="text-paper">{t('cart.total')}</span>
-            <span className="text-paper">{formatPrice(total, currency)}</span>
+            <span className="text-paper">{formatPrice(total, 'CAD')}</span>
           </div>
+          <p className="text-[11px] text-mist leading-relaxed">{t('checkout.billedInCad')}</p>
         </div>
       </div>
     </div>

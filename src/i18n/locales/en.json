@@ -89,6 +89,7 @@
     "couponCode": "Coupon Code",
     "optional": "Optional",
     "securityNote": "Shipping address and payment are collected securely on the next step — WITD never sees or stores your card details.",
+    "billedInCad": "You're billed in CAD — your card issuer converts it to your own currency at its own rate.",
     "testModeNote": "This storefront is running in test mode without live payment/fulfillment credentials connected yet.",
     "redirecting": "Redirecting to payment…",
     "continueToPayment": "Continue to Payment"
