@@ -1,8 +1,18 @@
 name: keep-alive
 
+# Render's free web-service plan spins the server down after 15 minutes with
+# no inbound traffic - the next real visitor then waits 30-60+ seconds for a
+# cold start, which could easily look like a broken site to a first-time
+# customer. Pinging every 10 minutes keeps it from ever reaching that
+# threshold. GitHub Actions schedules aren't guaranteed to run exactly on
+# time (documented delays of several minutes, more during high-load windows
+# like the top of the hour) - offsetting from :00/:10/:20 reduces the odds
+# of landing in that contention. This is a best-effort mitigation, not a
+# hard guarantee: an unusually delayed run could still let it sleep once in
+# a while.
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '3,13,23,33,43,53 * * * *'
   workflow_dispatch:
 
 jobs:
@@ -11,4 +21,5 @@ jobs:
     timeout-minutes: 2
     steps:
       - name: Ping the live site
-        run: curl -fsS -o /dev/null -w "status: %{http_code}, time: %{time_total}s\n" https://wakeinthedream.com/api/products
+        run: |
+          curl -fsS -o /dev/null -w "status: %{http_code}, time: %{time_total}s\n" https://wakeinthedream.com/api/products
