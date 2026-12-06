@@ -66,6 +66,17 @@ export function MobileNav({ open, onClose, links }: MobileNavProps) {
               {link.label}
             </LL>
           ))}
+          {/* The header's Account link is a desktop-only icon (hidden
+              md:inline-flex) — without this, a phone visitor had no way at
+              all to reach /account short of typing the URL by hand. */}
+          <LL
+            to="/account"
+            onClick={go('/account')}
+            onTouchEnd={go('/account')}
+            className="py-3.5 text-sm tracking-widest uppercase text-paper border-b border-line/60"
+          >
+            {t('nav.account')}
+          </LL>
         </nav>
 
         <div className="mt-auto px-5 py-6 text-xs text-mist tracking-wide">
