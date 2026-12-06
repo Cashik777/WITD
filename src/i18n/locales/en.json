@@ -297,7 +297,7 @@
       "agreementLabel": "Agreement",
       "agreementBody": "By placing an order or otherwise using wakeinthedream.com, you agree to the terms below.",
       "ordersPaymentLabel": "Orders & Payment",
-      "ordersPaymentBody": "Prices are shown in CAD, USD, or EUR depending on your location and charged at checkout accordingly. We validate product, price, and stock server-side at the moment you check out — a price shown to you may change if a listing is updated before you complete payment. An order is confirmed once payment succeeds; you'll get an email confirmation.",
+      "ordersPaymentBody": "Prices are shown and charged in CAD only, regardless of where you shop from — your card issuer converts the charge into your own currency at its own rate. We validate product, price, and stock server-side at the moment you check out — a price shown to you may change if a listing is updated before you complete payment. An order is confirmed once payment succeeds; you'll get an email confirmation.",
       "shippingBody": "Orders ship within {{min}}–{{max}} business days. Shipping is a flat {{cadFlat}} CAD, free on orders over {{cadFree}} CAD — this is what you're charged regardless of which currency you browse the site in, since all orders are billed in CAD. We ship to {{shipsTo}}.",
       "returnsBodyBefore": "Unworn items in their original condition can be returned within {{days}} days of delivery — see the",
       "returnsBodyAfter": "section for how to start one.",

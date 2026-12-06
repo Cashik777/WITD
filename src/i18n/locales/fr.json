@@ -297,7 +297,7 @@
       "agreementLabel": "Accord",
       "agreementBody": "En passant une commande ou en utilisant wakeinthedream.com, vous acceptez les conditions ci-dessous.",
       "ordersPaymentLabel": "Commandes & Paiement",
-      "ordersPaymentBody": "Les prix sont affichés en CAD, USD ou EUR selon votre localisation, et facturés en conséquence au moment du paiement. Nous validons le produit, le prix et le stock côté serveur au moment où vous passez commande — un prix affiché peut changer si une fiche produit est mise à jour avant que vous finalisiez le paiement. Une commande est confirmée une fois le paiement réussi ; vous recevrez un e-mail de confirmation.",
+      "ordersPaymentBody": "Les prix sont affichés et facturés uniquement en CAD, quel que soit l'endroit d'où vous achetez — l'émetteur de votre carte convertit le montant dans votre devise à son propre taux. Nous validons le produit, le prix et le stock côté serveur au moment où vous passez commande — un prix affiché peut changer si une fiche produit est mise à jour avant que vous finalisiez le paiement. Une commande est confirmée une fois le paiement réussi ; vous recevrez un e-mail de confirmation.",
       "shippingBody": "Les commandes sont expédiées en {{min}}–{{max}} jours ouvrables. La livraison est à tarif fixe de {{cadFlat}} CAD, gratuite pour les commandes de plus de {{cadFree}} CAD — c'est le montant facturé quelle que soit la devise affichée sur le site, puisque toutes les commandes sont facturées en CAD. Nous livrons vers {{shipsTo}}.",
       "returnsBodyBefore": "Les articles non portés et en état d'origine peuvent être retournés dans les {{days}} jours suivant la livraison — voir la section",
       "returnsBodyAfter": "pour savoir comment en démarrer un.",
