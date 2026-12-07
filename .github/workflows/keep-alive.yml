@@ -10,9 +10,19 @@ name: keep-alive
 # of landing in that contention. This is a best-effort mitigation, not a
 # hard guarantee: an unusually delayed run could still let it sleep once in
 # a while.
+#
+# One cron entry per minute, not a single comma-separated minute list - a
+# comma list fired exactly once (in ~10 hours of real-world observation)
+# before going silent again, a known unreliability with GitHub's own
+# schedule-trigger parser. Separate entries is the documented workaround.
 on:
   schedule:
-    - cron: '3,13,23,33,43,53 * * * *'
+    - cron: '3 * * * *'
+    - cron: '13 * * * *'
+    - cron: '23 * * * *'
+    - cron: '33 * * * *'
+    - cron: '43 * * * *'
+    - cron: '53 * * * *'
   workflow_dispatch:
 
 jobs:
