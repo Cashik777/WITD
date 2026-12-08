@@ -4,6 +4,7 @@ import { useLocale } from '@/hooks/useLocale'
 
 const socialLinks = [
   { label: 'Instagram', href: 'https://www.instagram.com/wakeinthedream/' },
+  { label: 'Threads', href: 'https://www.threads.net/@wakeinthedream' },
   { label: 'TikTok', href: 'https://www.tiktok.com/@wake.in.the.dream' },
   { label: 'Snapchat', href: 'https://www.snapchat.com/add/wakeinthedream' },
   { label: 'X', href: 'https://x.com/WakeInTheDream' },
