@@ -120,7 +120,6 @@ export default function AdminOrders() {
     setEditingId(null)
   }
 
-  const attentionCount = orders.filter((o) => NEEDS_ATTENTION.has(o.fulfillmentStatus)).length
   // Surface the problem orders at the top rather than relying on someone to
   // scroll through everything — a failed order can otherwise sit buried
   // under a page of normal ones.
