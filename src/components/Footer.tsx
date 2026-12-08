@@ -9,7 +9,7 @@ const socialLinks = [
   { label: 'Snapchat', href: 'https://www.snapchat.com/add/wakeinthedream' },
   { label: 'X', href: 'https://x.com/WakeInTheDream' },
   { label: 'YouTube', href: 'https://www.youtube.com/channel/UCZBcpjr5Cs3xxTqEB1xvYtA' },
-  { label: 'Facebook', href: 'https://www.facebook.com/profile.php?id=61595157624382' },
+  { label: 'Facebook', href: 'https://www.facebook.com/profile.php?id=61595196042873' },
   { label: 'Pinterest', href: 'https://ca.pinterest.com/WakeInTheDream/' },
 ]
 
