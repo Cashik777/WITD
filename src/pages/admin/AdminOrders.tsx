@@ -26,6 +26,22 @@ const FULFILLMENT_STATUSES = ['pending', 'submitted', 'in_production', 'shipped'
 // miss while scanning, not just plain text identical to every other status.
 const NEEDS_ATTENTION = new Set(['failed'])
 
+// Tabs across the top of the order list — each is just a filter predicate
+// over the same `orders` array, so switching tabs never refetches anything.
+// Covers both axes admins actually think in: payment (paid/unpaid) and
+// fulfillment stage (not yet sent to the printer / currently being made or
+// shipped / finished or dead-ended) — plus "All" and the attention flag.
+const ORDER_TABS: { key: string; label: string; filter: (o: AdminOrder) => boolean }[] = [
+  { key: 'all', label: 'All', filter: () => true },
+  { key: 'attention', label: 'Needs Attention', filter: (o) => NEEDS_ATTENTION.has(o.fulfillmentStatus) },
+  { key: 'unpaid', label: 'Unpaid', filter: (o) => o.paymentStatus !== 'paid' },
+  { key: 'paid', label: 'Paid', filter: (o) => o.paymentStatus === 'paid' },
+  { key: 'unprocessed', label: 'Unprocessed', filter: (o) => o.fulfillmentStatus === 'pending' },
+  { key: 'processing', label: 'In Processing', filter: (o) => ['submitted', 'in_production'].includes(o.fulfillmentStatus) },
+  { key: 'processed', label: 'Processed', filter: (o) => ['shipped', 'delivered'].includes(o.fulfillmentStatus) },
+  { key: 'cancelled', label: 'Cancelled', filter: (o) => ['cancelled', 'failed'].includes(o.fulfillmentStatus) },
+]
+
 const input = 'w-full bg-transparent border border-mist/50 focus:border-paper px-3 py-2 text-xs text-paper placeholder:text-mist outline-none transition-colors'
 
 // Manual fallback for fulfillment status / tracking — the Printful webhook
@@ -89,6 +105,7 @@ export default function AdminOrders() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [activeTab, setActiveTab] = useState('all')
 
   useEffect(() => {
     adminApi
@@ -110,15 +127,39 @@ export default function AdminOrders() {
   const sortedOrders = [...orders].sort(
     (a, b) => Number(NEEDS_ATTENTION.has(b.fulfillmentStatus)) - Number(NEEDS_ATTENTION.has(a.fulfillmentStatus))
   )
+  const activeFilter = ORDER_TABS.find((t) => t.key === activeTab)?.filter ?? (() => true)
+  const visibleOrders = sortedOrders.filter(activeFilter)
 
   return (
     <div>
       <h1 className="font-display text-2xl text-paper mb-6">Orders</h1>
 
-      {attentionCount > 0 && (
-        <p className="mb-4 px-4 py-3 text-sm text-[#E05B4F] border border-[#E05B4F]/40 bg-[#E05B4F]/5">
-          {attentionCount} order{attentionCount === 1 ? '' : 's'} need{attentionCount === 1 ? 's' : ''} attention — paid but fulfillment failed.
-        </p>
+      {!loading && orders.length > 0 && (
+        <div className="mb-6 flex flex-wrap gap-2">
+          {ORDER_TABS.map((tab) => {
+            const count = orders.filter(tab.filter).length
+            const isActive = activeTab === tab.key
+            const isAttentionTab = tab.key === 'attention' && count > 0
+            return (
+              <button
+                key={tab.key}
+                onClick={() => setActiveTab(tab.key)}
+                className={[
+                  'px-3 py-1.5 text-[11px] tracking-widest uppercase border transition-colors',
+                  isActive
+                    ? isAttentionTab
+                      ? 'bg-[#E05B4F] text-paper border-[#E05B4F]'
+                      : 'bg-paper text-black border-paper'
+                    : isAttentionTab
+                      ? 'border-[#E05B4F]/60 text-[#E05B4F] hover:bg-[#E05B4F]/10'
+                      : 'border-mist/40 text-mist hover:text-paper hover:border-paper/60',
+                ].join(' ')}
+              >
+                {tab.label} · {count}
+              </button>
+            )
+          })}
+        </div>
       )}
 
       {error && <p className="text-xs text-[#B5674F] mb-4">{error}</p>}
@@ -126,9 +167,11 @@ export default function AdminOrders() {
         <p className="text-sm text-mist">Loading…</p>
       ) : orders.length === 0 ? (
         <p className="text-sm text-mist">No orders yet.</p>
+      ) : visibleOrders.length === 0 ? (
+        <p className="text-sm text-mist">No orders in this view.</p>
       ) : (
         <div className="border border-line divide-y divide-line">
-          {sortedOrders.map((o) => (
+          {visibleOrders.map((o) => (
             <div key={o.id} className="px-4 py-3">
               <div className="flex items-center justify-between gap-4">
                 <div>
