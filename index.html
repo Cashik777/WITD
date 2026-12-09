@@ -16,8 +16,38 @@
     <meta name="twitter:title" content="WITD — Wake In The Dream" />
     <meta name="twitter:description" content="Clothing for those awake inside the dream." />
     <meta name="twitter:image" content="https://wakeinthedream.com/assets/og/og-image.png" />
-    <link rel="icon" href="/assets/brand/witd-symbol.svg" type="image/svg+xml" />
+    <!-- A real /favicon.ico (not the SPA's index.html) matters specifically
+         for Google Search's own favicon fetcher, which tries that exact path
+         directly regardless of these <link> tags and has unreliable SVG
+         support — see https://developers.google.com/search/docs/appearance/favicon-in-search.
+         The SVG stays first for modern browsers (crisp at any size); the PNG
+         sizes are the documented fallback chain. -->
+    <link rel="icon" type="image/svg+xml" href="/assets/brand/witd-symbol.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
+    <link rel="icon" type="image/png" sizes="512x512" href="/favicon-512x512.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="ai-catalog" href="/ai-catalog.json" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Organization",
+        "name": "WITD — Wake In The Dream",
+        "url": "https://wakeinthedream.com/",
+        "logo": "https://wakeinthedream.com/favicon-512x512.png",
+        "sameAs": [
+          "https://www.instagram.com/wakeinthedream/",
+          "https://www.threads.net/@wakeinthedream",
+          "https://www.tiktok.com/@wake.in.the.dream",
+          "https://www.snapchat.com/add/wakeinthedream",
+          "https://x.com/WakeInTheDream",
+          "https://www.youtube.com/channel/UCZBcpjr5Cs3xxTqEB1xvYtA",
+          "https://www.facebook.com/profile.php?id=61595196042873",
+          "https://ca.pinterest.com/WakeInTheDream/"
+        ]
+      }
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- Loaded non-render-blocking: preload fetches the CSS at high priority
