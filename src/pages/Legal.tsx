@@ -59,6 +59,9 @@ export function Privacy() {
         <p>
           <span className="text-paper/85">{t('legal.privacy.cookiesLabel')}</span> {t('legal.privacy.cookiesBody')}
         </p>
+        <p>
+          <span className="text-paper/85">{t('legal.privacy.attributionLabel')}</span> {t('legal.privacy.attributionBody')}
+        </p>
       </Row>
 
       <Row label={t('legal.privacy.sharedLabel')}>

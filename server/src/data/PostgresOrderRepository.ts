@@ -36,6 +36,7 @@ const MIGRATE_SQL = `
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS tracking_url TEXT;
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS locale TEXT NOT NULL DEFAULT 'en';
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS stripe_payment_intent_id TEXT;
+  ALTER TABLE orders ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'direct';
   CREATE INDEX IF NOT EXISTS idx_orders_payment_intent_id ON orders(stripe_payment_intent_id);
   CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_order_number ON orders(order_number);
 `
@@ -66,6 +67,7 @@ function rowToOrder(row: Record<string, unknown>): Order {
     trackingNumber: (row.tracking_number as string | null) ?? null,
     trackingUrl: (row.tracking_url as string | null) ?? null,
     discordVerifiedAt: row.discord_verified_at ? (row.discord_verified_at as Date).toISOString() : null,
+    source: (row.source as Order['source'] | null) ?? 'direct',
   }
 }
 
@@ -143,8 +145,8 @@ export class PostgresOrderRepository implements OrderRepository {
         id, order_number, stripe_session_id, payment_status, fulfillment_status, customer_email,
         items, subtotal, discount, coupon_code, shipping, tax, total, currency, shipping_address,
         created_at, updated_at, fulfillment_provider, fulfillment_order_id, tracking_number, tracking_url, discord_verified_at, locale,
-        stripe_payment_intent_id
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24)`,
+        stripe_payment_intent_id, source
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)`,
       [
         order.id,
         order.orderNumber,
@@ -170,6 +172,7 @@ export class PostgresOrderRepository implements OrderRepository {
         order.discordVerifiedAt,
         order.locale,
         order.stripePaymentIntentId,
+        order.source,
       ]
     )
     return order

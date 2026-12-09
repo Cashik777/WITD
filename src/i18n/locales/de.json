@@ -273,6 +273,8 @@
       "discordBody": "— wenn Sie Discord verbinden, um den Community-Zugang zu verifizieren, erhalten wir Ihre Discord-Benutzer-ID und die Bestätigung, dass Sie die entsprechende Rolle besitzen. Wir lesen weder Ihre Nachrichten noch Ihre Server-Aktivität.",
       "cookiesLabel": "Website-Cookies",
       "cookiesBody": "— ein signiertes Sitzungscookie, wenn Sie sich bei einem Konto anmelden, und der Inhalt Ihres Warenkorbs, lokal in Ihrem Browser gespeichert, damit er ein Neuladen der Seite überlebt.",
+      "attributionLabel": "Verkehrsquelle",
+      "attributionBody": "— wenn Sie über einen von uns markierten Link zu uns kommen (z. B. Instagram, TikTok, eine Suchmaschine), setzen wir ein kurzlebiges Cookie, das ausschließlich dieses eine Label speichert — sonst nichts —, damit wir in aggregierter Form sehen können, welche Kanäle funktionieren. Es wird automatisch gelöscht, sobald Sie Ihren Browser schließen, dient niemals dazu, Sie individuell zu identifizieren, und wird niemals mit anderen Daten über Sie kombiniert.",
       "sharedLabel": "Mit wem es geteilt wird",
       "sharedIntro": "Nur mit den Dienstleistern, die es für ihre Arbeit benötigen — nichts wird an irgendjemanden verkauft.",
       "paymentProcessorLabel": "Ein Zahlungsdienstleister",

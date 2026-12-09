@@ -273,6 +273,8 @@
       "discordBody": "— if you connect Discord to verify community access, we receive your Discord user ID and confirmation that you hold the relevant role. We don't read your messages or server activity.",
       "cookiesLabel": "Site cookies",
       "cookiesBody": "— a signed session cookie if you log into an account, and your cart contents, stored locally in your browser so it survives a page reload.",
+      "attributionLabel": "Traffic source",
+      "attributionBody": "— when you arrive from a link we tagged (e.g. Instagram, TikTok, a search engine), we set a short-lived cookie that remembers just that one label — nothing else — so we can see in aggregate which channels work. It's cleared automatically when you close your browser, is never used to identify you individually, and is never combined with any other data about you.",
       "sharedLabel": "Who It's Shared With",
       "sharedIntro": "Only the service providers that need it to do their job — nothing is sold to anyone.",
       "paymentProcessorLabel": "A payment processor",

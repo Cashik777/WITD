@@ -4,6 +4,7 @@ import { randomUUID } from 'crypto'
 import { requireAdmin } from '../lib/requireAdmin.js'
 import { productRepository } from '../data/productsDb.js'
 import { orderRepository, isUsingDatabase } from '../data/db.js'
+import { trafficRepository } from '../data/trafficDb.js'
 import { categoryRepository } from '../data/categoriesDb.js'
 import { isR2Configured, uploadProductImage } from '../lib/r2.js'
 import { isStripeConfigured } from '../lib/stripe.js'
@@ -177,6 +178,28 @@ adminRouter.post('/upload', upload.single('file'), async (req, res) => {
 adminRouter.get('/orders', async (_req, res) => {
   const orders = await orderRepository.findAll()
   res.json({ orders })
+})
+
+const TRAFFIC_PERIOD_DAYS: Record<string, number | null> = {
+  today: 0,
+  '7d': 7,
+  '30d': 30,
+  all: null,
+}
+
+adminRouter.get('/traffic', async (req, res) => {
+  const period = typeof req.query.period === 'string' && req.query.period in TRAFFIC_PERIOD_DAYS ? req.query.period : '7d'
+  const days = TRAFFIC_PERIOD_DAYS[period]
+  const since =
+    days === null
+      ? null
+      : new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+
+  const [bySource, byProduct] = await Promise.all([
+    trafficRepository.getSourceSummary(since),
+    trafficRepository.getProductSummary(since),
+  ])
+  res.json({ period, bySource, byProduct })
 })
 
 // Manual fallback for fulfillment/tracking info — the Printful webhook (see

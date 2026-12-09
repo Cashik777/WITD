@@ -15,6 +15,25 @@ interface AdminOrder {
   trackingNumber: string | null
   trackingUrl: string | null
   items: { name: string; size: string; color: string; quantity: number }[]
+  source: string
+}
+
+// Matches server/src/lib/traffic.ts's KNOWN_SOURCES — kept in sync by hand
+// since this is the only place that needs a human-readable label for them.
+const SOURCE_LABELS: Record<string, string> = {
+  ig: 'Instagram',
+  tt: 'TikTok',
+  yt: 'YouTube',
+  fb: 'Facebook',
+  th: 'Threads',
+  pin: 'Pinterest',
+  x: 'X',
+  snap: 'Snapchat',
+  dc: 'Discord',
+  google: 'Google',
+  search: 'Search',
+  direct: 'Direct',
+  other: 'Other',
 }
 
 const FULFILLMENT_STATUSES = ['pending', 'submitted', 'in_production', 'shipped', 'delivered', 'cancelled', 'failed']
@@ -175,7 +194,10 @@ export default function AdminOrders() {
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <p className="text-sm text-paper">{o.orderNumber}</p>
-                  <p className="text-xs text-mist">{o.customer.email ?? 'no email'} · {new Date(o.createdAt).toLocaleString()}</p>
+                  <p className="text-xs text-mist">
+                    {o.customer.email ?? 'no email'} · {new Date(o.createdAt).toLocaleString()} ·{' '}
+                    {SOURCE_LABELS[o.source] ?? o.source}
+                  </p>
                 </div>
                 <div className="text-right">
                   <p className="text-sm text-paper">{formatPrice(o.total, o.currency)}</p>

@@ -20,6 +20,7 @@ import { adminRouter } from './routes/admin.js'
 import { accountRouter } from './routes/account.js'
 import { newsletterRouter } from './routes/newsletter.js'
 import { sitemapRouter } from './routes/sitemap.js'
+import { trackRouter } from './routes/track.js'
 import { isStripeConfigured } from './lib/stripe.js'
 import { isAuthConfigured } from './lib/auth.js'
 
@@ -72,6 +73,7 @@ app.use('/api/admin', adminAuthRouter)
 app.use('/api/admin', adminRouter)
 app.use('/api', accountRouter)
 app.use('/api', newsletterRouter)
+app.use('/api', trackRouter)
 
 // Public and unauthenticated (Render's own health check, and an external
 // uptime ping hit this to keep the free-tier instance from spinning down) —

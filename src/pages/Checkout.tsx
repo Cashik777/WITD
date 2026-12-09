@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { LL } from '@/components/LL'
+import { track } from '@/lib/track'
 import { useCart } from '@/hooks/useCart'
 import { useCustomerAuth } from '@/hooks/useCustomerAuth'
 import { formatPrice } from '@/lib/format'
@@ -40,6 +41,9 @@ export default function Checkout() {
     return product ? localizedProductText(product, locale).name : fallback
   }
   const PAYMENTS_NOT_OPEN_MESSAGE = t('checkout.paymentsNotOpen')
+  useEffect(() => {
+    track('checkout_started')
+  }, [])
   const { lines } = useCart()
   const { email: accountEmail } = useCustomerAuth()
   const [email, setEmail] = useState('')

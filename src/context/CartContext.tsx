@@ -4,6 +4,7 @@ import type { Product } from '@/types/product'
 import { useLocale } from '@/hooks/useLocale'
 import { localizedProductText } from '@/lib/productText'
 import { useProducts } from '@/hooks/useProducts'
+import { track } from '@/lib/track'
 
 const STORAGE_KEY = 'witd:cart'
 
@@ -75,6 +76,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     })
     setLastAdded(addedLine)
     setIsOpen(true)
+    track('add_to_cart', product.id)
   }, [locale])
 
   const removeItem = useCallback((productId: string, size: string, color: string) => {

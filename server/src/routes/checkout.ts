@@ -11,6 +11,7 @@ import type { Order, OrderItem, OrderLocale } from '../models/Order.js'
 import { variantKey } from '../models/Product.js'
 import { getLiveAvailability } from '../lib/printfulStock.js'
 import { rateLimitKey } from '../lib/rateLimit.js'
+import { resolveSource } from '../lib/traffic.js'
 
 export const checkoutRouter = Router()
 
@@ -194,6 +195,10 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
       trackingNumber: null,
       trackingUrl: null,
       discordVerifiedAt: null,
+      // Resolved from the session's witd_src cookie (set by /api/track on
+      // an earlier page view) — never trusted from the request body, since
+      // this is the figure that ends up in sales-attribution reporting.
+      source: resolveSource(req, res, {}),
     }
 
     const session = await stripe.checkout.sessions.create(

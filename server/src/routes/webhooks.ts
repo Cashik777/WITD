@@ -9,6 +9,7 @@ import { getFulfillmentProvider } from '../lib/fulfillment/index.js'
 import { sendOrderConfirmationEmail, sendInProductionEmail, sendShippingNotificationEmail, sendDeliveredEmail } from '../lib/email.js'
 import { registerTracking } from '../lib/aftership.js'
 import { fromPrintfulExternalId } from '../lib/fulfillment/printfulExternalId.js'
+import { trafficRepository } from '../data/trafficDb.js'
 
 export const webhookRouter = Router()
 
@@ -100,6 +101,23 @@ webhookRouter.post('/stripe', async (req: Request, res) => {
       if (!paidOrder) {
         console.error(`Order ${order.id} vanished mid-update — skipping fulfillment.`)
         return res.status(200).send('Order update failed — skipped fulfillment.')
+      }
+
+      // Attribution: counted exactly once, right here, inside the same
+      // paymentStatus!=='paid' guard above that makes this whole block
+      // idempotent against a retried webhook delivery. Dated by when the
+      // order was actually placed (checkout-session creation), not by
+      // whenever Stripe happened to deliver this webhook.
+      try {
+        await trafficRepository.recordOrder({
+          date: paidOrder.createdAt.slice(0, 10),
+          source: paidOrder.source,
+          items: paidOrder.items,
+          total: paidOrder.total,
+          currency: paidOrder.currency,
+        })
+      } catch (trafficErr) {
+        console.error(`Traffic attribution recording failed for order ${order.id}`, trafficErr)
       }
 
       // --- Trigger fulfillment ONLY after confirmed payment. Never earlier. ---

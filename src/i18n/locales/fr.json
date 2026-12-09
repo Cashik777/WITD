@@ -273,6 +273,8 @@
       "discordBody": "— si vous connectez Discord pour vérifier l'accès communauté, nous recevons votre identifiant utilisateur Discord et la confirmation que vous détenez le rôle concerné. Nous ne lisons pas vos messages ni votre activité sur le serveur.",
       "cookiesLabel": "Cookies du site",
       "cookiesBody": "— un cookie de session signé si vous vous connectez à un compte, et le contenu de votre panier, stocké localement dans votre navigateur afin qu'il survive à un rechargement de page.",
+      "attributionLabel": "Source de trafic",
+      "attributionBody": "— lorsque vous arrivez via un lien que nous avons identifié (par exemple Instagram, TikTok, un moteur de recherche), nous plaçons un cookie de courte durée qui ne retient que cette seule étiquette — rien d'autre — afin de voir, de façon globale, quels canaux fonctionnent. Il est effacé automatiquement à la fermeture de votre navigateur, ne sert jamais à vous identifier individuellement et n'est jamais combiné à aucune autre donnée vous concernant.",
       "sharedLabel": "Avec qui c'est partagé",
       "sharedIntro": "Uniquement les prestataires de services qui en ont besoin pour faire leur travail — rien n'est vendu à qui que ce soit.",
       "paymentProcessorLabel": "Un prestataire de paiement",

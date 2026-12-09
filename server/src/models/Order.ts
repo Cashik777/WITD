@@ -36,6 +36,25 @@ export interface ShippingAddress {
 // this field existed.
 export type OrderLocale = 'en' | 'fr' | 'de' | 'es'
 
+// Which marketing channel this order is attributed to, resolved once at
+// checkout-session-creation time (see lib/traffic.ts resolveSource) and
+// never changed afterwards. 'direct' covers no-referrer/no-tag visits;
+// 'other' covers a ?s=/utm_source= value outside the known list.
+export type OrderSource =
+  | 'ig'
+  | 'tt'
+  | 'yt'
+  | 'fb'
+  | 'th'
+  | 'pin'
+  | 'x'
+  | 'snap'
+  | 'dc'
+  | 'google'
+  | 'search'
+  | 'direct'
+  | 'other'
+
 export interface Order {
   id: string
   orderNumber: string
@@ -65,4 +84,5 @@ export interface Order {
   trackingNumber: string | null
   trackingUrl: string | null
   discordVerifiedAt: string | null
+  source: OrderSource
 }

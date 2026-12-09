@@ -6,6 +6,7 @@ import {
   getChosenLocale,
   rememberChosenLocale,
 } from '@/lib/locale'
+import { track } from '@/lib/track'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { CartDrawer } from '@/components/CartDrawer'
@@ -29,6 +30,7 @@ import AdminProducts from '@/pages/admin/AdminProducts'
 import AdminProductForm from '@/pages/admin/AdminProductForm'
 import AdminOrders from '@/pages/admin/AdminOrders'
 import AdminCategories from '@/pages/admin/AdminCategories'
+import AdminTraffic from '@/pages/admin/AdminTraffic'
 
 // One-time, IP-based "which language should this person see" check (see
 // server/src/routes/geo.ts). Only ever acts once per browser: landing
@@ -75,6 +77,22 @@ function LocaleGeoRedirect() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  return null
+}
+
+const VISIT_SENT_KEY = 'witd:visit-sent'
+
+// One "visit" event per browser session (sessionStorage, not localStorage —
+// deliberately cleared when the tab/browser closes, same lifetime as the
+// witd_src attribution cookie this pairs with server-side). Never runs on
+// admin pages — this component is only ever mounted in the storefront
+// branch below, never inside <AdminSection>.
+function VisitTracker() {
+  useEffect(() => {
+    if (sessionStorage.getItem(VISIT_SENT_KEY)) return
+    sessionStorage.setItem(VISIT_SENT_KEY, '1')
+    track('visit')
+  }, [])
   return null
 }
 
@@ -155,6 +173,7 @@ function AdminSection() {
           <Route path="/admin/products/new" element={<AdminProductForm />} />
           <Route path="/admin/products/:id/edit" element={<AdminProductForm />} />
           <Route path="/admin/orders" element={<AdminOrders />} />
+          <Route path="/admin/traffic" element={<AdminTraffic />} />
           <Route path="/admin/categories" element={<AdminCategories />} />
         </Route>
       </Routes>
@@ -176,6 +195,7 @@ export default function App() {
       ) : (
         <>
           <LocaleGeoRedirect />
+          <VisitTracker />
           <Routes>
             {/* One explicit route per translated locale (not a generic
                 "/:lang/*") — a dynamic segment there would out-rank the

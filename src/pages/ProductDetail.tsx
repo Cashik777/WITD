@@ -1,5 +1,6 @@
 import { useParams, Navigate, useNavigate, useLocation } from 'react-router-dom'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { track } from '@/lib/track'
 import { LL } from '@/components/LL'
 import { useLocale } from '@/hooks/useLocale'
 import { useProducts } from '@/hooks/useProducts'
@@ -41,6 +42,12 @@ export default function ProductDetail() {
   const categoryLabel = useCategoryLabel()
   const localized = product ? localizedProductText(product, locale) : undefined
   useDocumentMeta(localized ? `${localized.name} — WITD` : 'WITD', localized?.description)
+
+  useEffect(() => {
+    if (product) track('product_view', product.id)
+    // Only re-fire when the viewed product actually changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?.id])
 
   // location.key is 'default' only for the very first history entry this
   // tab has — i.e. there's nothing in OUR history to go back to (a direct
