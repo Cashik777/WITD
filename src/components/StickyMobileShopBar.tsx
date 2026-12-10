@@ -17,7 +17,9 @@ export function StickyMobileShopBar() {
       const el = document.getElementById('hero-section')
       if (!el) return
       const { bottom } = el.getBoundingClientRect()
-      setVisible(bottom < 0)
+      const footer = document.getElementById('site-footer')
+      const footerVisible = footer ? footer.getBoundingClientRect().top < window.innerHeight : false
+      setVisible(bottom < 0 && !footerVisible)
     }
 
     checkPosition()

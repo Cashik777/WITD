@@ -53,7 +53,7 @@ export function Footer() {
   const { t } = useLocale()
   const columns = useColumns()
   return (
-    <footer className="bg-black border-t border-line">
+    <footer id="site-footer" className="bg-black border-t border-line">
       <div className="max-w-content mx-auto px-5 md:px-8 py-16 grid grid-cols-2 md:grid-cols-6 gap-10">
         <div className="col-span-2">
           <div className="flex items-center gap-2.5 mb-4">

@@ -28,7 +28,9 @@ export function StickyMobileBuyBar({ product, purchase }: StickyMobileBuyBarProp
       const el = document.getElementById('primary-buy-cta')
       if (!el) return
       const { bottom } = el.getBoundingClientRect()
-      setVisible(bottom < 0)
+      const footer = document.getElementById('site-footer')
+      const footerVisible = footer ? footer.getBoundingClientRect().top < window.innerHeight : false
+      setVisible(bottom < 0 && !footerVisible)
     }
 
     checkPosition()
