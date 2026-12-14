@@ -208,8 +208,15 @@ const SIZE_NOTES_BY_SLUG: Record<string, SizeNote> = {
   'sunwashed-trucker-cap': { noteKey: 'product.sizeGuideOneSizeAdjustable' },
 }
 
-export function getSizeChart(slug: string): SizeChart | SizeNote {
-  return SIZE_NOTES_BY_SLUG[slug] ?? SIZE_CHARTS_BY_SLUG[slug] ?? DEFAULT_CHART
+// category is the safety net: a hoodie slug someone forgets to add here
+// (like the 15 that silently showed tee sizing up to 5XL before this fix)
+// still lands on the real hoodie range instead of the T-shirt chart — wrong
+// by a size or two at worst, never wrong by a whole garment category.
+export function getSizeChart(slug: string, category?: string): SizeChart | SizeNote {
+  if (SIZE_NOTES_BY_SLUG[slug]) return SIZE_NOTES_BY_SLUG[slug]
+  if (SIZE_CHARTS_BY_SLUG[slug]) return SIZE_CHARTS_BY_SLUG[slug]
+  if (category === 'Hoodies') return SS4500
+  return DEFAULT_CHART
 }
 
 export function isSizeNote(chart: SizeChart | SizeNote): chart is SizeNote {

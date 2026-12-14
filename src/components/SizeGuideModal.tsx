@@ -25,7 +25,17 @@ const MEASUREMENT_LABEL_KEY: Record<MeasurementKey, string> = {
   headCircumference: 'product.headCircumference',
 }
 
-export function SizeGuideModal({ open, onClose, slug }: { open: boolean; onClose: () => void; slug: string }) {
+export function SizeGuideModal({
+  open,
+  onClose,
+  slug,
+  category,
+}: {
+  open: boolean
+  onClose: () => void
+  slug: string
+  category?: string
+}) {
   const { t, locale } = useLocale()
   const [unit, setUnit] = useState<Unit>(() => {
     try {
@@ -49,7 +59,7 @@ export function SizeGuideModal({ open, onClose, slug }: { open: boolean; onClose
     }
   }
 
-  const chart = getSizeChart(slug)
+  const chart = getSizeChart(slug, category)
 
   return (
     <Modal open={open} onClose={onClose} title={t('product.sizeGuide')}>
