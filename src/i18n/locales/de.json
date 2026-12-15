@@ -322,6 +322,7 @@
     "loading": "Wird geladen…",
     "noOrders": "Noch keine Bestellungen — alles, was Sie mit dieser E-Mail-Adresse kaufen, wird hier angezeigt.",
     "track": "Verfolgen: {{number}}",
+    "trackOrder": "Bestellung verfolgen",
     "payNow": "Jetzt bezahlen",
     "redirecting": "Weiterleitung…",
     "couldNotResume": "Der Bezahlvorgang konnte nicht fortgesetzt werden.",

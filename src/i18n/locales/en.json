@@ -322,6 +322,7 @@
     "loading": "Loading…",
     "noOrders": "No orders yet — anything you buy with this email will show up here.",
     "track": "Track: {{number}}",
+    "trackOrder": "Track order",
     "payNow": "Pay Now",
     "redirecting": "Redirecting…",
     "couldNotResume": "Could not resume checkout.",

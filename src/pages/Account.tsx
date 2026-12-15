@@ -67,29 +67,23 @@ function OrderHistory() {
                   <p className="text-sm text-paper">{formatPrice(o.total, o.currency)}</p>
                   <p className="text-xs text-mist">
                     {o.paymentStatus} · {o.fulfillmentStatus}
-                    {o.trackingNumber && (
-                      <>
-                        {' · '}
-                        {o.trackingUrl ? (
-                          <a
-                            href={o.trackingUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="underline underline-offset-2 hover:text-paper"
-                          >
-                            {t('account.track', { number: o.trackingNumber })}
-                          </a>
-                        ) : (
-                          o.trackingNumber
-                        )}
-                      </>
-                    )}
+                    {o.trackingNumber && !o.trackingUrl && <>{' · '}{o.trackingNumber}</>}
                   </p>
                 </div>
               </div>
               <p className="mt-2 text-xs text-paper/60">
                 {o.items.map((i) => `${i.name} (${i.color}/${i.size}) ×${i.quantity}`).join(', ')}
               </p>
+              {o.trackingUrl && (
+                <a
+                  href={o.trackingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3 inline-block px-5 py-2 border border-paper text-paper text-xs tracking-widest uppercase hover:bg-paper hover:text-black transition-colors"
+                >
+                  {t('account.trackOrder')}
+                </a>
+              )}
               {pending && (
                 <button
                   onClick={() => handleResume(o.orderNumber)}

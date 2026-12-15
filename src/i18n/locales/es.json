@@ -322,6 +322,7 @@
     "loading": "Cargando…",
     "noOrders": "Aún no hay pedidos — todo lo que compres con este correo aparecerá aquí.",
     "track": "Seguimiento: {{number}}",
+    "trackOrder": "Rastrear pedido",
     "payNow": "Pagar ahora",
     "redirecting": "Redirigiendo…",
     "couldNotResume": "No se pudo reanudar el pago.",
