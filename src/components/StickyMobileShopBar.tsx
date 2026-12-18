@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
-import { LL } from './LL'
-import { useLocale } from '@/hooks/useLocale'
+import { ShopDropButton, LOOK_UP_SWEEP } from './ShopDropButton'
 
 // Mobile visitors tend to scroll straight past the Hero's "Shop the Drop"
 // button without clicking it, and nothing else on the homepage keeps a shop
@@ -10,7 +9,6 @@ import { useLocale } from '@/hooks/useLocale'
 // mobile swipe and the bar fails to appear until the next scroll settles.
 export function StickyMobileShopBar() {
   const [visible, setVisible] = useState(false)
-  const { t } = useLocale()
 
   useEffect(() => {
     const checkPosition = () => {
@@ -35,12 +33,10 @@ export function StickyMobileShopBar() {
 
   return (
     <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-black border-t border-line px-5 py-3">
-      <LL
-        to="/shop"
-        className="block text-center py-3 bg-paper text-black text-xs tracking-widest uppercase"
-      >
-        {t('hero.shopDrop')}
-      </LL>
+      <ShopDropButton
+        lookPath={LOOK_UP_SWEEP}
+        className="w-full py-3 bg-paper text-black text-xs tracking-widest uppercase"
+      />
     </div>
   )
 }

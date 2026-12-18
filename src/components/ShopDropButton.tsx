@@ -2,23 +2,39 @@ import { useEffect, useRef, useState } from 'react'
 import { LL } from './LL'
 import { useLocale } from '@/hooks/useLocale'
 
-// The hero's main CTA periodically — and instantly on hover/tap — morphs its
-// label into the WITD eye motif, glances left then right, blinks, and morphs
-// back. Echoes the mark's "observer" concept (see WitdSymbol.tsx) instead of
-// sitting as plain static text — the look-around reads as actually noticing
-// you, a deliberate little performance rather than a split-second blink. A
-// slow blink, not a wink: the brand voice is mysterious/premium, not cute.
-// The label stays in the DOM (just invisible) so it reserves the button's
-// real size — the eye overlays it, so swapping never reflows layout.
+// The "Shop the Drop" CTA (Hero's own, and the mobile sticky bar that
+// replaces it once the Hero scrolls out of view) periodically — and
+// instantly on hover/tap — morphs its label into the WITD eye motif, glances
+// around, blinks, and morphs back. Echoes the mark's "observer" concept (see
+// WitdSymbol.tsx) instead of sitting as plain static text — the look-around
+// reads as actually noticing you, a small performance rather than a
+// split-second blink. A slow blink, not a wink: the brand voice is
+// mysterious/premium, not cute. The label stays in the DOM (just invisible)
+// so it reserves the button's real size — the eye overlays it, so swapping
+// never reflows layout. First play fires soon after mount (not after a full
+// idle wait) so a visitor who scrolls past quickly still catches it once.
+const FIRST_PLAY_DELAY_MS = 1400
 const IDLE_INTERVAL_MS = 6000
 const MORPH_MS = 220
-const LOOK_SHIFT = 4
 const LOOK_TRANSITION_MS = 160
 const BLINK_MS = 120
 const EYE_HOLD_MS = 260
 
-type PupilState = { x: number; closed: boolean }
-const PUPIL_CENTER: PupilState = { x: 0, closed: false }
+type PupilPos = { x: number; y: number }
+type PupilState = PupilPos & { closed: boolean }
+const CENTER: PupilPos = { x: 0, y: 0 }
+
+// Hero: a level side-to-side glance. Sticky mobile bar (passed by the
+// caller): upper-left/upper-right, so it reads as looking up toward the
+// page it's sitting below, not just sideways.
+export const LOOK_SIDE_TO_SIDE: PupilPos[] = [
+  { x: -4, y: 0 },
+  { x: 4, y: 0 },
+]
+export const LOOK_UP_SWEEP: PupilPos[] = [
+  { x: -4, y: -3 },
+  { x: 4, y: -3 },
+]
 
 function EyeIcon({ pupil, className }: { pupil: PupilState; className?: string }) {
   return (
@@ -36,7 +52,7 @@ function EyeIcon({ pupil, className }: { pupil: PupilState; className?: string }
         fill="currentColor"
         style={{
           transition: `transform ${LOOK_TRANSITION_MS}ms ease`,
-          transform: `translateX(${pupil.x}px) scaleY(${pupil.closed ? 0.1 : 1})`,
+          transform: `translate(${pupil.x}px, ${pupil.y}px) scaleY(${pupil.closed ? 0.1 : 1})`,
           transformOrigin: 'center',
         }}
       />
@@ -44,10 +60,16 @@ function EyeIcon({ pupil, className }: { pupil: PupilState; className?: string }
   )
 }
 
-export function ShopDropButton({ className }: { className?: string }) {
+export function ShopDropButton({
+  className,
+  lookPath = LOOK_SIDE_TO_SIDE,
+}: {
+  className?: string
+  lookPath?: PupilPos[]
+}) {
   const { t } = useLocale()
   const [showEye, setShowEye] = useState(false)
-  const [pupil, setPupil] = useState<PupilState>(PUPIL_CENTER)
+  const [pupil, setPupil] = useState<PupilState>({ ...CENTER, closed: false })
   const cyclingRef = useRef(false)
   const timeoutsRef = useRef<number[]>([])
 
@@ -59,15 +81,15 @@ export function ShopDropButton({ className }: { className?: string }) {
 
     setShowEye(true)
     let t = MORPH_MS
-    after(t, () => setPupil({ x: -LOOK_SHIFT, closed: false })) // look left
-    t += LOOK_TRANSITION_MS + 110
-    after(t, () => setPupil({ x: LOOK_SHIFT, closed: false })) // look right
-    t += LOOK_TRANSITION_MS + 110
-    after(t, () => setPupil({ x: 0, closed: false })) // back to center
+    for (const pos of lookPath) {
+      after(t, () => setPupil({ ...pos, closed: false }))
+      t += LOOK_TRANSITION_MS + 110
+    }
+    after(t, () => setPupil({ ...CENTER, closed: false })) // back to center
     t += LOOK_TRANSITION_MS + 80
-    after(t, () => setPupil({ x: 0, closed: true })) // blink
+    after(t, () => setPupil({ ...CENTER, closed: true })) // blink
     t += BLINK_MS
-    after(t, () => setPupil({ x: 0, closed: false })) // eyes open
+    after(t, () => setPupil({ ...CENTER, closed: false })) // eyes open
     t += EYE_HOLD_MS
     after(t, () => {
       setShowEye(false)
@@ -79,10 +101,15 @@ export function ShopDropButton({ className }: { className?: string }) {
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const timeouts = timeoutsRef.current
     let interval: number | undefined
+    let firstPlay: number | undefined
     if (!reduceMotion) {
-      interval = window.setInterval(playCycle, IDLE_INTERVAL_MS)
+      firstPlay = window.setTimeout(() => {
+        playCycle()
+        interval = window.setInterval(playCycle, IDLE_INTERVAL_MS)
+      }, FIRST_PLAY_DELAY_MS)
     }
     return () => {
+      if (firstPlay) window.clearTimeout(firstPlay)
       if (interval) window.clearInterval(interval)
       timeouts.forEach((id) => window.clearTimeout(id))
     }
