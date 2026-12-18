@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { LL } from './LL'
+import { ShopDropButton } from './ShopDropButton'
 import { useLocale } from '@/hooks/useLocale'
 
 // The two rings, three perception arcs, and center "pupil" are inlined
@@ -134,12 +135,7 @@ export function Hero() {
         <p className="mt-5 text-sm md:text-base tracking-widest uppercase text-paper/80">{t('hero.subtitle')}</p>
 
         <div className="mt-9 flex flex-wrap items-center gap-4">
-          <LL
-            to="/shop"
-            className="px-7 py-3.5 bg-paper text-black text-xs tracking-widest uppercase hover:bg-white transition-colors duration-200"
-          >
-            {t('hero.shopDrop')}
-          </LL>
+          <ShopDropButton className="px-7 py-3.5 bg-paper text-black text-xs tracking-widest uppercase hover:bg-white transition-colors duration-200" />
           <LL
             to="/about"
             className="px-7 py-3.5 border border-paper/50 text-paper text-xs tracking-widest uppercase hover:border-paper transition-colors duration-200"
