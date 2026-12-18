@@ -4,15 +4,20 @@ import { useLocale } from '@/hooks/useLocale'
 
 // The "Shop the Drop" CTA (Hero's own, and the mobile sticky bar that
 // replaces it once the Hero scrolls out of view) periodically — and
-// instantly on hover/tap — morphs its label into the WITD eye motif, glances
-// around, blinks, and morphs back. Echoes the mark's "observer" concept (see
-// WitdSymbol.tsx) instead of sitting as plain static text — the look-around
-// reads as actually noticing you, a small performance rather than a
-// split-second blink. A slow blink, not a wink: the brand voice is
+// instantly on desktop hover — morphs its label into the WITD eye motif,
+// glances around, blinks, and morphs back. Echoes the mark's "observer"
+// concept (see WitdSymbol.tsx) instead of sitting as plain static text — the
+// look-around reads as actually noticing you, a small performance rather
+// than a split-second blink. A slow blink, not a wink: the brand voice is
 // mysterious/premium, not cute. The label stays in the DOM (just invisible)
 // so it reserves the button's real size — the eye overlays it, so swapping
 // never reflows layout. First play fires soon after mount (not after a full
-// idle wait) so a visitor who scrolls past quickly still catches it once.
+// idle wait) so a visitor who scrolls past quickly still catches it once —
+// this is also how it ever plays on mobile: deliberately NOT wired to
+// onTouchStart, since a touchstart listener on the link is exactly what
+// makes iOS Safari treat the first tap as a hover and eat it, requiring a
+// second tap to actually navigate. The CTA firing on the first tap, every
+// time, matters more than it playing a touch-triggered replay.
 const FIRST_PLAY_DELAY_MS = 1400
 const IDLE_INTERVAL_MS = 6000
 const MORPH_MS = 220
@@ -120,7 +125,6 @@ export function ShopDropButton({
       to="/shop"
       className={`relative inline-flex items-center justify-center overflow-hidden ${className ?? ''}`}
       onMouseEnter={playCycle}
-      onTouchStart={playCycle}
     >
       <span className="opacity-0">{t('hero.shopDrop')}</span>
       <span
