@@ -76,10 +76,21 @@ function resolveLocale(raw: unknown): 'en' | 'fr' | 'de' | 'es' {
   return 'en'
 }
 
-async function issueAndSendCode(customerId: string, email: string, locale: 'en' | 'fr' | 'de' | 'es') {
+// Exported so the admin Customers tab can trigger a resend for an account
+// whose verification email bounced/failed — same path as a real registration
+// or login resend, just admin-initiated instead of customer-initiated.
+export async function issueAndSendCode(customerId: string, email: string, locale: 'en' | 'fr' | 'de' | 'es') {
   const code = generateCode()
   await customerRepository.setVerification(customerId, { codeHash: hashCode(code), expiresAt: codeExpiresAt(), attempts: 0 })
-  await sendVerificationEmail(email, code, locale)
+  try {
+    const emailId = await sendVerificationEmail(email, code, locale)
+    // emailId is null only when Resend isn't configured at all (dev fallback,
+    // code just logs) — nothing to track delivery against in that case.
+    if (emailId) await customerRepository.setVerificationEmailSent(customerId, emailId)
+  } catch (err) {
+    await customerRepository.setVerificationEmailFailed(customerId)
+    throw err
+  }
 }
 
 // Accounts are entirely optional — checkout never requires one (guest
@@ -116,6 +127,7 @@ accountRouter.post('/account/verify-email', codeLimiter, async (req, res) => {
   if (!customer) return res.status(404).json({ error: 'No account found for that email.' })
 
   if (customer.emailVerified) {
+    await customerRepository.touchLastLogin(customer.id)
     setSessionCookie(res, customer.id)
     return res.json(profileResponse(customer))
   }
@@ -133,6 +145,7 @@ accountRouter.post('/account/verify-email', codeLimiter, async (req, res) => {
   }
 
   await customerRepository.markVerified(customer.id)
+  await customerRepository.touchLastLogin(customer.id)
   setSessionCookie(res, customer.id)
   res.json(profileResponse(customer))
 })
@@ -177,6 +190,7 @@ accountRouter.post('/account/login', loginLimiter, async (req, res) => {
     return res.status(403).json({ error: 'Please verify your email first — we just sent you a new code.', verificationRequired: true })
   }
 
+  await customerRepository.touchLastLogin(customer.id)
   setSessionCookie(res, customer.id)
   res.json(profileResponse(customer))
 })

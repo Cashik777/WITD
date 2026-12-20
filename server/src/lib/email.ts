@@ -386,7 +386,10 @@ function renderEmailShell(opts: { lang: Locale; docTitle: string; title: string;
 </html>`
 }
 
-async function sendEmail(to: string, subject: string, html: string): Promise<void> {
+// Returns Resend's own id for the sent message — the only identifier its
+// delivery webhook (routes/webhooks.ts) carries back, so callers that care
+// about delivery/bounce status (see sendVerificationEmail) need to keep it.
+async function sendEmail(to: string, subject: string, html: string): Promise<string> {
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
@@ -400,16 +403,18 @@ async function sendEmail(to: string, subject: string, html: string): Promise<voi
     const text = await res.text().catch(() => '')
     throw new Error(`Failed to send email (${res.status}): ${text}`)
   }
+  const data = (await res.json().catch(() => ({}))) as { id?: string }
+  return data.id ?? ''
 }
 
 // Without a RESEND_API_KEY (not yet provided — see CLAUDE.md), verification
 // still works end-to-end in dev: the code just lands in the server log
 // instead of an inbox, mirroring how MockProvider stands in for
 // Printful/Printify until real fulfillment keys are set.
-export async function sendVerificationEmail(to: string, code: string, locale: string = 'en'): Promise<void> {
+export async function sendVerificationEmail(to: string, code: string, locale: string = 'en'): Promise<string | null> {
   if (!isEmailConfigured) {
     console.warn(`[email] RESEND_API_KEY not set — verification code for ${to}: ${code}`)
-    return
+    return null
   }
 
   const c = copyFor(locale)
@@ -447,7 +452,7 @@ export async function sendVerificationEmail(to: string, code: string, locale: st
     tagline: c.shared.tagline,
   })
 
-  await sendEmail(to, c.verification.subject, html)
+  return sendEmail(to, c.verification.subject, html)
 }
 
 const formatMoney = (amount: number, currency: string) =>

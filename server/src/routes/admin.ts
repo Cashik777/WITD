@@ -19,6 +19,8 @@ import {
 } from '../lib/email.js'
 import { isAfterShipConfigured } from '../lib/aftership.js'
 import { getFulfillmentProvider } from '../lib/fulfillment/index.js'
+import { customerRepository } from '../data/customersDb.js'
+import { issueAndSendCode } from './account.js'
 import type { Product } from '../models/Product.js'
 import type { Order } from '../models/Order.js'
 
@@ -178,6 +180,40 @@ adminRouter.post('/upload', upload.single('file'), async (req, res) => {
 adminRouter.get('/orders', async (_req, res) => {
   const orders = await orderRepository.findAll()
   res.json({ orders })
+})
+
+adminRouter.get('/customers', async (_req, res) => {
+  const [customers, orders] = await Promise.all([customerRepository.findAll(), orderRepository.findAll()])
+  const emailsWithOrders = new Set(orders.map((o) => o.customer.email?.toLowerCase()).filter(Boolean))
+  res.json({
+    customers: customers.map((c) => ({
+      id: c.id,
+      email: c.email,
+      createdAt: c.createdAt,
+      emailVerified: c.emailVerified,
+      lastLoginAt: c.lastLoginAt,
+      verificationEmailStatus: c.verificationEmailStatus,
+      verificationEmailStatusAt: c.verificationEmailStatusAt,
+      hasOrdered: emailsWithOrders.has(c.email.toLowerCase()),
+    })),
+  })
+})
+
+// Manual resend for an account whose verification email bounced, was marked
+// spam, or failed outright — same send path as a real registration/login
+// resend, just triggered by us instead of the customer asking again.
+adminRouter.post('/customers/:id/resend-verification', async (req, res) => {
+  const customer = await customerRepository.findById(req.params.id)
+  if (!customer) return res.status(404).json({ error: 'Customer not found.' })
+  if (customer.emailVerified) return res.status(400).json({ error: 'This account is already verified.' })
+
+  try {
+    await issueAndSendCode(customer.id, customer.email, 'en')
+  } catch (err) {
+    console.error('Admin-triggered verification resend failed:', err)
+    return res.status(502).json({ error: 'Could not send the verification email.' })
+  }
+  res.json({ ok: true })
 })
 
 const TRAFFIC_PERIOD_DAYS: Record<string, number | null> = {

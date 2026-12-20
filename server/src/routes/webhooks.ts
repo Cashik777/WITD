@@ -10,6 +10,8 @@ import { sendOrderConfirmationEmail, sendInProductionEmail, sendShippingNotifica
 import { registerTracking } from '../lib/aftership.js'
 import { fromPrintfulExternalId } from '../lib/fulfillment/printfulExternalId.js'
 import { trafficRepository } from '../data/trafficDb.js'
+import { customerRepository } from '../data/customersDb.js'
+import type { VerificationEmailStatus } from '../models/Customer.js'
 
 export const webhookRouter = Router()
 
@@ -325,6 +327,65 @@ webhookRouter.post('/aftership', async (req: Request, res) => {
         console.error(`Delivered notification email failed for order ${order.id}`, emailErr)
       }
     }
+  }
+
+  res.status(200).send('OK')
+})
+
+const resendWebhookSecret = process.env.RESEND_WEBHOOK_SECRET
+
+// Resend signs webhooks the Svix way: secret is "whsec_" + base64(key bytes),
+// and the signed content is "{svix-id}.{svix-timestamp}.{raw body}" — HMAC-
+// SHA256 of that, base64-encoded, compared against the svix-signature header
+// (space-separated "v1,<sig>" entries; Resend only ever sends one, but the
+// format allows for key rotation overlap, so check all of them).
+function verifyResendSignature(req: Request, secret: string): boolean {
+  const id = req.headers['svix-id']
+  const timestamp = req.headers['svix-timestamp']
+  const signatureHeader = req.headers['svix-signature']
+  if (typeof id !== 'string' || typeof timestamp !== 'string' || typeof signatureHeader !== 'string') return false
+
+  const secretBytes = Buffer.from(secret.replace(/^whsec_/, ''), 'base64')
+  const signedContent = `${id}.${timestamp}.${(req.body as Buffer).toString('utf8')}`
+  const expected = createHmac('sha256', secretBytes).update(signedContent).digest('base64')
+  const expectedBuf = Buffer.from(expected, 'utf8')
+
+  return signatureHeader.split(' ').some((entry) => {
+    const sig = entry.split(',')[1]
+    if (!sig) return false
+    const actualBuf = Buffer.from(sig, 'utf8')
+    return actualBuf.length === expectedBuf.length && timingSafeEqual(actualBuf, expectedBuf)
+  })
+}
+
+const RESEND_EVENT_TO_STATUS: Record<string, VerificationEmailStatus> = {
+  'email.delivered': 'delivered',
+  'email.bounced': 'bounced',
+  'email.complained': 'complained',
+}
+
+// Fires for EVERY email this store sends (verification codes, order
+// confirmations, shipping notices, …) — not just verification codes. Only
+// the admin Customers tab cares about delivery status right now, and that's
+// matched purely by verificationEmailId, so an event for any other kind of
+// email (no customer row has that id on file) is a harmless no-op below.
+webhookRouter.post('/resend', async (req: Request, res) => {
+  if (resendWebhookSecret && !verifyResendSignature(req, resendWebhookSecret)) {
+    console.error('Resend webhook signature verification failed')
+    return res.status(400).send('Invalid signature.')
+  }
+
+  let payload: { type?: string; data?: { email_id?: string } }
+  try {
+    payload = JSON.parse((req.body as Buffer).toString('utf8'))
+  } catch {
+    return res.status(400).send('Invalid JSON.')
+  }
+
+  const status = payload.type ? RESEND_EVENT_TO_STATUS[payload.type] : undefined
+  const emailId = payload.data?.email_id
+  if (status && emailId) {
+    await customerRepository.setVerificationEmailStatusByEmailId(emailId, status)
   }
 
   res.status(200).send('OK')

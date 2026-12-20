@@ -30,6 +30,9 @@ export default function AdminLayout() {
             <NavLink to="/admin/categories" className={linkClass}>
               Categories
             </NavLink>
+            <NavLink to="/admin/customers" className={linkClass}>
+              Customers
+            </NavLink>
           </nav>
         </div>
         <div className="flex items-center justify-between gap-4 md:justify-end">

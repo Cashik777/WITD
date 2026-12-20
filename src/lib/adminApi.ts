@@ -20,6 +20,8 @@ export const adminApi = {
     request(`/admin/products/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
   deleteProduct: (id: string) => request(`/admin/products/${id}`, { method: 'DELETE' }),
   listOrders: () => request('/admin/orders'),
+  listCustomers: () => request('/admin/customers'),
+  resendVerification: (id: string) => request(`/admin/customers/${id}/resend-verification`, { method: 'POST' }),
   getTraffic: (period: string) => request(`/admin/traffic?period=${encodeURIComponent(period)}`),
   updateOrder: (id: string, body: { fulfillmentStatus?: string; trackingNumber?: string; trackingUrl?: string }) =>
     request(`/admin/orders/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),

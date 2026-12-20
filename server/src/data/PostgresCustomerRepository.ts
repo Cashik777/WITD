@@ -1,7 +1,7 @@
 import type pg from 'pg'
 import { randomUUID } from 'crypto'
 import { getPool } from '../lib/pgPool.js'
-import type { Customer, CustomerProfile, EmailVerification } from '../models/Customer.js'
+import type { Customer, CustomerProfile, EmailVerification, VerificationEmailStatus } from '../models/Customer.js'
 import type { CustomerRepository } from './customersDb.js'
 
 const CREATE_TABLE_SQL = `
@@ -30,6 +30,15 @@ const ADD_PROFILE_COLUMNS_SQL = `
   ALTER TABLE customers ADD COLUMN IF NOT EXISTS age INT;
 `
 
+// Powers the admin Customers tab — see models/Customer.ts for what each
+// field means.
+const ADD_ADMIN_VISIBILITY_COLUMNS_SQL = `
+  ALTER TABLE customers ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMPTZ;
+  ALTER TABLE customers ADD COLUMN IF NOT EXISTS verification_email_id TEXT;
+  ALTER TABLE customers ADD COLUMN IF NOT EXISTS verification_email_status TEXT;
+  ALTER TABLE customers ADD COLUMN IF NOT EXISTS verification_email_status_at TIMESTAMPTZ;
+`
+
 function rowToCustomer(row: Record<string, unknown>): Customer {
   return {
     id: row.id as string,
@@ -40,6 +49,10 @@ function rowToCustomer(row: Record<string, unknown>): Customer {
     lastName: (row.last_name as string | null) ?? null,
     age: (row.age as number | null) ?? null,
     createdAt: (row.created_at as Date).toISOString(),
+    lastLoginAt: row.last_login_at ? (row.last_login_at as Date).toISOString() : null,
+    verificationEmailId: (row.verification_email_id as string | null) ?? null,
+    verificationEmailStatus: (row.verification_email_status as VerificationEmailStatus | null) ?? null,
+    verificationEmailStatusAt: row.verification_email_status_at ? (row.verification_email_status_at as Date).toISOString() : null,
   }
 }
 
@@ -53,6 +66,7 @@ export class PostgresCustomerRepository implements CustomerRepository {
       .query(CREATE_TABLE_SQL)
       .then(() => this.pool.query(ADD_VERIFICATION_COLUMNS_SQL))
       .then(() => this.pool.query(ADD_PROFILE_COLUMNS_SQL))
+      .then(() => this.pool.query(ADD_ADMIN_VISIBILITY_COLUMNS_SQL))
       .then(() => undefined)
   }
 
@@ -78,7 +92,27 @@ export class PostgresCustomerRepository implements CustomerRepository {
     return rows[0] ? rowToCustomer(rows[0]) : null
   }
 
-  async create(customer: Omit<Customer, 'id' | 'createdAt' | 'emailVerified' | 'firstName' | 'lastName' | 'age'>): Promise<Customer> {
+  async findAll(): Promise<Customer[]> {
+    await this.ready
+    const { rows } = await this.pool.query('SELECT * FROM customers ORDER BY created_at DESC')
+    return rows.map(rowToCustomer)
+  }
+
+  async create(
+    customer: Omit<
+      Customer,
+      | 'id'
+      | 'createdAt'
+      | 'emailVerified'
+      | 'firstName'
+      | 'lastName'
+      | 'age'
+      | 'lastLoginAt'
+      | 'verificationEmailId'
+      | 'verificationEmailStatus'
+      | 'verificationEmailStatusAt'
+    >
+  ): Promise<Customer> {
     await this.ready
     const full: Customer = {
       ...customer,
@@ -88,6 +122,10 @@ export class PostgresCustomerRepository implements CustomerRepository {
       lastName: null,
       age: null,
       createdAt: new Date().toISOString(),
+      lastLoginAt: null,
+      verificationEmailId: null,
+      verificationEmailStatus: null,
+      verificationEmailStatusAt: null,
     }
     await this.pool.query(
       'INSERT INTO customers (id, email, password_hash, email_verified, created_at) VALUES ($1,$2,$3,$4,$5)',
@@ -142,6 +180,39 @@ export class PostgresCustomerRepository implements CustomerRepository {
        SET email_verified = TRUE, verification_code_hash = NULL, verification_expires_at = NULL, verification_attempts = 0
        WHERE id = $1`,
       [customerId]
+    )
+  }
+
+  async touchLastLogin(customerId: string): Promise<void> {
+    await this.ready
+    await this.pool.query('UPDATE customers SET last_login_at = $1 WHERE id = $2', [new Date().toISOString(), customerId])
+  }
+
+  async setVerificationEmailSent(customerId: string, emailId: string): Promise<void> {
+    await this.ready
+    await this.pool.query(
+      `UPDATE customers
+       SET verification_email_id = $1, verification_email_status = 'sent', verification_email_status_at = $2
+       WHERE id = $3`,
+      [emailId, new Date().toISOString(), customerId]
+    )
+  }
+
+  async setVerificationEmailFailed(customerId: string): Promise<void> {
+    await this.ready
+    await this.pool.query(
+      `UPDATE customers
+       SET verification_email_id = NULL, verification_email_status = 'failed', verification_email_status_at = $1
+       WHERE id = $2`,
+      [new Date().toISOString(), customerId]
+    )
+  }
+
+  async setVerificationEmailStatusByEmailId(emailId: string, status: VerificationEmailStatus): Promise<void> {
+    await this.ready
+    await this.pool.query(
+      `UPDATE customers SET verification_email_status = $1, verification_email_status_at = $2 WHERE verification_email_id = $3`,
+      [status, new Date().toISOString(), emailId]
     )
   }
 }

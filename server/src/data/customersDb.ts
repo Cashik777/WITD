@@ -1,17 +1,22 @@
 import { randomUUID } from 'crypto'
-import type { Customer, CustomerProfile, EmailVerification } from '../models/Customer.js'
+import type { Customer, CustomerProfile, EmailVerification, VerificationEmailStatus } from '../models/Customer.js'
 import { PostgresCustomerRepository } from './PostgresCustomerRepository.js'
 
 export interface CustomerRepository {
   findByEmail(email: string): Promise<Customer | null>
   findById(id: string): Promise<Customer | null>
-  create(customer: Omit<Customer, 'id' | 'createdAt' | 'emailVerified' | 'firstName' | 'lastName' | 'age'>): Promise<Customer>
+  findAll(): Promise<Customer[]>
+  create(customer: Omit<Customer, 'id' | 'createdAt' | 'emailVerified' | 'firstName' | 'lastName' | 'age' | 'lastLoginAt' | 'verificationEmailId' | 'verificationEmailStatus' | 'verificationEmailStatusAt'>): Promise<Customer>
   ping(): Promise<boolean>
   setVerification(customerId: string, verification: EmailVerification): Promise<void>
   getVerification(customerId: string): Promise<EmailVerification | null>
   incrementVerificationAttempts(customerId: string): Promise<void>
   markVerified(customerId: string): Promise<void>
   updateProfile(customerId: string, profile: CustomerProfile): Promise<Customer>
+  touchLastLogin(customerId: string): Promise<void>
+  setVerificationEmailSent(customerId: string, emailId: string): Promise<void>
+  setVerificationEmailFailed(customerId: string): Promise<void>
+  setVerificationEmailStatusByEmailId(emailId: string, status: VerificationEmailStatus): Promise<void>
 }
 
 class InMemoryCustomerRepository implements CustomerRepository {
@@ -30,7 +35,25 @@ class InMemoryCustomerRepository implements CustomerRepository {
     return this.customers.get(id) ?? null
   }
 
-  async create(customer: Omit<Customer, 'id' | 'createdAt' | 'emailVerified' | 'firstName' | 'lastName' | 'age'>): Promise<Customer> {
+  async findAll(): Promise<Customer[]> {
+    return [...this.customers.values()].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  }
+
+  async create(
+    customer: Omit<
+      Customer,
+      | 'id'
+      | 'createdAt'
+      | 'emailVerified'
+      | 'firstName'
+      | 'lastName'
+      | 'age'
+      | 'lastLoginAt'
+      | 'verificationEmailId'
+      | 'verificationEmailStatus'
+      | 'verificationEmailStatusAt'
+    >
+  ): Promise<Customer> {
     const full: Customer = {
       ...customer,
       id: randomUUID(),
@@ -39,9 +62,44 @@ class InMemoryCustomerRepository implements CustomerRepository {
       lastName: null,
       age: null,
       createdAt: new Date().toISOString(),
+      lastLoginAt: null,
+      verificationEmailId: null,
+      verificationEmailStatus: null,
+      verificationEmailStatusAt: null,
     }
     this.customers.set(full.id, full)
     return full
+  }
+
+  async touchLastLogin(customerId: string): Promise<void> {
+    const c = this.customers.get(customerId)
+    if (c) c.lastLoginAt = new Date().toISOString()
+  }
+
+  async setVerificationEmailSent(customerId: string, emailId: string): Promise<void> {
+    const c = this.customers.get(customerId)
+    if (c) {
+      c.verificationEmailId = emailId
+      c.verificationEmailStatus = 'sent'
+      c.verificationEmailStatusAt = new Date().toISOString()
+    }
+  }
+
+  async setVerificationEmailFailed(customerId: string): Promise<void> {
+    const c = this.customers.get(customerId)
+    if (c) {
+      c.verificationEmailId = null
+      c.verificationEmailStatus = 'failed'
+      c.verificationEmailStatusAt = new Date().toISOString()
+    }
+  }
+
+  async setVerificationEmailStatusByEmailId(emailId: string, status: VerificationEmailStatus): Promise<void> {
+    const c = [...this.customers.values()].find((c) => c.verificationEmailId === emailId)
+    if (c) {
+      c.verificationEmailStatus = status
+      c.verificationEmailStatusAt = new Date().toISOString()
+    }
   }
 
   async setVerification(customerId: string, verification: EmailVerification): Promise<void> {
