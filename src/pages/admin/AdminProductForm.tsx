@@ -227,11 +227,10 @@ export default function AdminProductForm() {
   const label = 'block text-xs tracking-widest uppercase text-paper mb-1.5'
 
   return (
-    <div>
-      <div className="flex items-start justify-between gap-4 flex-wrap mb-6">
-        <h1 className="font-display text-2xl text-paper">{isEdit ? 'Edit Product' : 'New Product'}</h1>
-        {isEdit && form.slug && (
-          <div className="flex items-center gap-2">
+    <div className="max-w-2xl">
+      <h1 className="font-display text-2xl text-paper mb-3">{isEdit ? 'Edit Product' : 'New Product'}</h1>
+      {isEdit && form.slug && (
+        <div className="flex items-center gap-2 mb-6">
             <input
               ref={urlInputRef}
               readOnly
@@ -265,10 +264,9 @@ export default function AdminProductForm() {
             >
               View
             </a>
-          </div>
-        )}
-      </div>
-      <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
+        </div>
+      )}
+      <form onSubmit={handleSubmit} className="space-y-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className={label}>Name</label>
