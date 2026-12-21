@@ -43,6 +43,11 @@ export interface Product {
   new: boolean
   bestseller: boolean
   availability: 'in_stock' | 'low_stock' | 'sold_out' | 'coming_soon'
+  // 'unlisted' is excluded from GET /api/products (shop grid, search, related
+  // products) — only reachable by its direct /product/:slug URL. See
+  // ProductsContext's getProductBySlugDirect for how the detail page still
+  // resolves one of these.
+  visibility: 'public' | 'unlisted'
 
   // Fulfillment / POD mapping — never shown to the customer directly.
   fulfillmentProvider: FulfillmentProviderName

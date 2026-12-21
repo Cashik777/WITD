@@ -1,5 +1,6 @@
 import { useParams, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { useEffect, useState } from 'react'
+import type { Product } from '@/types/product'
 import { track } from '@/lib/track'
 import { LL } from '@/components/LL'
 import { useLocale } from '@/hooks/useLocale'
@@ -30,9 +31,27 @@ function trimToFullRows<T>(items: T[]): T[] {
 }
 
 export default function ProductDetail() {
-  const { getProductBySlug, getRelatedProducts, loading } = useProducts()
+  const { getProductBySlug, getRelatedProducts, loading, fetchProductBySlugDirect } = useProducts()
   const { slug } = useParams<{ slug: string }>()
-  const product = slug ? getProductBySlug(slug) : undefined
+  const listedProduct = slug ? getProductBySlug(slug) : undefined
+  // An unlisted (early-access) product never shows up in the general
+  // `products` list, so once that's finished loading and still doesn't have
+  // it, fall back to fetching this one slug directly — the only way its
+  // page resolves for someone who has the link. Never merged into the
+  // shared products array, so it stays out of the shop grid/search.
+  const [directProduct, setDirectProduct] = useState<Product | null | undefined>(undefined)
+  useEffect(() => {
+    if (listedProduct || loading || !slug) return
+    let cancelled = false
+    fetchProductBySlugDirect(slug).then((p) => {
+      if (!cancelled) setDirectProduct(p)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [listedProduct, loading, slug, fetchProductBySlugDirect])
+  const product = listedProduct ?? directProduct ?? undefined
+  const stillResolving = !listedProduct && !loading && directProduct === undefined
   const recentlyViewedRaw = useRecentlyViewed(product?.id)
   const purchase = useProductPurchase(product)
   const [guideOpen, setGuideOpen] = useState(false)
@@ -62,7 +81,7 @@ export default function ProductDetail() {
     }
   }
 
-  if (!product) return loading ? null : <Navigate to={path('/404')} replace />
+  if (!product) return loading || stillResolving ? null : <Navigate to={path('/404')} replace />
 
   const { name: productName } = localizedProductText(product, locale)
   const related = trimToFullRows(getRelatedProducts(product))

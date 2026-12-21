@@ -36,7 +36,9 @@ const imagesByColorFor = (colors: string[]): Record<string, string[]> =>
 // read again once the table has rows.
 export function seedProducts(): Product[] {
   const now = new Date().toISOString()
-  const base = (p: Omit<Product, 'createdAt' | 'updatedAt'>): Product => ({ ...p, createdAt: now, updatedAt: now })
+  const base = (
+    p: Omit<Product, 'createdAt' | 'updatedAt' | 'visibility'> & { visibility?: Product['visibility'] }
+  ): Product => ({ ...p, visibility: p.visibility ?? 'public', createdAt: now, updatedAt: now })
 
   return [
     base({

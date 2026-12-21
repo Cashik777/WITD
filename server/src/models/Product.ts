@@ -45,6 +45,14 @@ export interface Product {
   new: boolean
   bestseller: boolean
   availability: 'in_stock' | 'low_stock' | 'sold_out' | 'coming_soon'
+  // 'unlisted' never appears in /api/products, the shop grid, search, or
+  // "related products" — reachable only by its direct /product/:slug URL
+  // (checkout validates against the repository directly, so purchasing one
+  // this way already works unchanged). For an early-access drop: create it
+  // unlisted, email the link to the newsletter, flip it to 'public' a few
+  // days later when it opens to everyone. Admins see and manage it either
+  // way — the admin panel never filters by visibility.
+  visibility: 'public' | 'unlisted'
   fulfillmentProvider: FulfillmentProviderName
   providerProductId: string | null
   providerVariantMappings: ProductVariantMapping

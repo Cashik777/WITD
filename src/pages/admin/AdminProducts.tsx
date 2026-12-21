@@ -107,7 +107,14 @@ export default function AdminProducts() {
                 {p.images[0] && <img src={productImage(p.images[0], 96, 120)} alt="" className="w-full h-full object-cover" />}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm text-paper truncate">{p.name}</p>
+                <p className="text-sm text-paper truncate flex items-center gap-2">
+                  {p.name}
+                  {p.visibility === 'unlisted' && (
+                    <span className="shrink-0 text-[10px] tracking-widest uppercase px-1.5 py-0.5 border border-mist/40 text-mist">
+                      Unlisted
+                    </span>
+                  )}
+                </p>
                 <p className="text-xs text-mist">
                   {p.category} · {p.availability} · {formatPrice(p.price, p.currency)}
                 </p>

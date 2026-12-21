@@ -101,6 +101,7 @@ function productFromBody(body: Record<string, unknown>, existing?: Product): Omi
     new: Boolean(body.new ?? existing?.new ?? false),
     bestseller: Boolean(body.bestseller ?? existing?.bestseller ?? false),
     availability: (body.availability as Product['availability']) ?? existing?.availability ?? 'in_stock',
+    visibility: (body.visibility as Product['visibility']) ?? existing?.visibility ?? 'public',
     fulfillmentProvider: (body.fulfillmentProvider as Product['fulfillmentProvider']) ?? existing?.fulfillmentProvider ?? 'mock',
     providerProductId: (body.providerProductId as string) ?? existing?.providerProductId ?? null,
     providerVariantMappings: (body.providerVariantMappings as Product['providerVariantMappings']) ?? existing?.providerVariantMappings ?? {},

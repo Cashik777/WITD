@@ -15,6 +15,11 @@ interface ProductsContextValue {
   error: string | null
   getProductBySlug: (slug: string) => Product | undefined
   getProductById: (id: string) => Product | undefined
+  // Falls back to a direct server fetch when the slug isn't in the (already
+  // visibility-filtered) `products` array — the one way an unlisted
+  // early-access product's page still resolves for someone with the link.
+  // Never added to `products`, so it stays invisible to the shop grid/search.
+  fetchProductBySlugDirect: (slug: string) => Promise<Product | null>
   getRelatedProducts: (product: Product, limit?: number) => Product[]
   refresh: () => void
 }
@@ -56,6 +61,11 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
     error,
     getProductBySlug: (slug) => products.find((p) => p.slug === slug),
     getProductById: (id) => products.find((p) => p.id === id),
+    fetchProductBySlugDirect: (slug) =>
+      fetch(`/api/products/by-slug/${encodeURIComponent(slug)}`)
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => data?.product ?? null)
+        .catch(() => null),
     getRelatedProducts: (product, limit = 4) =>
       products
         .filter((p) => p.id !== product.id && (p.category === product.category || p.collection === product.collection))

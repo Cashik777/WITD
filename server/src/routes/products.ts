@@ -6,7 +6,20 @@ export const productsRouter = Router()
 
 productsRouter.get('/products', async (_req, res) => {
   const products = await productRepository.findAll()
-  res.json({ products })
+  // 'unlisted' products (early-access drops — see models/Product.ts) never
+  // appear in this bulk payload, so they can't be discovered via the shop
+  // grid, search, or "related products" — only by their direct /product/:slug
+  // URL, served below regardless of visibility.
+  res.json({ products: products.filter((p) => p.visibility !== 'unlisted') })
+})
+
+// Deliberately separate from the bulk list above: a direct link to an
+// unlisted product (e.g. emailed to the newsletter for early access) must
+// still resolve even though the product is excluded from GET /products.
+productsRouter.get('/products/by-slug/:slug', async (req, res) => {
+  const product = await productRepository.findBySlug(req.params.slug)
+  if (!product) return res.status(404).json({ error: 'Product not found.' })
+  res.json({ product })
 })
 
 // Live, cached read-through to Printful's actual supplier stock — see

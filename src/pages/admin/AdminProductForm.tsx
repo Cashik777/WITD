@@ -8,6 +8,7 @@ import { productImage } from '@/lib/productImage'
 
 const ALL_SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL']
 const AVAILABILITY: Product['availability'][] = ['in_stock', 'low_stock', 'sold_out', 'coming_soon']
+const VISIBILITY: Product['visibility'][] = ['public', 'unlisted']
 const PROVIDERS: Product['fulfillmentProvider'][] = ['printful', 'printify', 'mock']
 
 interface FormState {
@@ -33,6 +34,7 @@ interface FormState {
   new: boolean
   bestseller: boolean
   availability: Product['availability']
+  visibility: Product['visibility']
   fulfillmentProvider: Product['fulfillmentProvider']
 }
 
@@ -59,6 +61,7 @@ const emptyProduct: FormState = {
   new: false,
   bestseller: false,
   availability: 'in_stock',
+  visibility: 'public',
   fulfillmentProvider: 'mock',
 }
 
@@ -125,6 +128,7 @@ export default function AdminProductForm() {
         new: product.new,
         bestseller: product.bestseller,
         availability: product.availability,
+        visibility: product.visibility,
         fulfillmentProvider: product.fulfillmentProvider,
       })
       setColorsInput(product.colors.join(', '))
@@ -352,7 +356,7 @@ export default function AdminProductForm() {
           <input className={input} value={tagsInput} onChange={(e) => setTagsInput(e.target.value)} />
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
             <label className={label}>Availability</label>
             <select className={input} value={form.availability} onChange={(e) => setForm({ ...form, availability: e.target.value as Product['availability'] })}>
@@ -360,6 +364,20 @@ export default function AdminProductForm() {
                 <option key={a} value={a}>{a}</option>
               ))}
             </select>
+          </div>
+          <div>
+            <label className={label}>Visibility</label>
+            <select className={input} value={form.visibility} onChange={(e) => setForm({ ...form, visibility: e.target.value as Product['visibility'] })}>
+              {VISIBILITY.map((v) => (
+                <option key={v} value={v}>{v === 'public' ? 'Public' : 'Unlisted (early access)'}</option>
+              ))}
+            </select>
+            {form.visibility === 'unlisted' && (
+              <p className="mt-1 text-xs text-mist">
+                Hidden from the shop, search, and related products. Only reachable by its direct product link —
+                perfect for emailing early access before a public launch.
+              </p>
+            )}
           </div>
           <div>
             <label className={label}>Fulfillment Provider</label>
