@@ -81,6 +81,7 @@ export default function AdminProductForm() {
   const [dragOverKey, setDragOverKey] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
 
   // Colors are free-typed as a comma list; photo slots below are keyed by
   // the exact color string, so the slots only line up with the final
@@ -226,7 +227,38 @@ export default function AdminProductForm() {
 
   return (
     <div>
-      <h1 className="font-display text-2xl text-paper mb-6">{isEdit ? 'Edit Product' : 'New Product'}</h1>
+      <div className="flex items-start justify-between gap-4 flex-wrap mb-6">
+        <h1 className="font-display text-2xl text-paper">{isEdit ? 'Edit Product' : 'New Product'}</h1>
+        {isEdit && form.slug && (
+          <div className="flex items-center gap-2">
+            <input
+              readOnly
+              className="bg-transparent border border-mist/50 px-3 py-1.5 text-xs text-paper/70 outline-none w-64"
+              value={`${window.location.origin}/product/${form.slug}`}
+              onFocus={(e) => e.target.select()}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                navigator.clipboard.writeText(`${window.location.origin}/product/${form.slug}`)
+                setCopied(true)
+                setTimeout(() => setCopied(false), 1500)
+              }}
+              className="px-3 py-1.5 text-[11px] tracking-widest uppercase border border-mist/40 text-mist hover:text-paper hover:border-paper/60 transition-colors whitespace-nowrap"
+            >
+              {copied ? 'Copied' : 'Copy'}
+            </button>
+            <a
+              href={`/product/${form.slug}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="px-3 py-1.5 text-[11px] tracking-widest uppercase bg-paper text-black hover:bg-white transition-colors whitespace-nowrap"
+            >
+              View
+            </a>
+          </div>
+        )}
+      </div>
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
