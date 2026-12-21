@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { adminApi } from '@/lib/adminApi'
 import type { Product } from '@/types/product'
@@ -82,6 +82,7 @@ export default function AdminProductForm() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
+  const urlInputRef = useRef<HTMLInputElement>(null)
 
   // Colors are free-typed as a comma list; photo slots below are keyed by
   // the exact color string, so the slots only line up with the final
@@ -232,6 +233,7 @@ export default function AdminProductForm() {
         {isEdit && form.slug && (
           <div className="flex items-center gap-2">
             <input
+              ref={urlInputRef}
               readOnly
               className="bg-transparent border border-mist/50 px-3 py-1.5 text-xs text-paper/70 outline-none w-64"
               value={`${window.location.origin}/product/${form.slug}`}
@@ -239,10 +241,17 @@ export default function AdminProductForm() {
             />
             <button
               type="button"
-              onClick={() => {
-                navigator.clipboard.writeText(`${window.location.origin}/product/${form.slug}`)
-                setCopied(true)
-                setTimeout(() => setCopied(false), 1500)
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(`${window.location.origin}/product/${form.slug}`)
+                  setCopied(true)
+                  setTimeout(() => setCopied(false), 1500)
+                } catch {
+                  // Clipboard permission can be denied (e.g. some embedded/
+                  // automated contexts) — fall back to selecting the text so
+                  // the person can still copy it with Ctrl+C themselves.
+                  urlInputRef.current?.select()
+                }
               }}
               className="px-3 py-1.5 text-[11px] tracking-widest uppercase border border-mist/40 text-mist hover:text-paper hover:border-paper/60 transition-colors whitespace-nowrap"
             >
