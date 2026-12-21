@@ -834,3 +834,30 @@ export async function subscribeToNewsletter(email: string): Promise<void> {
     throw new Error(`Failed to subscribe to newsletter (${res.status}): ${text}`)
   }
 }
+
+export interface NewsletterContact {
+  email: string
+  createdAt: string
+  unsubscribed: boolean
+}
+
+// Signups go straight into Resend's own Audience (see subscribeToNewsletter
+// above) — we never store them ourselves, so the admin Newsletter tab reads
+// the list back from Resend rather than keeping a second copy in sync.
+export async function listNewsletterContacts(): Promise<NewsletterContact[]> {
+  if (!isNewsletterConfigured) {
+    throw new Error('Newsletter signup is not configured (RESEND_NEWSLETTER_AUDIENCE_ID missing).')
+  }
+
+  const res = await fetch(`https://api.resend.com/audiences/${NEWSLETTER_AUDIENCE_ID}/contacts`, {
+    headers: { Authorization: `Bearer ${RESEND_API_KEY}` },
+  })
+  if (!res.ok) {
+    const text = await res.text().catch(() => '')
+    throw new Error(`Failed to list newsletter contacts (${res.status}): ${text}`)
+  }
+  const data = (await res.json()) as { data: { email: string; created_at: string; unsubscribed: boolean }[] }
+  return data.data
+    .map((c) => ({ email: c.email, createdAt: c.created_at, unsubscribed: c.unsubscribed }))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+}

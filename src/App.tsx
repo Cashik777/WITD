@@ -32,6 +32,7 @@ import AdminOrders from '@/pages/admin/AdminOrders'
 import AdminCategories from '@/pages/admin/AdminCategories'
 import AdminTraffic from '@/pages/admin/AdminTraffic'
 import AdminCustomers from '@/pages/admin/AdminCustomers'
+import AdminNewsletter from '@/pages/admin/AdminNewsletter'
 
 // One-time, IP-based "which language should this person see" check (see
 // server/src/routes/geo.ts). Only ever acts once per browser: landing
@@ -177,6 +178,7 @@ function AdminSection() {
           <Route path="/admin/traffic" element={<AdminTraffic />} />
           <Route path="/admin/categories" element={<AdminCategories />} />
           <Route path="/admin/customers" element={<AdminCustomers />} />
+          <Route path="/admin/newsletter" element={<AdminNewsletter />} />
         </Route>
       </Routes>
     </div>

@@ -21,6 +21,7 @@ export const adminApi = {
   deleteProduct: (id: string) => request(`/admin/products/${id}`, { method: 'DELETE' }),
   listOrders: () => request('/admin/orders'),
   listCustomers: () => request('/admin/customers'),
+  listNewsletter: () => request('/admin/newsletter'),
   resendVerification: (id: string) => request(`/admin/customers/${id}/resend-verification`, { method: 'POST' }),
   getTraffic: (period: string) => request(`/admin/traffic?period=${encodeURIComponent(period)}`),
   updateOrder: (id: string, body: { fulfillmentStatus?: string; trackingNumber?: string; trackingUrl?: string }) =>

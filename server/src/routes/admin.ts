@@ -16,6 +16,7 @@ import {
   sendInProductionEmail,
   sendShippingNotificationEmail,
   sendDeliveredEmail,
+  listNewsletterContacts,
 } from '../lib/email.js'
 import { isAfterShipConfigured } from '../lib/aftership.js'
 import { getFulfillmentProvider } from '../lib/fulfillment/index.js'
@@ -214,6 +215,19 @@ adminRouter.post('/customers/:id/resend-verification', async (req, res) => {
     return res.status(502).json({ error: 'Could not send the verification email.' })
   }
   res.json({ ok: true })
+})
+
+adminRouter.get('/newsletter', async (_req, res) => {
+  if (!isNewsletterConfigured) {
+    return res.status(503).json({ error: 'Newsletter signup is not configured.' })
+  }
+  try {
+    const contacts = await listNewsletterContacts()
+    res.json({ contacts })
+  } catch (err) {
+    console.error('Failed to list newsletter contacts:', err)
+    res.status(502).json({ error: 'Could not reach Resend to list subscribers.' })
+  }
 })
 
 const TRAFFIC_PERIOD_DAYS: Record<string, number | null> = {
