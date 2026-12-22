@@ -178,6 +178,21 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
     const total = subtotal - discount + shipping
     const percentOff = discount > 0 ? (discount / subtotal) * 100 : 0
 
+    // Claim both coupons atomically *now*, before anything else is created.
+    // markUsed is an UPDATE ... WHERE used = false — only one of two racing
+    // requests for the same code can ever win it. The validation above only
+    // read a snapshot a moment earlier and can't be trusted as the real
+    // single-use guarantee; this is the actual gate. Claiming before the
+    // Stripe session exists means a losing request is rejected outright
+    // instead of walking away with a second, equally valid, discounted
+    // session for a code that's already spoken for.
+    if (gameCoupon.code && !(await couponRepository.markUsed(gameCoupon.code, email))) {
+      return res.status(400).json({ error: 'That code has already been used.' })
+    }
+    if (welcomeCoupon.code && !(await couponRepository.markUsed(welcomeCoupon.code, email))) {
+      return res.status(400).json({ error: 'That welcome code has already been used.' })
+    }
+
     // Create our own order record *before* redirecting to Stripe, in
     // `pending` state. The webhook flips it to `paid` — fulfillment is only
     // ever triggered from there, never from this route.
@@ -222,8 +237,6 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
 
     order.stripeSessionId = session.id
     await orderRepository.create(order)
-    if (appliedCouponCode) await couponRepository.markUsed(appliedCouponCode, email)
-    if (appliedWelcomeCouponCode) await couponRepository.markUsed(appliedWelcomeCouponCode, email)
 
     res.json({ url: session.url })
   } catch (err) {
