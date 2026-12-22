@@ -87,6 +87,7 @@
     "email": "Correo electrónico",
     "usingAccountEmail": "Usando el correo electrónico de tu cuenta.",
     "couponCode": "Código de descuento",
+    "welcomeCouponCode": "Código de bienvenida",
     "optional": "Opcional",
     "securityNote": "La dirección de envío y el pago se recogen de forma segura en el siguiente paso — WITD nunca ve ni almacena los datos de tu tarjeta.",
     "billedInCad": "El cobro se realiza en CAD — el emisor de tu tarjeta lo convierte a tu moneda a su propio tipo de cambio.",

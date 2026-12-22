@@ -72,6 +72,11 @@ export interface Order {
   subtotal: number
   discount: number
   couponCode: string | null
+  // A second, different-kind coupon stacked on top of the first (see
+  // models/Coupon.ts's CouponKind) — e.g. the homepage game's 20% code
+  // together with a newsletter welcome 15% code on the same first order.
+  // null on every order that only ever used one code or none.
+  secondaryCouponCode: string | null
   shipping: number
   tax: number
   total: number

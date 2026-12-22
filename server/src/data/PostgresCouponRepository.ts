@@ -18,8 +18,11 @@ const CREATE_TABLE_SQL = `
 
 // expires_at was added after the table already existed in production —
 // ADD COLUMN IF NOT EXISTS is safe to re-run and never touches existing rows.
+// kind defaults to 'game' since every coupon created before this column
+// existed came from the trace-the-shape reward, the only source there was.
 const MIGRATE_SQL = `
   ALTER TABLE coupons ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
+  ALTER TABLE coupons ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'game';
 `
 
 function rowToCoupon(row: Record<string, unknown>): Coupon {
@@ -27,6 +30,7 @@ function rowToCoupon(row: Record<string, unknown>): Coupon {
     id: row.id as string,
     code: row.code as string,
     percentOff: Number(row.percent_off),
+    kind: (row.kind as Coupon['kind']) ?? 'game',
     used: row.used as boolean,
     usedByEmail: (row.used_by_email as string | null) ?? null,
     createdAt: (row.created_at as Date).toISOString(),
@@ -62,12 +66,13 @@ export class PostgresCouponRepository implements CouponRepository {
   async create(coupon: Coupon): Promise<Coupon> {
     await this.ready
     await this.pool.query(
-      `INSERT INTO coupons (id, code, percent_off, used, used_by_email, created_at, expires_at, used_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      `INSERT INTO coupons (id, code, percent_off, kind, used, used_by_email, created_at, expires_at, used_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
       [
         coupon.id,
         coupon.code,
         coupon.percentOff,
+        coupon.kind,
         coupon.used,
         coupon.usedByEmail,
         coupon.createdAt,

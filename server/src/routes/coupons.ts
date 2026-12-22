@@ -39,6 +39,7 @@ couponsRouter.post('/coupons/claim', claimLimiter, async (_req, res) => {
       id: randomUUID(),
       code: generateCouponCode(),
       percentOff: 20,
+      kind: 'game',
       used: false,
       usedByEmail: null,
       createdAt: now.toISOString(),

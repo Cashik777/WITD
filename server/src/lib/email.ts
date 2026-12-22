@@ -39,6 +39,7 @@ interface EmailCopy {
     trackPackage: string
   }
   verification: { subject: string; docTitle: string; title: string; subtitle: string; label: string; body: string }
+  newsletterWelcome: { subject: string; docTitle: string; title: string; subtitle: string; label: string; body: string }
   confirmation: { subjectPrefix: string; docTitle: string; title: string; subtitle: string; footer: string }
   inProduction: { subjectPrefix: string; docTitle: string; title: string; subtitle: string; body: string }
   shipped: { subjectPrefix: string; docTitle: string; title: string; subtitle: string; body: (orderNumber: string) => string }
@@ -74,6 +75,14 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       subtitle: 'A small proof you’re really here.',
       label: 'Verification&nbsp;Code',
       body: 'This code expires in 15 minutes. If you didn’t request this, you can safely ignore this email.',
+    },
+    newsletterWelcome: {
+      subject: 'You’re awake. Here’s something for noticing.',
+      docTitle: 'Welcome — WITD',
+      title: 'Welcome',
+      subtitle: 'Something for noticing.',
+      label: 'Welcome&nbsp;Code',
+      body: 'Most people skim and scroll past everything that lands in their inbox. You didn’t — so here’s something for the ones who actually read. 15% off your first order, one use, yours alone, valid for 30 days. We don’t send noise. When we do write, it’s because there’s a drop, a restock, or something worth saying — and sometimes, like this, something worth having.',
     },
     confirmation: {
       subjectPrefix: 'Order confirmed',
@@ -129,6 +138,14 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       label: 'Code de Vérification',
       body: 'Ce code expire dans 15 minutes. Si vous n’avez pas demandé ceci, vous pouvez ignorer cet e-mail en toute sécurité.',
     },
+    newsletterWelcome: {
+      subject: 'Vous êtes éveillé. Voici quelque chose pour l’avoir remarqué.',
+      docTitle: 'Bienvenue — WITD',
+      title: 'Bienvenue',
+      subtitle: 'Quelque chose pour l’avoir remarqué.',
+      label: 'Code de Bienvenue',
+      body: 'La plupart des gens survolent et défilent tout ce qui atterrit dans leur boîte de réception. Pas vous — voici donc quelque chose pour ceux qui lisent vraiment. 15 % de réduction sur votre première commande, à usage unique, rien qu’à vous, valable 30 jours. Nous n’envoyons pas de bruit. Quand nous écrivons, c’est qu’il y a un drop, un réassort, ou quelque chose qui vaut la peine d’être dit — et parfois, comme ici, quelque chose qui vaut la peine d’être eu.',
+    },
     confirmation: {
       subjectPrefix: 'Commande confirmée',
       docTitle: 'Commande Confirmée — WITD',
@@ -183,6 +200,14 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       label: 'Bestätigungscode',
       body: 'Dieser Code läuft in 15 Minuten ab. Wenn Sie dies nicht angefordert haben, können Sie diese E-Mail bedenkenlos ignorieren.',
     },
+    newsletterWelcome: {
+      subject: 'Sie sind wach. Hier ist etwas dafür, dass Sie es bemerkt haben.',
+      docTitle: 'Willkommen — WITD',
+      title: 'Willkommen',
+      subtitle: 'Etwas dafür, dass Sie es bemerkt haben.',
+      label: 'Willkommens-Code',
+      body: 'Die meisten Menschen überfliegen und scrollen an allem vorbei, was in ihrem Posteingang landet. Sie nicht — hier ist also etwas für diejenigen, die wirklich lesen. 15 % Rabatt auf Ihre erste Bestellung, einmal einlösbar, nur für Sie, 30 Tage gültig. Wir senden keinen Lärm. Wenn wir schreiben, dann weil es einen Drop, einen Restock oder etwas Erwähnenswertes gibt — und manchmal, wie hier, etwas, das sich zu haben lohnt.',
+    },
     confirmation: {
       subjectPrefix: 'Bestellung bestätigt',
       docTitle: 'Bestellung Bestätigt — WITD',
@@ -236,6 +261,14 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       subtitle: 'Una pequeña prueba de que realmente estás aquí.',
       label: 'Código de Verificación',
       body: 'Este código caduca en 15 minutos. Si no lo solicitaste, puedes ignorar este correo con tranquilidad.',
+    },
+    newsletterWelcome: {
+      subject: 'Estás despierto. Aquí tienes algo por darte cuenta.',
+      docTitle: 'Bienvenida — WITD',
+      title: 'Bienvenida',
+      subtitle: 'Algo por darte cuenta.',
+      label: 'Código de Bienvenida',
+      body: 'La mayoría de las personas hojean y pasan de largo todo lo que llega a su bandeja de entrada. Tú no — así que aquí tienes algo para quienes realmente leen. 15% de descuento en tu primer pedido, de un solo uso, solo para ti, válido por 30 días. No enviamos ruido. Cuando escribimos, es porque hay un lanzamiento, una reposición, o algo que vale la pena decir — y a veces, como ahora, algo que vale la pena tener.',
     },
     confirmation: {
       subjectPrefix: 'Pedido confirmado',
@@ -453,6 +486,54 @@ export async function sendVerificationEmail(to: string, code: string, locale: st
   })
 
   return sendEmail(to, c.verification.subject, html)
+}
+
+// Fired once from routes/newsletter.ts, only for a genuinely new subscriber
+// (checked against Resend's own Audience before this is ever called) — never
+// re-sent on a repeat signup with the same email, which is also what keeps
+// someone from re-subscribing to mint themselves a fresh 15% code.
+export async function sendNewsletterWelcomeEmail(to: string, code: string, locale: string = 'en'): Promise<string | null> {
+  if (!isEmailConfigured) {
+    console.warn(`[email] RESEND_API_KEY not set — newsletter welcome code for ${to}: ${code}`)
+    return null
+  }
+
+  const c = copyFor(locale)
+
+  const bodyHtml = `
+    <tr>
+      <td style="padding: 0 36px;">
+        ${hairlineRule}
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+          <tr>
+            <td align="center" style="padding: 22px 0; font-family: ${sans}; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: ${mist};">
+              ${c.newsletterWelcome.label}<br />
+              <span style="font-size: 22px; letter-spacing: 6px; color: ${ink};">${code}</span>
+            </td>
+          </tr>
+        </table>
+        ${hairlineRule}
+      </td>
+    </tr>
+
+    <tr>
+      <td style="padding: 36px 36px 0;">
+        <p style="margin: 0; font-family: ${sans}; font-size: 12px; line-height: 1.8; color: ${mist};">
+          ${c.newsletterWelcome.body}
+        </p>
+      </td>
+    </tr>`
+
+  const html = renderEmailShell({
+    lang: (locale as Locale) in EMAIL_COPY ? (locale as Locale) : 'en',
+    docTitle: c.newsletterWelcome.docTitle,
+    title: c.newsletterWelcome.title,
+    subtitle: c.newsletterWelcome.subtitle,
+    bodyHtml,
+    tagline: c.shared.tagline,
+  })
+
+  return sendEmail(to, c.newsletterWelcome.subject, html)
 }
 
 const formatMoney = (amount: number, currency: string) =>
@@ -813,6 +894,25 @@ export async function sendDeliveredEmail(order: Order): Promise<void> {
 }
 
 // Adds an address to the Resend Audience backing the "Enter the dream"
+// Checked *before* subscribeToNewsletter — its upsert-by-email behavior
+// means we can't tell new-vs-repeat from that call's own result, and the
+// welcome coupon (routes/newsletter.ts) must only ever be issued once per
+// address, not on every re-submit of the same signup form.
+export async function isNewNewsletterContact(email: string): Promise<boolean> {
+  if (!isNewsletterConfigured) return false
+  const res = await fetch(`https://api.resend.com/audiences/${NEWSLETTER_AUDIENCE_ID}/contacts/${encodeURIComponent(email)}`, {
+    headers: { Authorization: `Bearer ${RESEND_API_KEY}` },
+  })
+  if (res.status === 404) return true
+  if (res.ok) return false
+  // An unexpected error (rate limit, Resend outage) shouldn't block the
+  // actual subscribe call below it — err toward not re-issuing a coupon
+  // rather than risking one per failed lookup.
+  const text = await res.text().catch(() => '')
+  console.error(`Could not check newsletter contact (${res.status}): ${text}`)
+  return false
+}
+
 // newsletter signup (see Newsletter.tsx). Resend's contacts endpoint upserts
 // by email, so re-subscribing an existing address is a harmless no-op.
 export async function subscribeToNewsletter(email: string): Promise<void> {

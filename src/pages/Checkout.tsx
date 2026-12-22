@@ -48,6 +48,7 @@ export default function Checkout() {
   const { email: accountEmail } = useCustomerAuth()
   const [email, setEmail] = useState('')
   const [couponCode, setCouponCode] = useState('')
+  const [welcomeCouponCode, setWelcomeCouponCode] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [summaryOpen, setSummaryOpen] = useState(false)
@@ -118,6 +119,7 @@ export default function Checkout() {
         body: JSON.stringify({
           email: email.trim(),
           couponCode: couponCode.trim() || undefined,
+          welcomeCouponCode: welcomeCouponCode.trim() || undefined,
           locale,
           items: lines.map((l) => ({
             productId: l.productId,
@@ -216,6 +218,19 @@ export default function Checkout() {
             type="text"
             value={couponCode}
             onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
+            placeholder={t('checkout.optional')}
+            className="w-full bg-transparent border border-mist/50 focus:border-paper px-4 py-3 text-sm text-paper placeholder:text-mist outline-none transition-colors tracking-widest"
+          />
+
+          {/* A separate slot, not a second line in the same box — this code
+              and the one above stack on a first order (one of each kind;
+              see server/src/routes/checkout.ts), so each needs its own
+              field rather than forcing one box to hold two codes. */}
+          <label className="block text-xs tracking-widest uppercase text-paper mb-3 mt-6">{t('checkout.welcomeCouponCode')}</label>
+          <input
+            type="text"
+            value={welcomeCouponCode}
+            onChange={(e) => setWelcomeCouponCode(e.target.value.toUpperCase())}
             placeholder={t('checkout.optional')}
             className="w-full bg-transparent border border-mist/50 focus:border-paper px-4 py-3 text-sm text-paper placeholder:text-mist outline-none transition-colors tracking-widest"
           />

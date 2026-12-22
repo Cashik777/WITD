@@ -4,6 +4,7 @@ import { stripe, isStripeConfigured } from '../lib/stripe.js'
 import { productRepository } from '../data/productsDb.js'
 import { orderRepository } from '../data/db.js'
 import { couponRepository } from '../data/couponsDb.js'
+import { validateCoupon } from '../lib/couponValidation.js'
 import { generateOrderNumber } from '../lib/orderNumber.js'
 import { generateOrderId } from '../lib/orderId.js'
 import { requireCustomer, type CustomerRequest } from '../lib/requireCustomer.js'
@@ -139,31 +140,40 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
 
     const subtotal = items.reduce((sum, i) => sum + i.unitPrice * i.quantity, 0)
 
-    // Coupon is optional — the homepage trace-the-shape toy hands one out
-    // after 20 completed shapes. Only honored on a customer's first PAID
-    // order, and single-use (markUsed is an atomic compare-and-set in the
-    // repository, so two concurrent redemptions can't both succeed).
-    let discount = 0
-    let appliedCouponCode: string | null = null
-    const rawCouponCode = req.body?.couponCode ? String(req.body.couponCode).trim().toUpperCase() : ''
-    if (rawCouponCode) {
-      const coupon = await couponRepository.findByCode(rawCouponCode)
-      if (!coupon) return res.status(400).json({ error: 'That code is not valid.' })
-      if (coupon.used) return res.status(400).json({ error: 'That code has already been used.' })
-      if (new Date(coupon.expiresAt).getTime() < Date.now()) {
-        return res.status(400).json({ error: 'This code has expired — trace the shape again for a new one.' })
-      }
-      const priorOrders = await orderRepository.findByEmail(email)
-      if (priorOrders.some((o) => o.paymentStatus === 'paid')) {
-        return res.status(400).json({ error: 'This code is only valid on your first order.' })
-      }
-      discount = Math.round(subtotal * (coupon.percentOff / 100) * 100) / 100
-      appliedCouponCode = coupon.code
+    // Both slots are optional and independent, and — deliberately — the only
+    // two that can ever combine on one order: the homepage trace-the-shape
+    // reward (kind 'game', 20%) and a newsletter welcome code (kind
+    // 'newsletter_welcome', 15%). Each is checked against its own `kind` so
+    // a welcome code can't be typed into the game slot to make two welcome
+    // codes stack, or vice versa — "exactly one of each kind", not "any two
+    // codes". Both are single-use and first-paid-order-only.
+    let gameCoupon: { code: string | null; percentOff: number }
+    let welcomeCoupon: { code: string | null; percentOff: number }
+    try {
+      gameCoupon = await validateCoupon(
+        req.body?.couponCode,
+        'game',
+        { notFound: 'That code is not valid.', expired: 'This code has expired — trace the shape again for a new one.' },
+        email
+      )
+      welcomeCoupon = await validateCoupon(
+        req.body?.welcomeCouponCode,
+        'newsletter_welcome',
+        { notFound: 'That welcome code is not valid.', expired: 'This welcome code has expired.' },
+        email
+      )
+    } catch (err) {
+      return res.status(400).json({ error: err instanceof Error ? err.message : 'That code is not valid.' })
     }
+
+    const appliedCouponCode = gameCoupon.code
+    const appliedWelcomeCouponCode = welcomeCoupon.code
+    const combinedPercentOff = gameCoupon.percentOff + welcomeCoupon.percentOff
+    const discount = combinedPercentOff > 0 ? Math.round(subtotal * (combinedPercentOff / 100) * 100) / 100 : 0
 
     const shipping = subtotal >= SHIPPING_POLICY.freeThreshold ? 0 : SHIPPING_POLICY.flatRate
     const total = subtotal - discount + shipping
-    const percentOff = appliedCouponCode ? discount / subtotal * 100 : 0
+    const percentOff = discount > 0 ? (discount / subtotal) * 100 : 0
 
     // Create our own order record *before* redirecting to Stripe, in
     // `pending` state. The webhook flips it to `paid` — fulfillment is only
@@ -183,6 +193,7 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
       subtotal,
       discount,
       couponCode: appliedCouponCode,
+      secondaryCouponCode: appliedWelcomeCouponCode,
       shipping,
       tax: 0,
       total,
@@ -201,13 +212,15 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
       source: resolveSource(req, res, {}),
     }
 
+    const combinedCouponLabel = [appliedCouponCode, appliedWelcomeCouponCode].filter(Boolean).join('+') || null
     const session = await stripe.checkout.sessions.create(
-      await buildSessionParams({ items, shipping, email, orderId, percentOff, couponCode: appliedCouponCode }),
+      await buildSessionParams({ items, shipping, email, orderId, percentOff, couponCode: combinedCouponLabel }),
     )
 
     order.stripeSessionId = session.id
     await orderRepository.create(order)
     if (appliedCouponCode) await couponRepository.markUsed(appliedCouponCode, email)
+    if (appliedWelcomeCouponCode) await couponRepository.markUsed(appliedWelcomeCouponCode, email)
 
     res.json({ url: session.url })
   } catch (err) {
@@ -311,7 +324,7 @@ checkoutRouter.post('/checkout/resume/:orderNumber', checkoutLimiter, requireCus
         email: order.customer.email,
         orderId: order.id,
         percentOff: order.subtotal > 0 ? (order.discount / order.subtotal) * 100 : 0,
-        couponCode: order.couponCode,
+        couponCode: [order.couponCode, order.secondaryCouponCode].filter(Boolean).join('+') || null,
       }),
     )
 

@@ -37,6 +37,7 @@ const MIGRATE_SQL = `
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS locale TEXT NOT NULL DEFAULT 'en';
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS stripe_payment_intent_id TEXT;
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'direct';
+  ALTER TABLE orders ADD COLUMN IF NOT EXISTS secondary_coupon_code TEXT;
   CREATE INDEX IF NOT EXISTS idx_orders_payment_intent_id ON orders(stripe_payment_intent_id);
   CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_order_number ON orders(order_number);
 `
@@ -55,6 +56,7 @@ function rowToOrder(row: Record<string, unknown>): Order {
     subtotal: Number(row.subtotal),
     discount: Number(row.discount ?? 0),
     couponCode: (row.coupon_code as string | null) ?? null,
+    secondaryCouponCode: (row.secondary_coupon_code as string | null) ?? null,
     shipping: Number(row.shipping),
     tax: Number(row.tax),
     total: Number(row.total),
@@ -143,10 +145,10 @@ export class PostgresOrderRepository implements OrderRepository {
     await this.pool.query(
       `INSERT INTO orders (
         id, order_number, stripe_session_id, payment_status, fulfillment_status, customer_email,
-        items, subtotal, discount, coupon_code, shipping, tax, total, currency, shipping_address,
+        items, subtotal, discount, coupon_code, secondary_coupon_code, shipping, tax, total, currency, shipping_address,
         created_at, updated_at, fulfillment_provider, fulfillment_order_id, tracking_number, tracking_url, discord_verified_at, locale,
         stripe_payment_intent_id, source
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25)`,
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26)`,
       [
         order.id,
         order.orderNumber,
@@ -158,6 +160,7 @@ export class PostgresOrderRepository implements OrderRepository {
         order.subtotal,
         order.discount,
         order.couponCode,
+        order.secondaryCouponCode,
         order.shipping,
         order.tax,
         order.total,
