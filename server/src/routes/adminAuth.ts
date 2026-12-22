@@ -10,6 +10,9 @@ export const adminAuthRouter = Router()
 
 const COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000
 const isHttps = (process.env.FRONTEND_URL || '').startsWith('https')
+// Same cookie name src/App.tsx's InternalMarker sets via /?internal=1 and
+// src/lib/track.ts reads — keep both in sync if this ever changes.
+const INTERNAL_TRAFFIC_COOKIE = 'witd_internal'
 
 // There's only ever one real admin account — 10 attempts per 15 minutes per
 // IP is generous for a human who mistyped a password, but shuts down a
@@ -43,6 +46,18 @@ adminAuthRouter.post('/login', loginLimiter, async (req, res) => {
     secure: isHttps,
     sameSite: 'lax',
     maxAge: COOKIE_MAX_AGE,
+  })
+  // Marks this same browser as "internal" for the storefront Traffic
+  // tab's exclusion filter (see src/lib/track.ts and src/App.tsx's
+  // InternalMarker) — logging into the admin panel is itself good proof
+  // this browser belongs to us, so there's no separate /?internal=1 link
+  // to remember for any admin going forward. NOT httpOnly: the storefront's
+  // client-side track() reads it directly via document.cookie.
+  res.cookie(INTERNAL_TRAFFIC_COOKIE, '1', {
+    httpOnly: false,
+    secure: isHttps,
+    sameSite: 'lax',
+    maxAge: 365 * 24 * 60 * 60 * 1000,
   })
   res.json({ email: user.email })
 })
