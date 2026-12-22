@@ -9,7 +9,7 @@ import { rateLimitKey } from '../lib/rateLimit.js'
 export const newsletterRouter = Router()
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-const WELCOME_PERCENT_OFF = 15
+const WELCOME_PERCENT_OFF = 10
 const WELCOME_VALID_FOR_MS = 30 * 24 * 60 * 60 * 1000
 
 // Unauthenticated, each call is a real API call to Resend — nothing stops

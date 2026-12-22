@@ -142,11 +142,14 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
 
     // Both slots are optional and independent, and — deliberately — the only
     // two that can ever combine on one order: the homepage trace-the-shape
-    // reward (kind 'game', 20%) and a newsletter welcome code (kind
-    // 'newsletter_welcome', 15%). Each is checked against its own `kind` so
-    // a welcome code can't be typed into the game slot to make two welcome
-    // codes stack, or vice versa — "exactly one of each kind", not "any two
-    // codes". Both are single-use and first-paid-order-only.
+    // reward (kind 'game', 20%) and whichever marketing coupon the customer
+    // holds — an automatic 'newsletter_welcome' (10%) or a manually-issued
+    // 'drop' code (15%, sent out for an actual new-collection announcement).
+    // A customer only ever holds one of those two at a time in practice, so
+    // they share one slot. Each slot is checked against its allowed kind(s)
+    // so a marketing code can't be typed into the game slot to make two
+    // marketing codes stack, or vice versa — "exactly one of each kind", not
+    // "any two codes". Both are single-use and first-paid-order-only.
     let gameCoupon: { code: string | null; percentOff: number }
     let welcomeCoupon: { code: string | null; percentOff: number }
     try {
@@ -158,7 +161,7 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
       )
       welcomeCoupon = await validateCoupon(
         req.body?.welcomeCouponCode,
-        'newsletter_welcome',
+        ['newsletter_welcome', 'drop'],
         { notFound: 'That welcome code is not valid.', expired: 'This welcome code has expired.' },
         email
       )

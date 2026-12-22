@@ -82,7 +82,7 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       title: 'Welcome',
       subtitle: 'Something for noticing.',
       label: 'Welcome&nbsp;Code',
-      body: 'Most people skim and scroll past everything that lands in their inbox. You didn’t — so here’s something for the ones who actually read. 15% off your first order, one use, yours alone, valid for 30 days. We don’t send noise. When we do write, it’s because there’s a drop, a restock, or something worth saying — and sometimes, like this, something worth having.',
+      body: 'Most people skim and scroll past everything that lands in their inbox. You didn’t — so here’s something for the ones who actually read. 10% off your first order, one use, yours alone, valid for 30 days. We don’t send noise. When we do write, it’s because there’s a drop, a restock, or something worth saying.',
     },
     confirmation: {
       subjectPrefix: 'Order confirmed',
@@ -144,7 +144,7 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       title: 'Bienvenue',
       subtitle: 'Quelque chose pour l’avoir remarqué.',
       label: 'Code de Bienvenue',
-      body: 'La plupart des gens survolent et défilent tout ce qui atterrit dans leur boîte de réception. Pas vous — voici donc quelque chose pour ceux qui lisent vraiment. 15 % de réduction sur votre première commande, à usage unique, rien qu’à vous, valable 30 jours. Nous n’envoyons pas de bruit. Quand nous écrivons, c’est qu’il y a un drop, un réassort, ou quelque chose qui vaut la peine d’être dit — et parfois, comme ici, quelque chose qui vaut la peine d’être eu.',
+      body: 'La plupart des gens survolent et défilent tout ce qui atterrit dans leur boîte de réception. Pas vous — voici donc quelque chose pour ceux qui lisent vraiment. 10 % de réduction sur votre première commande, à usage unique, rien qu’à vous, valable 30 jours. Nous n’envoyons pas de bruit. Quand nous écrivons, c’est qu’il y a un drop, un réassort, ou quelque chose qui vaut la peine d’être dit.',
     },
     confirmation: {
       subjectPrefix: 'Commande confirmée',
@@ -206,7 +206,7 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       title: 'Willkommen',
       subtitle: 'Etwas dafür, dass Sie es bemerkt haben.',
       label: 'Willkommens-Code',
-      body: 'Die meisten Menschen überfliegen und scrollen an allem vorbei, was in ihrem Posteingang landet. Sie nicht — hier ist also etwas für diejenigen, die wirklich lesen. 15 % Rabatt auf Ihre erste Bestellung, einmal einlösbar, nur für Sie, 30 Tage gültig. Wir senden keinen Lärm. Wenn wir schreiben, dann weil es einen Drop, einen Restock oder etwas Erwähnenswertes gibt — und manchmal, wie hier, etwas, das sich zu haben lohnt.',
+      body: 'Die meisten Menschen überfliegen und scrollen an allem vorbei, was in ihrem Posteingang landet. Sie nicht — hier ist also etwas für diejenigen, die wirklich lesen. 10 % Rabatt auf Ihre erste Bestellung, einmal einlösbar, nur für Sie, 30 Tage gültig. Wir senden keinen Lärm. Wenn wir schreiben, dann weil es einen Drop, einen Restock oder etwas Erwähnenswertes gibt.',
     },
     confirmation: {
       subjectPrefix: 'Bestellung bestätigt',
@@ -268,7 +268,7 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       title: 'Bienvenida',
       subtitle: 'Algo por darte cuenta.',
       label: 'Código de Bienvenida',
-      body: 'La mayoría de las personas hojean y pasan de largo todo lo que llega a su bandeja de entrada. Tú no — así que aquí tienes algo para quienes realmente leen. 15% de descuento en tu primer pedido, de un solo uso, solo para ti, válido por 30 días. No enviamos ruido. Cuando escribimos, es porque hay un lanzamiento, una reposición, o algo que vale la pena decir — y a veces, como ahora, algo que vale la pena tener.',
+      body: 'La mayoría de las personas hojean y pasan de largo todo lo que llega a su bandeja de entrada. Tú no — así que aquí tienes algo para quienes realmente leen. 10% de descuento en tu primer pedido, de un solo uso, solo para ti, válido por 30 días. No enviamos ruido. Cuando escribimos, es porque hay un lanzamiento, una reposición, o algo que vale la pena decir.',
     },
     confirmation: {
       subjectPrefix: 'Pedido confirmado',
