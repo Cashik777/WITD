@@ -55,9 +55,10 @@ trackRouter.post('/track', trackLimiter, async (req, res) => {
     const code = typeof req.body?.code === 'string' ? req.body.code : undefined
     const referrer = typeof req.body?.referrer === 'string' ? req.body.referrer : undefined
     const source = resolveSource(req, res, { code, referrer })
+    const internal = Boolean(req.body?.internal)
 
     const date = new Date().toISOString().slice(0, 10)
-    await trafficRepository.recordEvent({ date, source, type, productId })
+    await trafficRepository.recordEvent({ date, source, type, productId, internal })
 
     res.status(200).json({ ok: true })
   } catch (err) {

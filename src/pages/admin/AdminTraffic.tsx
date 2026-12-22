@@ -73,6 +73,8 @@ function RevenueCell({ cad, usd, eur }: { cad: number; usd: number; eur: number 
 const th = 'text-left text-[10px] tracking-widest uppercase text-mist font-normal px-3 py-2 whitespace-nowrap'
 const td = 'px-3 py-2 text-sm text-paper whitespace-nowrap'
 
+const EXCLUDE_INTERNAL_KEY = 'witd-admin:exclude-internal-traffic'
+
 export default function AdminTraffic() {
   useDocumentMeta('Traffic — WITD Admin')
   const [period, setPeriod] = useState('7d')
@@ -82,11 +84,15 @@ export default function AdminTraffic() {
   const [sourceFilter, setSourceFilter] = useState('all')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // Persisted locally (not per-admin-account — there's only one admin here)
+  // so the choice sticks across visits instead of silently resetting to
+  // "clean" every time and hiding that a toggle even exists.
+  const [excludeInternal, setExcludeInternal] = useState(() => localStorage.getItem(EXCLUDE_INTERNAL_KEY) !== 'false')
 
   useEffect(() => {
     setLoading(true)
     setError(null)
-    Promise.all([adminApi.getTraffic(period), adminApi.listProducts()])
+    Promise.all([adminApi.getTraffic(period, excludeInternal), adminApi.listProducts()])
       .then(([traffic, products]) => {
         setBySource(traffic.bySource)
         setByProduct(traffic.byProduct)
@@ -94,7 +100,7 @@ export default function AdminTraffic() {
       })
       .catch((err) => setError(err.message))
       .finally(() => setLoading(false))
-  }, [period])
+  }, [period, excludeInternal])
 
   const totalVisits = bySource.reduce((sum, r) => sum + r.visits, 0)
   const visibleProducts =
@@ -126,22 +132,39 @@ export default function AdminTraffic() {
     <div>
       <h1 className="font-display text-2xl text-paper mb-6">Traffic</h1>
 
-      <div className="mb-6 flex flex-wrap gap-2">
-        {PERIODS.map((p) => (
-          <button
-            key={p.key}
-            onClick={() => setPeriod(p.key)}
-            className={[
-              'px-3 py-1.5 text-[11px] tracking-widest uppercase border transition-colors',
-              period === p.key
-                ? 'bg-paper text-black border-paper'
-                : 'border-mist/40 text-mist hover:text-paper hover:border-paper/60',
-            ].join(' ')}
-          >
-            {p.label}
-          </button>
-        ))}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap gap-2">
+          {PERIODS.map((p) => (
+            <button
+              key={p.key}
+              onClick={() => setPeriod(p.key)}
+              className={[
+                'px-3 py-1.5 text-[11px] tracking-widest uppercase border transition-colors',
+                period === p.key
+                  ? 'bg-paper text-black border-paper'
+                  : 'border-mist/40 text-mist hover:text-paper hover:border-paper/60',
+              ].join(' ')}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+        <label className="flex items-center gap-2 text-xs text-paper/80 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={excludeInternal}
+            onChange={(e) => {
+              setExcludeInternal(e.target.checked)
+              localStorage.setItem(EXCLUDE_INTERNAL_KEY, String(e.target.checked))
+            }}
+            className="w-4 h-4 accent-paper"
+          />
+          Exclude internal traffic
+        </label>
       </div>
+      <p className="mb-6 text-xs text-mist">
+        Mark a browser as internal by visiting it once with <code>?internal=1</code> added to any URL.
+      </p>
 
       {error && <p className="text-xs text-[#B5674F] mb-4">{error}</p>}
       {loading ? (

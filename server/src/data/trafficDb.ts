@@ -38,28 +38,38 @@ export interface ProductRow {
 }
 
 export interface TrafficRepository {
-  recordEvent(input: { date: string; source: TrafficSource; type: TrafficEventType; productId?: string }): Promise<void>
+  recordEvent(input: {
+    date: string
+    source: TrafficSource
+    type: TrafficEventType
+    productId?: string
+    internal?: boolean
+  }): Promise<void>
   recordOrder(input: { date: string; source: TrafficSource; items: OrderItem[]; total: number; currency: string }): Promise<void>
-  getSourceSummary(since: string | null): Promise<SourceRow[]>
-  getProductSummary(since: string | null): Promise<ProductRow[]>
+  // excludeInternal defaults to true at the call site (admin.ts) — the
+  // common case is "clean" stats; pass false to see everything, including
+  // traffic from a browser marked via /?internal=1 (see src/App.tsx).
+  getSourceSummary(since: string | null, excludeInternal?: boolean): Promise<SourceRow[]>
+  getProductSummary(since: string | null, excludeInternal?: boolean): Promise<ProductRow[]>
   ping(): Promise<boolean>
 }
 
 class InMemoryTrafficRepository implements TrafficRepository {
-  private sourceDaily = new Map<string, SourceRow & { date: string }>()
-  private productDaily = new Map<string, ProductRow & { date: string }>()
+  private sourceDaily = new Map<string, SourceRow & { date: string; internal: boolean }>()
+  private productDaily = new Map<string, ProductRow & { date: string; internal: boolean }>()
 
   async ping(): Promise<boolean> {
     return true
   }
 
-  private sourceRow(date: string, source: TrafficSource) {
-    const key = `${date}|${source}`
+  private sourceRow(date: string, source: TrafficSource, internal: boolean) {
+    const key = `${date}|${source}|${internal}`
     let row = this.sourceDaily.get(key)
     if (!row) {
       row = {
         date,
         source,
+        internal,
         visits: 0,
         productViews: 0,
         addToCart: 0,
@@ -74,26 +84,43 @@ class InMemoryTrafficRepository implements TrafficRepository {
     return row
   }
 
-  private productRow(date: string, source: TrafficSource, productId: string) {
-    const key = `${date}|${source}|${productId}`
+  private productRow(date: string, source: TrafficSource, productId: string, internal: boolean) {
+    const key = `${date}|${source}|${productId}|${internal}`
     let row = this.productDaily.get(key)
     if (!row) {
-      row = { date, source, productId, productViews: 0, addToCart: 0, orders: 0, revenueCad: 0, revenueUsd: 0, revenueEur: 0 }
+      row = {
+        date,
+        source,
+        productId,
+        internal,
+        productViews: 0,
+        addToCart: 0,
+        orders: 0,
+        revenueCad: 0,
+        revenueUsd: 0,
+        revenueEur: 0,
+      }
       this.productDaily.set(key, row)
     }
     return row
   }
 
-  async recordEvent(input: { date: string; source: TrafficSource; type: TrafficEventType; productId?: string }): Promise<void> {
-    const { date, source, type, productId } = input
-    const row = this.sourceRow(date, source)
+  async recordEvent(input: {
+    date: string
+    source: TrafficSource
+    type: TrafficEventType
+    productId?: string
+    internal?: boolean
+  }): Promise<void> {
+    const { date, source, type, productId, internal = false } = input
+    const row = this.sourceRow(date, source, internal)
     if (type === 'visit') row.visits += 1
     else if (type === 'product_view') row.productViews += 1
     else if (type === 'add_to_cart') row.addToCart += 1
     else if (type === 'checkout_started') row.checkoutStarted += 1
 
     if (productId && (type === 'product_view' || type === 'add_to_cart')) {
-      const prow = this.productRow(date, source, productId)
+      const prow = this.productRow(date, source, productId, internal)
       if (type === 'product_view') prow.productViews += 1
       else prow.addToCart += 1
     }
@@ -101,14 +128,14 @@ class InMemoryTrafficRepository implements TrafficRepository {
 
   async recordOrder(input: { date: string; source: TrafficSource; items: OrderItem[]; total: number; currency: string }): Promise<void> {
     const { date, source, items, total, currency } = input
-    const row = this.sourceRow(date, source)
+    const row = this.sourceRow(date, source, false)
     row.orders += 1
     if (currency.toUpperCase() === 'CAD') row.revenueCad += total
     else if (currency.toUpperCase() === 'USD') row.revenueUsd += total
     else if (currency.toUpperCase() === 'EUR') row.revenueEur += total
 
     for (const item of items) {
-      const prow = this.productRow(date, source, item.productId)
+      const prow = this.productRow(date, source, item.productId, false)
       prow.orders += 1
       const lineTotal = item.unitPrice * item.quantity
       if (currency.toUpperCase() === 'CAD') prow.revenueCad += lineTotal
@@ -117,10 +144,11 @@ class InMemoryTrafficRepository implements TrafficRepository {
     }
   }
 
-  async getSourceSummary(since: string | null): Promise<SourceRow[]> {
+  async getSourceSummary(since: string | null, excludeInternal = true): Promise<SourceRow[]> {
     const totals = new Map<TrafficSource, SourceRow>()
     for (const row of this.sourceDaily.values()) {
       if (since && row.date < since) continue
+      if (excludeInternal && row.internal) continue
       const existing = totals.get(row.source) ?? {
         source: row.source,
         visits: 0,
@@ -145,10 +173,11 @@ class InMemoryTrafficRepository implements TrafficRepository {
     return [...totals.values()].sort((a, b) => b.visits - a.visits)
   }
 
-  async getProductSummary(since: string | null): Promise<ProductRow[]> {
+  async getProductSummary(since: string | null, excludeInternal = true): Promise<ProductRow[]> {
     const totals = new Map<string, ProductRow>()
     for (const row of this.productDaily.values()) {
       if (since && row.date < since) continue
+      if (excludeInternal && row.internal) continue
       const key = `${row.source}|${row.productId}`
       const existing = totals.get(key) ?? {
         productId: row.productId,

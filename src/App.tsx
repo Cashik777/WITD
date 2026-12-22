@@ -82,6 +82,35 @@ function LocaleGeoRedirect() {
   return null
 }
 
+const INTERNAL_COOKIE = 'witd_internal'
+
+// One-time "this browser is us, not a real visitor" marker — visit
+// /?internal=1 once per browser to set a year-long cookie read by
+// src/lib/track.ts on every event. Lets the admin Traffic tab's "Exclude
+// internal traffic" checkbox filter out our own testing/QA clicks without
+// touching IP addresses (which change per device/network and would be
+// unreliable — see the Traffic page for the actual filter). Strips the
+// query param immediately so it never ends up bookmarked or shared.
+function InternalMarker() {
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    if (params.get('internal') !== '1') return
+    document.cookie = `${INTERNAL_COOKIE}=1; max-age=${365 * 24 * 60 * 60}; path=/; samesite=lax`
+    params.delete('internal')
+    const rest = params.toString()
+    navigate(`${location.pathname}${rest ? `?${rest}` : ''}${location.hash}`, { replace: true })
+    // Deliberately once per load — re-checking on every route change would
+    // be pointless (the param only ever arrives on first landing) and the
+    // cookie write itself only needs to happen once.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return null
+}
+
 const VISIT_SENT_KEY = 'witd:visit-sent'
 
 // One "visit" event per browser session (sessionStorage, not localStorage —
@@ -199,6 +228,7 @@ export default function App() {
       ) : (
         <>
           <LocaleGeoRedirect />
+          <InternalMarker />
           <VisitTracker />
           <Routes>
             {/* One explicit route per translated locale (not a generic

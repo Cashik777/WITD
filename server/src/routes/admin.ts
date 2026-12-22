@@ -245,10 +245,14 @@ adminRouter.get('/traffic', async (req, res) => {
     days === null
       ? null
       : new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10)
+  // Default true — "clean" stats are the common case; the admin Traffic
+  // page's checkbox passes excludeInternal=false to see everything,
+  // including browsers marked via /?internal=1 (see src/App.tsx).
+  const excludeInternal = req.query.excludeInternal !== 'false'
 
   const [bySource, byProduct] = await Promise.all([
-    trafficRepository.getSourceSummary(since),
-    trafficRepository.getProductSummary(since),
+    trafficRepository.getSourceSummary(since, excludeInternal),
+    trafficRepository.getProductSummary(since, excludeInternal),
   ])
   res.json({ period, bySource, byProduct })
 })

@@ -23,7 +23,8 @@ export const adminApi = {
   listCustomers: () => request('/admin/customers'),
   listNewsletter: () => request('/admin/newsletter'),
   resendVerification: (id: string) => request(`/admin/customers/${id}/resend-verification`, { method: 'POST' }),
-  getTraffic: (period: string) => request(`/admin/traffic?period=${encodeURIComponent(period)}`),
+  getTraffic: (period: string, excludeInternal = true) =>
+    request(`/admin/traffic?period=${encodeURIComponent(period)}&excludeInternal=${excludeInternal}`),
   updateOrder: (id: string, body: { fulfillmentStatus?: string; trackingNumber?: string; trackingUrl?: string }) =>
     request(`/admin/orders/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   listCategories: () => request('/admin/categories'),
