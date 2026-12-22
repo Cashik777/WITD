@@ -16,6 +16,15 @@ import { resolveSource } from '../lib/traffic.js'
 
 export const checkoutRouter = Router()
 
+// Belt-and-suspenders: today the only two coupon-creation paths hardcode
+// 20% ('game') and 10% ('newsletter_welcome'), so 35% ('game' + a future
+// 15% 'drop') is already the structural maximum — nothing lets a customer
+// set percentOff themselves. This cap just means a future typo'd coupon
+// (e.g. a manually-issued 'drop' accidentally created at 95%) can never
+// combine into a runaway discount; it never changes the normal 20/30/35%
+// outcomes.
+const MAX_COMBINED_PERCENT_OFF = 35
+
 // Each call here creates a real Stripe Checkout Session and a `pending`
 // order row, and (per item) calls Printful's live-stock API — unlimited,
 // that's a free way to spam our own DB, burn Stripe/Printful API quota, and
@@ -171,7 +180,7 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
 
     const appliedCouponCode = gameCoupon.code
     const appliedWelcomeCouponCode = welcomeCoupon.code
-    const combinedPercentOff = gameCoupon.percentOff + welcomeCoupon.percentOff
+    const combinedPercentOff = Math.min(gameCoupon.percentOff + welcomeCoupon.percentOff, MAX_COMBINED_PERCENT_OFF)
     const discount = combinedPercentOff > 0 ? Math.round(subtotal * (combinedPercentOff / 100) * 100) / 100 : 0
 
     const shipping = subtotal >= SHIPPING_POLICY.freeThreshold ? 0 : SHIPPING_POLICY.flatRate
