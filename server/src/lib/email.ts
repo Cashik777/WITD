@@ -491,7 +491,7 @@ export async function sendVerificationEmail(to: string, code: string, locale: st
 // Fired once from routes/newsletter.ts, only for a genuinely new subscriber
 // (checked against Resend's own Audience before this is ever called) — never
 // re-sent on a repeat signup with the same email, which is also what keeps
-// someone from re-subscribing to mint themselves a fresh 15% code.
+// someone from re-subscribing to mint themselves a fresh 10% code.
 export async function sendNewsletterWelcomeEmail(to: string, code: string, locale: string = 'en'): Promise<string | null> {
   if (!isEmailConfigured) {
     console.warn(`[email] RESEND_API_KEY not set — newsletter welcome code for ${to}: ${code}`)
