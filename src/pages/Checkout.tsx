@@ -65,6 +65,17 @@ export default function Checkout() {
     if (earned && Number.isFinite(expiresAt) && expiresAt > Date.now()) setCouponCode(earned)
   }, [])
 
+  // The newsletter welcome email's CTA link hands its code to App.tsx's
+  // WelcomeCouponMarker, which drops it here — same prefill-but-editable
+  // treatment as the game coupon above, just a separate pair of keys so a
+  // customer who has both can get both (up to 30% combined) without typing
+  // either one in.
+  useEffect(() => {
+    const earned = window.localStorage.getItem('witd_welcome_coupon')
+    const expiresAt = Number(window.localStorage.getItem('witd_welcome_coupon_expires'))
+    if (earned && Number.isFinite(expiresAt) && expiresAt > Date.now()) setWelcomeCouponCode(earned)
+  }, [])
+
   // Logged-in customers shouldn't have to retype an email we already know —
   // prefill (and lock) it from their account instead. useState's initializer
   // only runs on mount, and CustomerAuthContext's /account/me check is still

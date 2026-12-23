@@ -59,7 +59,7 @@ newsletterRouter.post('/newsletter', newsletterLimiter, async (req, res) => {
       }
       await couponRepository.create(coupon)
       try {
-        await sendNewsletterWelcomeEmail(email, coupon.code, resolveLocale(req.body?.locale))
+        await sendNewsletterWelcomeEmail(email, coupon.code, coupon.expiresAt, resolveLocale(req.body?.locale))
       } catch (emailErr) {
         // The subscription itself already succeeded — a failed welcome
         // email shouldn't turn into a signup error for the visitor.

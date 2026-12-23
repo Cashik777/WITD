@@ -111,6 +111,38 @@ function InternalMarker() {
   return null
 }
 
+const WELCOME_COUPON_KEY = 'witd_welcome_coupon'
+const WELCOME_COUPON_EXPIRES_KEY = 'witd_welcome_coupon_expires'
+
+// The newsletter welcome email's CTA carries the customer's own code as
+// ?wc=<code>&wce=<expiresAtMs> so clicking it is enough — no copy-pasting
+// into checkout later. Mirrors exactly how the homepage's trace-the-shape
+// toy hands its own code to Checkout.tsx (same key *shape*, different pair
+// of keys so the two prefills never collide and can combine for up to 30%).
+// Strips both params immediately, same reasoning as InternalMarker below.
+function WelcomeCouponMarker() {
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    const code = params.get('wc')
+    if (!code) return
+    const expiresAt = Number(params.get('wce'))
+    window.localStorage.setItem(WELCOME_COUPON_KEY, code)
+    if (Number.isFinite(expiresAt) && expiresAt > 0) {
+      window.localStorage.setItem(WELCOME_COUPON_EXPIRES_KEY, String(expiresAt))
+    }
+    params.delete('wc')
+    params.delete('wce')
+    const rest = params.toString()
+    navigate(`${location.pathname}${rest ? `?${rest}` : ''}${location.hash}`, { replace: true })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  return null
+}
+
 const VISIT_SENT_KEY = 'witd:visit-sent'
 
 // One "visit" event per browser session (sessionStorage, not localStorage —
@@ -229,6 +261,7 @@ export default function App() {
         <>
           <LocaleGeoRedirect />
           <InternalMarker />
+          <WelcomeCouponMarker />
           <VisitTracker />
           <Routes>
             {/* One explicit route per translated locale (not a generic

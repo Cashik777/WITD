@@ -509,7 +509,12 @@ export async function sendVerificationEmail(to: string, code: string, locale: st
 // (checked against Resend's own Audience before this is ever called) — never
 // re-sent on a repeat signup with the same email, which is also what keeps
 // someone from re-subscribing to mint themselves a fresh 10% code.
-export async function sendNewsletterWelcomeEmail(to: string, code: string, locale: string = 'en'): Promise<string | null> {
+export async function sendNewsletterWelcomeEmail(
+  to: string,
+  code: string,
+  expiresAt: string,
+  locale: string = 'en'
+): Promise<string | null> {
   if (!isEmailConfigured) {
     console.warn(`[email] RESEND_API_KEY not set — newsletter welcome code for ${to}: ${code}`)
     return null
@@ -522,8 +527,13 @@ export async function sendNewsletterWelcomeEmail(to: string, code: string, local
   // ?s=em tags this click with the 'em' traffic source (see
   // server/src/lib/traffic.ts) so Admin Traffic can show how many visits —
   // and first orders — actually came from this specific email, same as any
-  // ?s= link shared on social.
-  const homeUrl = `${SITE_URL}${resolvedLocale === 'en' ? '' : `/${resolvedLocale}`}?s=em`
+  // ?s= link shared on social. ?wc=/?wce= hand the code itself to
+  // WelcomeCouponMarker (src/App.tsx), which drops it into localStorage so
+  // Checkout.tsx prefills it automatically — clicking is enough, no
+  // copy-pasting. #quest scrolls straight to the shape-trace game (via the
+  // existing ScrollToTop hash handler) so the second, stackable 20% code is
+  // one tracing away instead of a scroll-and-search.
+  const homeUrl = `${SITE_URL}${resolvedLocale === 'en' ? '' : `/${resolvedLocale}`}?s=em&wc=${encodeURIComponent(code)}&wce=${new Date(expiresAt).getTime()}#quest`
 
   const bodyHtml = `
     <tr>
