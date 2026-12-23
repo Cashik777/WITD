@@ -52,7 +52,14 @@ export function CartItem({ line }: { line: CartLine }) {
   const [draftColor, setDraftColor] = useState(line.color)
   const availableSizes = product ? sizesAvailableForColor(product, draftColor) : []
 
-  const openEdit = () => {
+  // Toggles: the pencil button itself also closes the popover on a second
+  // tap, same as the explicit "Close" link inside it — tapping the thing
+  // that opened it is the instinctive way to close it back up.
+  const toggleEdit = () => {
+    if (editing) {
+      setEditing(false)
+      return
+    }
     setDraftColor(line.color)
     setEditing(true)
   }
@@ -94,7 +101,7 @@ export function CartItem({ line }: { line: CartLine }) {
               {colorLabel(line.color)} / {sizeLabel(line.size, t)}
               {product && (
                 <button
-                  onClick={openEdit}
+                  onClick={toggleEdit}
                   aria-label={t('cart.editVariant')}
                   className="inline-flex align-middle ml-2 p-1 -my-1 border border-mist/50 rounded text-paper hover:border-paper hover:bg-white/5"
                 >
