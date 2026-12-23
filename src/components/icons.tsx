@@ -54,3 +54,10 @@ export const MinusIcon = ({ className = 'w-4 h-4' }: IconProps) => (
     <path d="M5 12h14" strokeLinecap="round" />
   </svg>
 )
+
+export const PencilIcon = ({ className = 'w-4 h-4' }: IconProps) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
+    <path d="M4 20l1-4.5L15.5 5l3.5 3.5L8.5 19 4 20z" strokeLinejoin="round" />
+    <path d="M13.5 6.5l4 4" />
+  </svg>
+)

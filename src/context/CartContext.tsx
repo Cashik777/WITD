@@ -17,6 +17,7 @@ interface CartContextValue {
   addItem: (product: Product, size: string, color: string, quantity?: number) => void
   removeItem: (productId: string, size: string, color: string) => void
   updateQuantity: (productId: string, size: string, color: string, quantity: number) => void
+  updateVariant: (productId: string, oldSize: string, oldColor: string, newSize: string, newColor: string) => void
   clearCart: () => void
   subtotal: number
   itemCount: number
@@ -93,6 +94,33 @@ export function CartProvider({ children }: { children: ReactNode }) {
     )
   }, [])
 
+  // Changes an existing line's size/color in place (the cart drawer/page's
+  // "edit" popover — see CartItem.tsx) rather than removing and re-adding,
+  // so quantity and position survive the edit. If the new size+color
+  // combination already exists as a separate line (e.g. the shopper had
+  // both in their cart already), the edited line's quantity merges into
+  // that one instead of creating a duplicate — the same "one line per
+  // variant" invariant addItem keeps.
+  const updateVariant = useCallback(
+    (productId: string, oldSize: string, oldColor: string, newSize: string, newColor: string) => {
+      if (oldSize === newSize && oldColor === newColor) return
+      const product = getProductById(productId)
+      setLines((prev) => {
+        const target = prev.find((l) => l.productId === productId && l.size === oldSize && l.color === oldColor)
+        if (!target) return prev
+        const mergeInto = prev.find(
+          (l) => l !== target && l.productId === productId && l.size === newSize && l.color === newColor
+        )
+        if (mergeInto) {
+          return prev.filter((l) => l !== target).map((l) => (l === mergeInto ? { ...l, quantity: l.quantity + target.quantity } : l))
+        }
+        const newImage = product?.imagesByColor[newColor]?.[0] ?? target.image
+        return prev.map((l) => (l === target ? { ...l, size: newSize, color: newColor, image: newImage } : l))
+      })
+    },
+    [getProductById]
+  )
+
   const clearCart = useCallback(() => setLines([]), [])
   const openCart = useCallback(() => setIsOpen(true), [])
   const closeCart = useCallback(() => {
@@ -119,6 +147,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     addItem,
     removeItem,
     updateQuantity,
+    updateVariant,
     clearCart,
     subtotal,
     itemCount,

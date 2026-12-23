@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { CartLine } from '@/types/cart'
 import { formatPrice } from '@/lib/format'
 import { useCart } from '@/hooks/useCart'
@@ -6,11 +7,13 @@ import { useFilterLabels } from '@/hooks/useFilterLabels'
 import { sizeLabel } from '@/lib/sizeLabel'
 import { useProducts } from '@/hooks/useProducts'
 import { localizedProductText } from '@/lib/productText'
-import { MinusIcon, PlusIcon, CloseIcon } from './icons'
+import { sizesAvailableForColor } from '@/lib/variantAvailability'
+import { MinusIcon, PlusIcon, CloseIcon, PencilIcon } from './icons'
+import { SwatchDot } from './SwatchDot'
 import { productImage } from '@/lib/productImage'
 
 export function CartItem({ line }: { line: CartLine }) {
-  const { updateQuantity, removeItem } = useCart()
+  const { updateQuantity, removeItem, updateVariant } = useCart()
   const { t, locale } = useLocale()
   const { colorLabel } = useFilterLabels()
   const { getProductById } = useProducts()
@@ -23,6 +26,36 @@ export function CartItem({ line }: { line: CartLine }) {
   const product = getProductById(line.productId)
   const name = product ? localizedProductText(product, locale).name : line.name
 
+  // Editing size/color in place (instead of removing the line and re-adding
+  // from the product page) keeps its quantity and position in the cart.
+  // Only offered when the product is still in the live catalog — nothing to
+  // pick from otherwise.
+  const [editing, setEditing] = useState(false)
+  const [draftColor, setDraftColor] = useState(line.color)
+  const availableSizes = product ? sizesAvailableForColor(product, draftColor) : []
+
+  const openEdit = () => {
+    setDraftColor(line.color)
+    setEditing(true)
+  }
+
+  // Switching color alone commits immediately if the current size still
+  // exists in that color — the common case. If it doesn't (a color/size
+  // combo this garment doesn't actually offer), the picker stays open on the
+  // now-filtered size list instead of silently landing on an invalid combo.
+  const pickColor = (color: string) => {
+    setDraftColor(color)
+    if (product && sizesAvailableForColor(product, color).includes(line.size)) {
+      updateVariant(line.productId, line.size, line.color, line.size, color)
+      setEditing(false)
+    }
+  }
+
+  const pickSize = (size: string) => {
+    updateVariant(line.productId, line.size, line.color, size, draftColor)
+    setEditing(false)
+  }
+
   return (
     <div className="flex gap-4 py-5 border-b border-line">
       <div className="w-20 h-24 bg-[#151412] shrink-0 overflow-hidden">
@@ -33,9 +66,20 @@ export function CartItem({ line }: { line: CartLine }) {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="text-sm text-paper">{name}</h3>
-            <p className="text-xs text-mist mt-1">
-              {colorLabel(line.color)} / {sizeLabel(line.size, t)}
-            </p>
+            <div className="flex items-center gap-1.5 mt-1">
+              <p className="text-xs text-mist">
+                {colorLabel(line.color)} / {sizeLabel(line.size, t)}
+              </p>
+              {product && (
+                <button
+                  onClick={openEdit}
+                  aria-label={t('cart.editVariant')}
+                  className="text-mist hover:text-paper"
+                >
+                  <PencilIcon className="w-3 h-3" />
+                </button>
+              )}
+            </div>
           </div>
           <button
             onClick={() => removeItem(line.productId, line.size, line.color)}
@@ -45,6 +89,47 @@ export function CartItem({ line }: { line: CartLine }) {
             <CloseIcon className="w-4 h-4" />
           </button>
         </div>
+
+        {editing && product && (
+          <div className="mt-3 p-3 bg-[#151412] border border-line">
+            <p className="text-[10px] tracking-widest uppercase text-mist mb-2.5">{t('cart.editVariant')}</p>
+            <div className="flex flex-wrap gap-2">
+              {product.colors.map((c) => (
+                <button
+                  key={c}
+                  onClick={() => pickColor(c)}
+                  aria-label={colorLabel(c)}
+                  className={`w-7 h-7 shrink-0 rounded-full border-2 transition-colors ${
+                    draftColor === c ? 'border-paper' : 'border-transparent hover:border-mist'
+                  }`}
+                >
+                  <SwatchDot color={c} className="block w-full h-full rounded-full border border-paper/15" />
+                </button>
+              ))}
+            </div>
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {availableSizes.map((s) => (
+                <button
+                  key={s}
+                  onClick={() => pickSize(s)}
+                  className={`px-2.5 py-1.5 text-[11px] border transition-colors ${
+                    s === line.size && draftColor === line.color
+                      ? 'bg-paper text-black border-paper'
+                      : 'border-mist/50 text-paper hover:border-paper'
+                  }`}
+                >
+                  {sizeLabel(s, t)}
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={() => setEditing(false)}
+              className="mt-2.5 text-xs text-mist hover:text-paper underline underline-offset-4"
+            >
+              {t('common.close')}
+            </button>
+          </div>
+        )}
 
         <div className="mt-3 flex items-center justify-between">
           <div className="flex items-center border border-line">
