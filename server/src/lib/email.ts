@@ -341,8 +341,20 @@ function copyFor(locale: string | undefined): EmailCopy {
 // flattened onto the brand's dark canvas and encoded as JPEG, which is what
 // keeps emails small and renders reliably in Outlook and other clients that
 // don't handle transparency or modern formats well.
+//
+// Unlike the frontend's version, an email has no "relative to this site"
+// context, so a relative base (the bulk-migrated catalog's `/products/...`
+// paths) needs SITE_URL prepended to become a real <img src>. A product
+// added through the admin panel instead stores a full R2 URL already (see
+// uploadProductImage in lib/r2.ts) — prepending SITE_URL to that just
+// concatenates two URLs into one broken one, which is exactly what silently
+// broke every admin-uploaded product's photo in every order email (caught
+// from a real customer-facing screenshot: a blank/broken image where
+// "Illusion of Knowing" should have been, while the bulk-migrated items in
+// the same email rendered fine).
 function productImage(base: string, width: number, height: number): string {
-  return `${SITE_URL}${base}-${width}x${height}.jpg`
+  const absoluteBase = /^https?:\/\//.test(base) ? base : `${SITE_URL}${base}`
+  return `${absoluteBase}-${width}x${height}.jpg`
 }
 
 // Shared visual language for every transactional email — one dark card on a
