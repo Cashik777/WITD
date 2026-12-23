@@ -92,8 +92,8 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       subtitle: 'Something for noticing.',
       label: 'Welcome&nbsp;Code',
       body: 'Most people skim and scroll past everything that lands in their inbox. You didn’t — so here’s something for the ones who actually read. 10% off your first order, one use, yours alone, valid for 30 days. We don’t send noise. When we do write, it’s because there’s a drop, a restock, or something worth saying.',
-      bonusNote: 'Want more? Trace every shape in the small game on the homepage — it stacks with this code for up to 30% off your first order.',
-      ctaLabel: 'Trace the Shapes',
+      bonusNote: 'There’s a shape waiting on the homepage. Connect all the dots — it stacks with this code, up to 30% off your first order.',
+      ctaLabel: 'Connect All the Dots',
     },
     confirmation: {
       subjectPrefix: 'Order confirmed',
@@ -156,8 +156,8 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       subtitle: 'Quelque chose pour l’avoir remarqué.',
       label: 'Code de Bienvenue',
       body: 'La plupart des gens survolent et défilent tout ce qui atterrit dans leur boîte de réception. Pas vous — voici donc quelque chose pour ceux qui lisent vraiment. 10 % de réduction sur votre première commande, à usage unique, rien qu’à vous, valable 30 jours. Nous n’envoyons pas de bruit. Quand nous écrivons, c’est qu’il y a un drop, un réassort, ou quelque chose qui vaut la peine d’être dit.',
-      bonusNote: 'Envie de plus ? Tracez chaque forme du petit jeu sur la page d’accueil — il se cumule avec ce code pour jusqu’à 30 % de réduction sur votre première commande.',
-      ctaLabel: 'Tracer les Formes',
+      bonusNote: 'Une forme vous attend sur la page d’accueil. Reliez tous les points — ça se cumule avec ce code, jusqu’à 30 % de réduction sur votre première commande.',
+      ctaLabel: 'Relier Tous les Points',
     },
     confirmation: {
       subjectPrefix: 'Commande confirmée',
@@ -220,8 +220,8 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       subtitle: 'Etwas dafür, dass Sie es bemerkt haben.',
       label: 'Willkommens-Code',
       body: 'Die meisten Menschen überfliegen und scrollen an allem vorbei, was in ihrem Posteingang landet. Sie nicht — hier ist also etwas für diejenigen, die wirklich lesen. 10 % Rabatt auf Ihre erste Bestellung, einmal einlösbar, nur für Sie, 30 Tage gültig. Wir senden keinen Lärm. Wenn wir schreiben, dann weil es einen Drop, einen Restock oder etwas Erwähnenswertes gibt.',
-      bonusNote: 'Mehr gewünscht? Zeichnen Sie jede Form im kleinen Spiel auf der Startseite nach — das kombiniert sich mit diesem Code zu bis zu 30 % Rabatt auf Ihre erste Bestellung.',
-      ctaLabel: 'Formen Nachzeichnen',
+      bonusNote: 'Auf der Startseite wartet eine Form. Verbinden Sie alle Punkte — das kombiniert sich mit diesem Code, bis zu 30 % Rabatt auf Ihre erste Bestellung.',
+      ctaLabel: 'Alle Punkte Verbinden',
     },
     confirmation: {
       subjectPrefix: 'Bestellung bestätigt',
@@ -284,8 +284,8 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       subtitle: 'Algo por darte cuenta.',
       label: 'Código de Bienvenida',
       body: 'La mayoría de las personas hojean y pasan de largo todo lo que llega a su bandeja de entrada. Tú no — así que aquí tienes algo para quienes realmente leen. 10% de descuento en tu primer pedido, de un solo uso, solo para ti, válido por 30 días. No enviamos ruido. Cuando escribimos, es porque hay un lanzamiento, una reposición, o algo que vale la pena decir.',
-      bonusNote: '¿Quieres más? Traza cada forma del pequeño juego en la página de inicio — se combina con este código hasta un 30% de descuento en tu primer pedido.',
-      ctaLabel: 'Trazar las Formas',
+      bonusNote: 'Hay una forma esperando en la página de inicio. Conecta todos los puntos — se combina con este código, hasta un 30% de descuento en tu primer pedido.',
+      ctaLabel: 'Conectar Todos los Puntos',
     },
     confirmation: {
       subjectPrefix: 'Pedido confirmado',
