@@ -52,6 +52,9 @@ export default function Checkout() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [summaryOpen, setSummaryOpen] = useState(false)
+  const [discountPercentOff, setDiscountPercentOff] = useState(0)
+  const [couponError, setCouponError] = useState<string | null>(null)
+  const [welcomeCouponError, setWelcomeCouponError] = useState<string | null>(null)
 
   // The trace-the-shape toy on the homepage writes its earned code here once
   // 20 shapes are completed — prefill it so the reward doesn't require
@@ -75,6 +78,52 @@ export default function Checkout() {
     const expiresAt = Number(window.localStorage.getItem('witd_welcome_coupon_expires'))
     if (earned && Number.isFinite(expiresAt) && expiresAt > Date.now()) setWelcomeCouponCode(earned)
   }, [])
+
+  // Previews the real combined discount (and, per field, why a code isn't
+  // applying) so the Order Summary total reflects it *before* checkout is
+  // submitted — otherwise a customer who already typed/auto-filled both
+  // codes sees the full, undiscounted total right up until Stripe, which
+  // reads as "the codes didn't work" and is exactly the kind of doubt that
+  // loses an order. Debounced so typing doesn't fire a request per
+  // keystroke; `ignore` guards against an in-flight older request
+  // overwriting a newer one's result.
+  useEffect(() => {
+    if (!couponCode.trim() && !welcomeCouponCode.trim()) {
+      setDiscountPercentOff(0)
+      setCouponError(null)
+      setWelcomeCouponError(null)
+      return
+    }
+    let ignore = false
+    const timer = window.setTimeout(() => {
+      fetch('/api/checkout/preview-discount', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: email.trim(),
+          couponCode: couponCode.trim() || undefined,
+          welcomeCouponCode: welcomeCouponCode.trim() || undefined,
+        }),
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (ignore || !data) return
+          setDiscountPercentOff(data.percentOff ?? 0)
+          setCouponError(couponCode.trim() ? data.gameError : null)
+          setWelcomeCouponError(welcomeCouponCode.trim() ? data.welcomeError : null)
+        })
+        .catch(() => {
+          /* Preview is a nice-to-have — a failed lookup just leaves the
+             total undiscounted until the next successful check, same as
+             if the field were empty. The real validation still runs
+             server-side at actual checkout. */
+        })
+    }, 500)
+    return () => {
+      ignore = true
+      window.clearTimeout(timer)
+    }
+  }, [couponCode, welcomeCouponCode, email])
 
   // Logged-in customers shouldn't have to retype an email we already know —
   // prefill (and lock) it from their account instead. useState's initializer
@@ -109,7 +158,8 @@ export default function Checkout() {
   const cadLines = lines.map((l) => ({ ...l, cadPrice: getProductById(l.productId)?.price ?? l.cadPrice }))
   const subtotal = cadLines.reduce((sum, l) => sum + l.cadPrice * l.quantity, 0)
   const shipping = calculateShipping(subtotal)
-  const total = subtotal + shipping
+  const discount = discountPercentOff > 0 ? Math.round(subtotal * (discountPercentOff / 100) * 100) / 100 : 0
+  const total = subtotal - discount + shipping
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
 
@@ -206,6 +256,12 @@ export default function Checkout() {
               <span className="text-mist">{t('cart.shipping')}</span>
               <span className="text-paper">{shipping === 0 ? t('cart.free') : formatPrice(shipping, 'CAD')}</span>
             </div>
+            {discount > 0 && (
+              <div className="flex justify-between text-sm">
+                <span className="text-mist">{t('cart.discount', { percent: discountPercentOff })}</span>
+                <span className="text-paper">&minus;{formatPrice(discount, 'CAD')}</span>
+              </div>
+            )}
             <p className="text-[11px] text-mist leading-relaxed pt-1">{t('checkout.billedInCad')}</p>
           </div>
         )}
@@ -232,6 +288,7 @@ export default function Checkout() {
             placeholder={t('checkout.optional')}
             className="w-full bg-transparent border border-mist/50 focus:border-paper px-4 py-3 text-sm text-paper placeholder:text-mist outline-none transition-colors tracking-widest"
           />
+          {couponError && <p className="mt-2 text-xs text-paper/70">{couponError}</p>}
 
           {/* A separate slot, not a second line in the same box — this code
               and the one above stack on a first order (one of each kind;
@@ -245,6 +302,7 @@ export default function Checkout() {
             placeholder={t('checkout.optional')}
             className="w-full bg-transparent border border-mist/50 focus:border-paper px-4 py-3 text-sm text-paper placeholder:text-mist outline-none transition-colors tracking-widest"
           />
+          {welcomeCouponError && <p className="mt-2 text-xs text-paper/70">{welcomeCouponError}</p>}
 
           <p className="mt-3 text-xs text-mist leading-relaxed">{t('checkout.securityNote')}</p>
 
@@ -286,6 +344,12 @@ export default function Checkout() {
             <span className="text-mist">{t('cart.shipping')}</span>
             <span className="text-paper">{shipping === 0 ? t('cart.free') : formatPrice(shipping, 'CAD')}</span>
           </div>
+          {discount > 0 && (
+            <div className="flex justify-between text-sm">
+              <span className="text-mist">{t('cart.discount', { percent: discountPercentOff })}</span>
+              <span className="text-paper">&minus;{formatPrice(discount, 'CAD')}</span>
+            </div>
+          )}
           <div className="flex justify-between text-sm pt-3 border-t border-line">
             <span className="text-paper">{t('cart.total')}</span>
             <span className="text-paper">{formatPrice(total, 'CAD')}</span>

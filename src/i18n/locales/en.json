@@ -64,6 +64,7 @@
     "increaseQuantity": "Increase quantity",
     "orderSummary": "Order Summary",
     "shipping": "Shipping",
+    "discount": "Discount ({{percent}}%)",
     "total": "Total",
     "checkout": "Checkout",
     "pairsWellWith": "Pairs Well With",

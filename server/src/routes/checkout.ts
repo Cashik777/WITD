@@ -40,6 +40,20 @@ const checkoutLimiter = rateLimit({
   message: { error: 'Too many checkout attempts. Please wait a few minutes and try again.' },
 })
 
+// Read-only (never calls markUsed), so it's safe to fire on every edit to
+// either coupon field — but still rate-limited since it's still a coupon
+// lookup an attacker could otherwise hammer. Generous because a customer
+// typing two codes plus an email can easily trigger several debounced
+// calls in a normal checkout.
+const previewLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  limit: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: rateLimitKey,
+  message: { error: 'Too many attempts. Please wait a few minutes and try again.' },
+})
+
 interface CheckoutRequestItem {
   productId: string
   size: string
@@ -74,6 +88,47 @@ function resolveLocale(raw: unknown): OrderLocale {
   if (raw === 'fr' || raw === 'de' || raw === 'es') return raw
   return 'en'
 }
+
+// Lets the checkout page show the real combined discount (and, per field,
+// why a code isn't being applied) *before* the customer commits to
+// checking out — same validateCoupon() the real route uses, just never
+// calling markUsed, so running this never burns a code or creates
+// anything. Called by Checkout.tsx on every edit to either coupon field.
+checkoutRouter.post('/checkout/preview-discount', previewLimiter, async (req, res) => {
+  const email = String(req.body?.email ?? '').trim().toLowerCase()
+
+  let gamePercentOff = 0
+  let welcomePercentOff = 0
+  let gameError: string | null = null
+  let welcomeError: string | null = null
+
+  try {
+    const result = await validateCoupon(
+      req.body?.couponCode,
+      'game',
+      { notFound: 'That code is not valid.', expired: 'This code has expired — trace the shape again for a new one.' },
+      email
+    )
+    gamePercentOff = result.percentOff
+  } catch (err) {
+    gameError = err instanceof Error ? err.message : 'That code is not valid.'
+  }
+
+  try {
+    const result = await validateCoupon(
+      req.body?.welcomeCouponCode,
+      ['newsletter_welcome', 'drop'],
+      { notFound: 'That welcome code is not valid.', expired: 'This welcome code has expired.' },
+      email
+    )
+    welcomePercentOff = result.percentOff
+  } catch (err) {
+    welcomeError = err instanceof Error ? err.message : 'That welcome code is not valid.'
+  }
+
+  const percentOff = Math.min(gamePercentOff + welcomePercentOff, MAX_COMBINED_PERCENT_OFF)
+  res.json({ percentOff, gameError, welcomeError })
+})
 
 checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res) => {
   try {
