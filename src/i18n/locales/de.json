@@ -45,6 +45,11 @@
     "prevPage": "Zurück",
     "nextPage": "Weiter"
   },
+  "drop": {
+    "eyebrow": "Früher Zugang",
+    "subtitle": "Sie sehen das vor allen anderen — gefunden über einen Link, nicht den Shop.",
+    "empty": "Dieser Drop ist nicht mehr aktiv. Schauen Sie im Shop nach, was aktuell ist."
+  },
   "cart": {
     "title": "Warenkorb",
     "titleWithCount": "Warenkorb ({{count}})",

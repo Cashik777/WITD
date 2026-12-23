@@ -45,6 +45,11 @@
     "prevPage": "Précédent",
     "nextPage": "Suivant"
   },
+  "drop": {
+    "eyebrow": "Accès Anticipé",
+    "subtitle": "Vous voyez ceci avant tout le monde — trouvé via un lien, pas la boutique.",
+    "empty": "Ce drop n'est plus disponible. Consultez la boutique pour voir ce qui est actuel."
+  },
   "cart": {
     "title": "Panier",
     "titleWithCount": "Panier ({{count}})",

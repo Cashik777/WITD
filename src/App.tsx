@@ -13,6 +13,7 @@ import { CartDrawer } from '@/components/CartDrawer'
 import Home from '@/pages/Home'
 import Shop from '@/pages/Shop'
 import ProductDetail from '@/pages/ProductDetail'
+import Drop from '@/pages/Drop'
 import About from '@/pages/About'
 import Community from '@/pages/Community'
 import CartPage from '@/pages/CartPage'
@@ -209,6 +210,7 @@ function StorefrontRoutes() {
       <Route path="shop" element={<Shop />} />
       <Route path="shop/:category" element={<Shop />} />
       <Route path="product/:slug" element={<ProductDetail />} />
+      <Route path="drop/:collection" element={<Drop />} />
       <Route path="about" element={<About />} />
       <Route path="community" element={<Community />} />
       <Route path="cart" element={<CartPage />} />

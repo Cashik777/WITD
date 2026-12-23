@@ -45,6 +45,11 @@
     "prevPage": "Previous",
     "nextPage": "Next"
   },
+  "drop": {
+    "eyebrow": "Early Access",
+    "subtitle": "You're seeing this before anyone else — found through a link, not the shop.",
+    "empty": "This drop isn't live anymore. Check the shop for what's current."
+  },
   "cart": {
     "title": "Cart",
     "titleWithCount": "Cart ({{count}})",

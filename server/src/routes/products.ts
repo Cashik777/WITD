@@ -22,6 +22,17 @@ productsRouter.get('/products/by-slug/:slug', async (req, res) => {
   res.json({ product })
 })
 
+// Early-access "drop" landing page support: reachable only by knowing the
+// exact collection name (e.g. shared via a newsletter welcome email), same
+// obscurity model as the by-slug route above for a single unlisted product.
+// Deliberately NOT visibility-filtered — once a drop's products flip to
+// 'public', this same link keeps working instead of going stale.
+productsRouter.get('/products/by-collection/:collection', async (req, res) => {
+  const products = await productRepository.findAll()
+  const collection = decodeURIComponent(req.params.collection)
+  res.json({ products: products.filter((p) => p.collection === collection) })
+})
+
 // Live, cached read-through to Printful's actual supplier stock — see
 // printfulStock.ts for why this is one cheap call per garment type rather
 // than one per color/size. Always 200s with whatever it has (possibly {}):

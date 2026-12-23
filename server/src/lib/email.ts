@@ -1,4 +1,5 @@
 import type { Order } from '../models/Order.js'
+import { productRepository } from '../data/productsDb.js'
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY
 const EMAIL_FROM = process.env.EMAIL_FROM || 'WITD <noreply@wakeinthedream.com>'
@@ -48,6 +49,8 @@ interface EmailCopy {
     body: string
     bonusNote: string
     ctaLabel: string
+    newDropEyebrow: string
+    newDropCtaLabel: string
   }
   confirmation: { subjectPrefix: string; docTitle: string; title: string; subtitle: string; footer: string }
   inProduction: { subjectPrefix: string; docTitle: string; title: string; subtitle: string; body: string }
@@ -94,6 +97,8 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       body: 'Most people skim and scroll past everything that lands in their inbox. You didn’t — so here’s something for the ones who actually read. 10% off your first order, one use, yours alone, valid for 30 days. We don’t send noise. When we do write, it’s because there’s a drop, a restock, or something worth saying.',
       bonusNote: 'There’s a shape waiting on the homepage. Connect all the dots — it stacks with this code, up to 30% off your first order.',
       ctaLabel: 'Connect All the Dots',
+      newDropEyebrow: 'Before anyone else sees it',
+      newDropCtaLabel: 'See the Drop',
     },
     confirmation: {
       subjectPrefix: 'Order confirmed',
@@ -158,6 +163,8 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       body: 'La plupart des gens survolent et défilent tout ce qui atterrit dans leur boîte de réception. Pas vous — voici donc quelque chose pour ceux qui lisent vraiment. 10 % de réduction sur votre première commande, à usage unique, rien qu’à vous, valable 30 jours. Nous n’envoyons pas de bruit. Quand nous écrivons, c’est qu’il y a un drop, un réassort, ou quelque chose qui vaut la peine d’être dit.',
       bonusNote: 'Une forme vous attend sur la page d’accueil. Reliez tous les points — ça se cumule avec ce code, jusqu’à 30 % de réduction sur votre première commande.',
       ctaLabel: 'Relier Tous les Points',
+      newDropEyebrow: 'Avant que quiconque d’autre ne le voie',
+      newDropCtaLabel: 'Voir le Drop',
     },
     confirmation: {
       subjectPrefix: 'Commande confirmée',
@@ -222,6 +229,8 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       body: 'Die meisten Menschen überfliegen und scrollen an allem vorbei, was in ihrem Posteingang landet. Sie nicht — hier ist also etwas für diejenigen, die wirklich lesen. 10 % Rabatt auf Ihre erste Bestellung, einmal einlösbar, nur für Sie, 30 Tage gültig. Wir senden keinen Lärm. Wenn wir schreiben, dann weil es einen Drop, einen Restock oder etwas Erwähnenswertes gibt.',
       bonusNote: 'Auf der Startseite wartet eine Form. Verbinden Sie alle Punkte — das kombiniert sich mit diesem Code, bis zu 30 % Rabatt auf Ihre erste Bestellung.',
       ctaLabel: 'Alle Punkte Verbinden',
+      newDropEyebrow: 'Bevor es sonst jemand sieht',
+      newDropCtaLabel: 'Den Drop Ansehen',
     },
     confirmation: {
       subjectPrefix: 'Bestellung bestätigt',
@@ -286,6 +295,8 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       body: 'La mayoría de las personas hojean y pasan de largo todo lo que llega a su bandeja de entrada. Tú no — así que aquí tienes algo para quienes realmente leen. 10% de descuento en tu primer pedido, de un solo uso, solo para ti, válido por 30 días. No enviamos ruido. Cuando escribimos, es porque hay un lanzamiento, una reposición, o algo que vale la pena decir.',
       bonusNote: 'Hay una forma esperando en la página de inicio. Conecta todos los puntos — se combina con este código, hasta un 30% de descuento en tu primer pedido.',
       ctaLabel: 'Conectar Todos los Puntos',
+      newDropEyebrow: 'Antes de que nadie más lo vea',
+      newDropCtaLabel: 'Ver el Drop',
     },
     confirmation: {
       subjectPrefix: 'Pedido confirmado',
@@ -509,6 +520,23 @@ export async function sendVerificationEmail(to: string, code: string, locale: st
 // (checked against Resend's own Audience before this is ever called) — never
 // re-sent on a repeat signup with the same email, which is also what keeps
 // someone from re-subscribing to mint themselves a fresh 10% code.
+// Finds whatever "drop" is currently early-access only (visibility:
+// 'unlisted' — see models/Product.ts), so the welcome email always points at
+// whatever is newest without anyone having to edit this file per drop. Picks
+// by collection, not by product, since one drop is usually several blanks/
+// colorways sharing a collection name (see routes/products.ts's
+// by-collection lookup, which this URL feeds). Returns null if nothing is
+// currently unlisted — the welcome email just skips this section then.
+async function latestUnlistedDrop(): Promise<{ collection: string; image: string } | null> {
+  const products = await productRepository.findAll()
+  const unlisted = products.filter((p) => p.visibility === 'unlisted')
+  if (unlisted.length === 0) return null
+  unlisted.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+  const latest = unlisted[0]
+  const image = latest.imagesByColor[latest.colors[0]]?.[0] ?? latest.images[0]
+  return { collection: latest.collection, image }
+}
+
 export async function sendNewsletterWelcomeEmail(
   to: string,
   code: string,
@@ -534,8 +562,41 @@ export async function sendNewsletterWelcomeEmail(
   // existing ScrollToTop hash handler) so the second, stackable 20% code is
   // one tracing away instead of a scroll-and-search.
   const homeUrl = `${SITE_URL}${resolvedLocale === 'en' ? '' : `/${resolvedLocale}`}?s=em&wc=${encodeURIComponent(code)}&wce=${new Date(expiresAt).getTime()}#quest`
+  const drop = await latestUnlistedDrop().catch(() => null)
+  const dropUrl = drop
+    ? `${SITE_URL}${resolvedLocale === 'en' ? '' : `/${resolvedLocale}`}/drop/${encodeURIComponent(drop.collection)}?s=em`
+    : null
+
+  const dropHtml = drop
+    ? `
+    <tr>
+      <td style="padding: 28px 36px 0;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+          <tr>
+            <td align="center" style="padding-bottom: 16px;">
+              <img src="${productImage(drop.image, 200, 240)}" width="140" height="168" alt="" style="display: block; border: 1px solid ${line};" />
+            </td>
+          </tr>
+        </table>
+        <p style="margin: 0 0 6px; text-align: center; font-family: ${sans}; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: ${mist};">
+          ${c.newsletterWelcome.newDropEyebrow}
+        </p>
+        <p style="margin: 0; text-align: center; font-family: ${serif}; font-size: 20px; color: ${ink};">
+          ${drop.collection}
+        </p>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding: 16px 36px 0;">
+        <a href="${dropUrl}" style="display: inline-block; font-family: ${sans}; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: ${ink}; border: 1px solid ${mist}; padding: 14px 32px;">
+          ${c.newsletterWelcome.newDropCtaLabel}
+        </a>
+      </td>
+    </tr>`
+    : ''
 
   const bodyHtml = `
+    ${dropHtml}
     <tr>
       <td style="padding: 0 36px;">
         ${hairlineRule}

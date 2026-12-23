@@ -45,6 +45,11 @@
     "prevPage": "Anterior",
     "nextPage": "Siguiente"
   },
+  "drop": {
+    "eyebrow": "Acceso Anticipado",
+    "subtitle": "Estás viendo esto antes que nadie — encontrado a través de un enlace, no de la tienda.",
+    "empty": "Este drop ya no está disponible. Consulta la tienda para ver lo actual."
+  },
   "cart": {
     "title": "Carrito",
     "titleWithCount": "Carrito ({{count}})",
