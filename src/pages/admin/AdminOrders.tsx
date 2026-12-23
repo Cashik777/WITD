@@ -30,6 +30,7 @@ const SOURCE_LABELS: Record<string, string> = {
   x: 'X',
   snap: 'Snapchat',
   dc: 'Discord',
+  em: 'Email',
   google: 'Google',
   search: 'Search',
   direct: 'Direct',

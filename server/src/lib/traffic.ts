@@ -26,6 +26,8 @@ const CODE_ALIASES: Record<string, string> = {
   snapchat: 'snap',
   dc: 'dc',
   discord: 'dc',
+  em: 'em',
+  email: 'em',
 }
 
 export const KNOWN_SOURCES = [
@@ -38,6 +40,7 @@ export const KNOWN_SOURCES = [
   'x',
   'snap',
   'dc',
+  'em',
   'google',
   'search',
   'direct',

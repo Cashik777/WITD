@@ -477,7 +477,7 @@ export async function sendVerificationEmail(to: string, code: string, locale: st
           <tr>
             <td align="center" style="padding: 22px 0; font-family: ${sans}; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: ${mist};">
               ${c.verification.label}<br />
-              <span style="font-size: 22px; letter-spacing: 6px; color: ${ink};">${code}</span>
+              <span style="font-size: 22px; letter-spacing: 6px; color: ${ink}; white-space: nowrap;">${code}</span>
             </td>
           </tr>
         </table>
@@ -519,7 +519,11 @@ export async function sendNewsletterWelcomeEmail(to: string, code: string, local
   // Mirrors the frontend's localizePath() (src/lib/locale.ts) — English
   // carries no prefix, fr/de/es do.
   const resolvedLocale: Locale = (locale as Locale) in EMAIL_COPY ? (locale as Locale) : 'en'
-  const homeUrl = resolvedLocale === 'en' ? SITE_URL : `${SITE_URL}/${resolvedLocale}`
+  // ?s=em tags this click with the 'em' traffic source (see
+  // server/src/lib/traffic.ts) so Admin Traffic can show how many visits —
+  // and first orders — actually came from this specific email, same as any
+  // ?s= link shared on social.
+  const homeUrl = `${SITE_URL}${resolvedLocale === 'en' ? '' : `/${resolvedLocale}`}?s=em`
 
   const bodyHtml = `
     <tr>
@@ -529,7 +533,7 @@ export async function sendNewsletterWelcomeEmail(to: string, code: string, local
           <tr>
             <td align="center" style="padding: 22px 0; font-family: ${sans}; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: ${mist};">
               ${c.newsletterWelcome.label}<br />
-              <span style="font-size: 22px; letter-spacing: 6px; color: ${ink};">${code}</span>
+              <span style="font-size: 22px; letter-spacing: 6px; color: ${ink}; white-space: nowrap;">${code}</span>
             </td>
           </tr>
         </table>
