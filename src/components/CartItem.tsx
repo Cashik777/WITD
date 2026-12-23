@@ -59,19 +59,20 @@ export function CartItem({ line }: { line: CartLine }) {
 
   // Switching color alone commits immediately if the current size still
   // exists in that color — the common case. If it doesn't (a color/size
-  // combo this garment doesn't actually offer), the picker stays open on the
-  // now-filtered size list instead of silently landing on an invalid combo.
+  // combo this garment doesn't actually offer), the size list below just
+  // re-filters instead of silently landing on an invalid combo. Either way
+  // the popover stays open — closing it on every click (the first version
+  // of this) left no chance to also change the size, or even see the
+  // color actually changed, before it vanished.
   const pickColor = (color: string) => {
     setDraftColor(color)
     if (product && sizesAvailableForColor(product, color).includes(line.size)) {
       updateVariant(line.productId, line.size, line.color, line.size, color, product.imagesByColor[color]?.[0])
-      setEditing(false)
     }
   }
 
   const pickSize = (size: string) => {
     updateVariant(line.productId, line.size, line.color, size, draftColor, product?.imagesByColor[draftColor]?.[0])
-    setEditing(false)
   }
 
   return (

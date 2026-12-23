@@ -36,7 +36,12 @@ function loadInitial(): CartLine[] {
   if (typeof window === 'undefined') return []
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as CartLine[]) : []
+    if (!raw) return []
+    const lines = JSON.parse(raw) as CartLine[]
+    // Backfills `id` for a cart saved before that field existed — every line
+    // needs a stable key (see CartLine's own comment) even on a first load
+    // right after this shipped.
+    return lines.map((l) => ({ ...l, id: l.id ?? crypto.randomUUID() }))
   } catch {
     // Cart persistence is a convenience only — corrupt/blocked storage should
     // never crash the storefront, just start from an empty cart.
@@ -61,6 +66,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const addItem = useCallback((product: Product, size: string, color: string, quantity = 1) => {
     const addedLine: CartLine = {
+      id: crypto.randomUUID(),
       productId: product.id,
       slug: product.slug,
       name: localizedProductText(product, locale).name,

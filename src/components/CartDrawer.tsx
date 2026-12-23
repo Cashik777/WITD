@@ -95,7 +95,7 @@ export function CartDrawer() {
 
               <div className="px-6">
                 {lines.map((line) => (
-                  <CartItem key={`${line.productId}-${line.size}-${line.color}`} line={line} />
+                  <CartItem key={line.id} line={line} />
                 ))}
               </div>
 
