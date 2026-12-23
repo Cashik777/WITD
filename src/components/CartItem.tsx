@@ -83,22 +83,27 @@ export function CartItem({ line }: { line: CartLine }) {
 
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="text-sm text-paper">{name}</h3>
-            <p className="text-xs text-mist mt-1">
-              {colorLabel(line.color)} / {sizeLabel(line.size, t)}
-            </p>
-          </div>
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-start gap-2">
+            <div>
+              <h3 className="text-sm text-paper">{name}</h3>
+              <p className="text-xs text-mist mt-1">
+                {colorLabel(line.color)} / {sizeLabel(line.size, t)}
+              </p>
+            </div>
+            {/* Kept well apart from the remove (×) button below, on the far
+                right of this row — the two sitting side by side had people
+                hitting remove when they meant to edit. */}
             {product && (
               <button
                 onClick={openEdit}
                 aria-label={t('cart.editVariant')}
-                className="text-mist hover:text-paper"
+                className="text-mist hover:text-paper shrink-0"
               >
                 <PencilIcon className="w-4 h-4" />
               </button>
             )}
+          </div>
+          <div className="shrink-0">
             <button
               onClick={() => removeItem(line.productId, line.size, line.color)}
               aria-label={t('cart.removeItem')}
