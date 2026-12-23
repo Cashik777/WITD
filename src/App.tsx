@@ -179,7 +179,19 @@ function ScrollToTop() {
       const el = document.getElementById(hash.slice(1))
       if (el) {
         el.scrollIntoView({ behavior: 'smooth' })
-        return
+        // On an image-heavy page (e.g. the homepage's #quest, linked from
+        // the newsletter welcome email) product photos below the target
+        // are often still loading when this fires, pushing the target
+        // further down mid-animation — the scroll lands short of it.
+        // Re-aim a couple of times as more images finish; each call is a
+        // no-op once the element is already in view.
+        const retry = () => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' })
+        const t1 = window.setTimeout(retry, 400)
+        const t2 = window.setTimeout(retry, 1200)
+        return () => {
+          window.clearTimeout(t1)
+          window.clearTimeout(t2)
+        }
       }
     }
     window.scrollTo(0, 0)
