@@ -84,28 +84,23 @@ export function CartItem({ line }: { line: CartLine }) {
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between gap-3">
           <div>
-            {/* The edit button is inline content of the title itself (not a
-                flex sibling) so it always lands right after the name wraps
-                to — a sibling positioned by the row's own width floated off
-                to the far right whenever a longer product name pushed the
-                title onto two lines. Kept well apart from the remove (×)
-                button, which stays pinned to the far right of the row — the
-                two sitting side by side had people hitting remove when they
-                meant to edit. */}
-            <h3 className="text-sm text-paper">
-              {name}
+            <h3 className="text-sm text-paper">{name}</h3>
+            {/* Sits right after the color/size line itself — inline content
+                of that line (not a flex sibling), so it never floats off to
+                the far right of the row regardless of title length. A
+                visible bordered chip, not just a bare icon, and large enough
+                to tap confidently on a phone. */}
+            <p className="text-xs text-mist mt-1">
+              {colorLabel(line.color)} / {sizeLabel(line.size, t)}
               {product && (
                 <button
                   onClick={openEdit}
                   aria-label={t('cart.editVariant')}
-                  className="inline-flex align-middle ml-2 text-mist hover:text-paper"
+                  className="inline-flex align-middle ml-2 p-1 -my-1 border border-mist/50 rounded text-paper hover:border-paper hover:bg-white/5"
                 >
                   <PencilIcon className="w-4 h-4" />
                 </button>
               )}
-            </h3>
-            <p className="text-xs text-mist mt-1">
-              {colorLabel(line.color)} / {sizeLabel(line.size, t)}
             </p>
           </div>
           <div className="shrink-0">
