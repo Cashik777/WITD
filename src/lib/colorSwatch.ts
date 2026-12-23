@@ -92,4 +92,18 @@ export const colorSwatch: Record<string, string | string[]> = {
   'Blue Aqua': '#5FB8C4',
   'Light Pink': '#E8B9C2',
   Mint: '#A8D5BA',
+  // Heavyweight Freestyler Tee
+  'Desert Dust': '#C7A17A',
+  'French Navy': '#1D2A42',
+  'Glazed Green': '#39473B',
+  'Natural Raw': '#DCCFB0',
+  // Oversized Faded Tee
+  'Faded Black': '#3C3C39',
+  'Faded Bone': '#E6DCC6',
+  'Faded Coal': '#2B2B29',
+  'Faded Eucalyptus': '#7E9284',
+  'Faded Grey': '#8C8C87',
+  'Faded Indigo': '#51607D',
+  'Faded Khaki': '#B6A47D',
+  'Faded White': '#ECE7DA',
 }
