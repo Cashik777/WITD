@@ -85,28 +85,28 @@ export function CartItem({ line }: { line: CartLine }) {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="text-sm text-paper">{name}</h3>
-            <div className="flex items-center gap-1.5 mt-1">
-              <p className="text-xs text-mist">
-                {colorLabel(line.color)} / {sizeLabel(line.size, t)}
-              </p>
-              {product && (
-                <button
-                  onClick={openEdit}
-                  aria-label={t('cart.editVariant')}
-                  className="text-mist hover:text-paper"
-                >
-                  <PencilIcon className="w-3 h-3" />
-                </button>
-              )}
-            </div>
+            <p className="text-xs text-mist mt-1">
+              {colorLabel(line.color)} / {sizeLabel(line.size, t)}
+            </p>
           </div>
-          <button
-            onClick={() => removeItem(line.productId, line.size, line.color)}
-            aria-label={t('cart.removeItem')}
-            className="text-mist hover:text-paper shrink-0"
-          >
-            <CloseIcon className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-3 shrink-0">
+            {product && (
+              <button
+                onClick={openEdit}
+                aria-label={t('cart.editVariant')}
+                className="text-mist hover:text-paper"
+              >
+                <PencilIcon className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              onClick={() => removeItem(line.productId, line.size, line.color)}
+              aria-label={t('cart.removeItem')}
+              className="text-mist hover:text-paper"
+            >
+              <CloseIcon className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         {editing && product && (
