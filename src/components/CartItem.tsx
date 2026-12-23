@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { CartLine } from '@/types/cart'
 import { formatPrice } from '@/lib/format'
 import { useCart } from '@/hooks/useCart'
@@ -11,19 +11,37 @@ import { sizesAvailableForColor } from '@/lib/variantAvailability'
 import { MinusIcon, PlusIcon, CloseIcon, PencilIcon } from './icons'
 import { SwatchDot } from './SwatchDot'
 import { productImage } from '@/lib/productImage'
+import type { Product } from '@/types/product'
 
 export function CartItem({ line }: { line: CartLine }) {
   const { updateQuantity, removeItem, updateVariant } = useCart()
   const { t, locale } = useLocale()
   const { colorLabel } = useFilterLabels()
-  const { getProductById } = useProducts()
+  const { getProductById, fetchProductBySlugDirect } = useProducts()
+  const listedProduct = getProductById(line.productId)
+  // An unlisted (early-access) product never appears in the publicly-listed
+  // catalog `getProductById` searches, so a cart line for one falls back to
+  // fetching it directly by slug — the same exception ProductDetail makes
+  // for its own page. Needed so the size/color editor below has real
+  // colors/sizes to offer instead of just silently not appearing.
+  const [directProduct, setDirectProduct] = useState<Product | null>(null)
+  useEffect(() => {
+    if (listedProduct) return
+    let cancelled = false
+    fetchProductBySlugDirect(line.slug).then((p) => {
+      if (!cancelled) setDirectProduct(p)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [listedProduct, line.slug, fetchProductBySlugDirect])
+  const product = listedProduct ?? directProduct ?? undefined
   // The cart line's own `name` is a snapshot taken at add-to-cart time (same
   // pattern as its price), so it stays in whichever language was active
   // then. Re-resolving against the live catalog here means an item
   // added in French still reads in French if the shopper later switches to
   // German — falls back to the snapshot only if the product can't be found
   // (e.g. since discontinued).
-  const product = getProductById(line.productId)
   const name = product ? localizedProductText(product, locale).name : line.name
 
   // Editing size/color in place (instead of removing the line and re-adding
@@ -46,13 +64,13 @@ export function CartItem({ line }: { line: CartLine }) {
   const pickColor = (color: string) => {
     setDraftColor(color)
     if (product && sizesAvailableForColor(product, color).includes(line.size)) {
-      updateVariant(line.productId, line.size, line.color, line.size, color)
+      updateVariant(line.productId, line.size, line.color, line.size, color, product.imagesByColor[color]?.[0])
       setEditing(false)
     }
   }
 
   const pickSize = (size: string) => {
-    updateVariant(line.productId, line.size, line.color, size, draftColor)
+    updateVariant(line.productId, line.size, line.color, size, draftColor, product?.imagesByColor[draftColor]?.[0])
     setEditing(false)
   }
 

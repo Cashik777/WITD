@@ -17,7 +17,14 @@ interface CartContextValue {
   addItem: (product: Product, size: string, color: string, quantity?: number) => void
   removeItem: (productId: string, size: string, color: string) => void
   updateQuantity: (productId: string, size: string, color: string, quantity: number) => void
-  updateVariant: (productId: string, oldSize: string, oldColor: string, newSize: string, newColor: string) => void
+  updateVariant: (
+    productId: string,
+    oldSize: string,
+    oldColor: string,
+    newSize: string,
+    newColor: string,
+    newImage?: string
+  ) => void
   clearCart: () => void
   subtotal: number
   itemCount: number
@@ -100,11 +107,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
   // combination already exists as a separate line (e.g. the shopper had
   // both in their cart already), the edited line's quantity merges into
   // that one instead of creating a duplicate — the same "one line per
-  // variant" invariant addItem keeps.
+  // variant" invariant addItem keeps. `newImage` is optional and caller-
+  // supplied rather than looked up here via getProductById, because that
+  // lookup only searches the publicly-listed catalog — an unlisted
+  // early-access product (see models/Product.ts) needs its caller (which
+  // already has the product via a direct fetch) to pass the right image.
   const updateVariant = useCallback(
-    (productId: string, oldSize: string, oldColor: string, newSize: string, newColor: string) => {
+    (productId: string, oldSize: string, oldColor: string, newSize: string, newColor: string, newImage?: string) => {
       if (oldSize === newSize && oldColor === newColor) return
-      const product = getProductById(productId)
       setLines((prev) => {
         const target = prev.find((l) => l.productId === productId && l.size === oldSize && l.color === oldColor)
         if (!target) return prev
@@ -114,11 +124,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
         if (mergeInto) {
           return prev.filter((l) => l !== target).map((l) => (l === mergeInto ? { ...l, quantity: l.quantity + target.quantity } : l))
         }
-        const newImage = product?.imagesByColor[newColor]?.[0] ?? target.image
-        return prev.map((l) => (l === target ? { ...l, size: newSize, color: newColor, image: newImage } : l))
+        return prev.map((l) => (l === target ? { ...l, size: newSize, color: newColor, image: newImage ?? target.image } : l))
       })
     },
-    [getProductById]
+    []
   )
 
   const clearCart = useCallback(() => setLines([]), [])
