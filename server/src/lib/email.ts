@@ -39,7 +39,16 @@ interface EmailCopy {
     trackPackage: string
   }
   verification: { subject: string; docTitle: string; title: string; subtitle: string; label: string; body: string }
-  newsletterWelcome: { subject: string; docTitle: string; title: string; subtitle: string; label: string; body: string }
+  newsletterWelcome: {
+    subject: string
+    docTitle: string
+    title: string
+    subtitle: string
+    label: string
+    body: string
+    bonusNote: string
+    ctaLabel: string
+  }
   confirmation: { subjectPrefix: string; docTitle: string; title: string; subtitle: string; footer: string }
   inProduction: { subjectPrefix: string; docTitle: string; title: string; subtitle: string; body: string }
   shipped: { subjectPrefix: string; docTitle: string; title: string; subtitle: string; body: (orderNumber: string) => string }
@@ -83,6 +92,8 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       subtitle: 'Something for noticing.',
       label: 'Welcome&nbsp;Code',
       body: 'Most people skim and scroll past everything that lands in their inbox. You didn’t — so here’s something for the ones who actually read. 10% off your first order, one use, yours alone, valid for 30 days. We don’t send noise. When we do write, it’s because there’s a drop, a restock, or something worth saying.',
+      bonusNote: 'Want more? Trace every shape in the small game on the homepage — it stacks with this code for up to 30% off your first order.',
+      ctaLabel: 'Trace the Shapes',
     },
     confirmation: {
       subjectPrefix: 'Order confirmed',
@@ -145,6 +156,8 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       subtitle: 'Quelque chose pour l’avoir remarqué.',
       label: 'Code de Bienvenue',
       body: 'La plupart des gens survolent et défilent tout ce qui atterrit dans leur boîte de réception. Pas vous — voici donc quelque chose pour ceux qui lisent vraiment. 10 % de réduction sur votre première commande, à usage unique, rien qu’à vous, valable 30 jours. Nous n’envoyons pas de bruit. Quand nous écrivons, c’est qu’il y a un drop, un réassort, ou quelque chose qui vaut la peine d’être dit.',
+      bonusNote: 'Envie de plus ? Tracez chaque forme du petit jeu sur la page d’accueil — il se cumule avec ce code pour jusqu’à 30 % de réduction sur votre première commande.',
+      ctaLabel: 'Tracer les Formes',
     },
     confirmation: {
       subjectPrefix: 'Commande confirmée',
@@ -207,6 +220,8 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       subtitle: 'Etwas dafür, dass Sie es bemerkt haben.',
       label: 'Willkommens-Code',
       body: 'Die meisten Menschen überfliegen und scrollen an allem vorbei, was in ihrem Posteingang landet. Sie nicht — hier ist also etwas für diejenigen, die wirklich lesen. 10 % Rabatt auf Ihre erste Bestellung, einmal einlösbar, nur für Sie, 30 Tage gültig. Wir senden keinen Lärm. Wenn wir schreiben, dann weil es einen Drop, einen Restock oder etwas Erwähnenswertes gibt.',
+      bonusNote: 'Mehr gewünscht? Zeichnen Sie jede Form im kleinen Spiel auf der Startseite nach — das kombiniert sich mit diesem Code zu bis zu 30 % Rabatt auf Ihre erste Bestellung.',
+      ctaLabel: 'Formen Nachzeichnen',
     },
     confirmation: {
       subjectPrefix: 'Bestellung bestätigt',
@@ -269,6 +284,8 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       subtitle: 'Algo por darte cuenta.',
       label: 'Código de Bienvenida',
       body: 'La mayoría de las personas hojean y pasan de largo todo lo que llega a su bandeja de entrada. Tú no — así que aquí tienes algo para quienes realmente leen. 10% de descuento en tu primer pedido, de un solo uso, solo para ti, válido por 30 días. No enviamos ruido. Cuando escribimos, es porque hay un lanzamiento, una reposición, o algo que vale la pena decir.',
+      bonusNote: '¿Quieres más? Traza cada forma del pequeño juego en la página de inicio — se combina con este código hasta un 30% de descuento en tu primer pedido.',
+      ctaLabel: 'Trazar las Formas',
     },
     confirmation: {
       subjectPrefix: 'Pedido confirmado',
@@ -499,6 +516,10 @@ export async function sendNewsletterWelcomeEmail(to: string, code: string, local
   }
 
   const c = copyFor(locale)
+  // Mirrors the frontend's localizePath() (src/lib/locale.ts) — English
+  // carries no prefix, fr/de/es do.
+  const resolvedLocale: Locale = (locale as Locale) in EMAIL_COPY ? (locale as Locale) : 'en'
+  const homeUrl = resolvedLocale === 'en' ? SITE_URL : `${SITE_URL}/${resolvedLocale}`
 
   const bodyHtml = `
     <tr>
@@ -522,10 +543,26 @@ export async function sendNewsletterWelcomeEmail(to: string, code: string, local
           ${c.newsletterWelcome.body}
         </p>
       </td>
+    </tr>
+
+    <tr>
+      <td style="padding: 20px 36px 0;">
+        <p style="margin: 0; font-family: ${sans}; font-size: 12px; line-height: 1.8; color: ${mist};">
+          ${c.newsletterWelcome.bonusNote}
+        </p>
+      </td>
+    </tr>
+
+    <tr>
+      <td align="center" style="padding: 24px 36px 0;">
+        <a href="${homeUrl}" style="display: inline-block; font-family: ${sans}; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: ${ink}; border: 1px solid ${mist}; padding: 14px 32px;">
+          ${c.newsletterWelcome.ctaLabel}
+        </a>
+      </td>
     </tr>`
 
   const html = renderEmailShell({
-    lang: (locale as Locale) in EMAIL_COPY ? (locale as Locale) : 'en',
+    lang: resolvedLocale,
     docTitle: c.newsletterWelcome.docTitle,
     title: c.newsletterWelcome.title,
     subtitle: c.newsletterWelcome.subtitle,
