@@ -91,4 +91,11 @@ export interface Order {
   trackingUrl: string | null
   discordVerifiedAt: string | null
   source: OrderSource
+  // Populated when a checkout.session.completed webhook reports a *different*
+  // payment_intent for an order already marked paid — i.e. a genuinely
+  // separate successful charge, not just a redelivered/retried webhook for
+  // the same one (see routes/webhooks.ts). Never auto-refunded: this is
+  // purely a flag for a human to notice in the admin panel and decide what
+  // to do. Empty on every normal order.
+  duplicatePaymentIntentIds: string[]
 }

@@ -60,7 +60,7 @@
     "freeShippingUnlocked": "Livraison gratuite débloquée",
     "subtotal": "Sous-total",
     "free": "Gratuit",
-    "shippingLine": "Livraison : {{amount}} · taxes calculées à la caisse.",
+    "shippingLine": "Livraison : {{amount}} · aucune taxe de vente appliquée.",
     "checkoutWithTotal": "Commander {{total}}",
     "continueShopping": "Continuer mes achats",
     "viewFullCart": "Voir le panier complet",
@@ -132,7 +132,7 @@
     "ratingSummary": "{{average}} / 5 · {{count}} {{unit}}",
     "review": "avis",
     "reviews": "avis",
-    "noReviews": "Pas encore d'avis — vous seriez le premier. C'est la première collection ; revenez une fois qu'elle sera sortie dans le monde.",
+    "noReviews": "Pas encore d'avis — soyez le premier à en laisser un. Consultez le guide des tailles avant de commander pour trouver la vôtre.",
     "ratingFit": "{{rating}} / 5 · coupe : {{fitRating}}"
   },
   "newsletter": {
@@ -163,7 +163,7 @@
     "symbolTitle": "Le Symbole",
     "symbolBody": "Trois arcs, un centre. Les arcs sont la matière brute de la perception — ce qui est reçu. La barre au centre est l'observateur, le point fixe qui décide qu'en faire.",
     "clothesTitle": "Les Vêtements",
-    "clothesBody": "Coton épais, coupes amples, et petites marques plutôt que des logos criards. Conçus pour être portés au quotidien par ceux qui préfèrent que les vêtements restent discrets et laissent celui qui les porte parler.",
+    "clothesBody": "Coton épais, coupes fidèles à la taille, et petites marques plutôt que des logos criards. Conçus pour être portés au quotidien par ceux qui préfèrent que les vêtements restent discrets et laissent celui qui les porte parler.",
     "shippingBody": "Les commandes sont expédiées en 3 à 5 jours ouvrables depuis Toronto, Canada. La livraison nationale est à tarif fixe ; gratuite pour les commandes de plus de 150 $ CAD. Les délais de livraison internationale varient selon la destination.",
     "returnsBody": "Les articles non portés et en état d'origine peuvent être retournés dans les 14 jours suivant la livraison. Contactez-nous via les coordonnées ci-dessous pour démarrer un retour."
   },
@@ -237,9 +237,10 @@
     "unitInches": "po",
     "unitCm": "cm",
     "length": "Longueur",
-    "sizeGuideFootnoteTee": "Tous les t-shirts WITD sont coupés dans une forme ample et carrée. Les mesures sont des mesures corporelles — pour une coupe plus ajustée, prenez une taille en dessous. Les coupes sont indiquées par modèle sous le tableau des tailles au fur et à mesure qu'elles sont ajoutées au catalogue.",
+    "sizeGuideFootnoteTee": "Tous les t-shirts WITD taillent normalement — ce sont des mesures corporelles standards, prenez donc votre taille habituelle.",
     "sizeGuideRunsSmall": "Cette marque taille petit — il est généralement conseillé de prendre une taille au-dessus.",
     "sizeGuideOneSizeAdjustable": "Taille unique, ajustable — convient à la plupart des tours de tête.",
+    "sizeGuideOversizedFit": "Ce modèle est coupé dans une forme ample et oversize — prenez une taille en dessous pour une coupe plus ajustée.",
     "notifyMeSuccess": "Vous êtes sur la liste — nous vous enverrons un e-mail si {{name}} revient en stock.",
     "emailPlaceholder": "vous@exemple.com",
     "emailForRestock": "E-mail pour la notification de réassort",

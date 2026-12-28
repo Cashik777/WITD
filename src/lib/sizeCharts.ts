@@ -155,6 +155,63 @@ const INDEPENDENT_PRM50PTPD: SizeChart = {
   },
 }
 
+const STANLEY_STELLA_FREESTYLER: SizeChart = {
+  // Stanley/Stella SATU018/STTU788 Freestyler Heavyweight —
+  // cut-your-own-strings-heavyweight-tee only. Printful's own product
+  // description calls out the heavier fabric and a classic crew neck/
+  // set-in sleeves, nothing oversized — true to size, like every other tee
+  // here (see product.fit on this one).
+  sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL'],
+  measurements: ['chest', 'length', 'sleeve'],
+  values: {
+    XS: { chest: [35, 38], length: [28.25], sleeve: [9.5] },
+    S: { chest: [39, 41], length: [29.25], sleeve: [9.75] },
+    M: { chest: [42, 45], length: [30], sleeve: [9.75] },
+    L: { chest: [46, 48], length: [30.75], sleeve: [10] },
+    XL: { chest: [49, 51], length: [32], sleeve: [10.25] },
+    '2XL': { chest: [52, 54], length: [32.75], sleeve: [10.5] },
+  },
+}
+
+const AS_COLOUR_OVERSIZED_FADED: SizeChart = {
+  // AS Colour 5082 — cut-your-own-strings-oversized-faded-tee only.
+  // Printful's own size table reports chest as "Width" (garment measured
+  // flat, i.e. half the chest circumference) rather than "Chest" like every
+  // other chart here — doubled below so this column means the same thing
+  // as everyone else's "chest" instead of silently being half of it.
+  sizes: ['S', 'M', 'L', 'XL', '2XL', '3XL'],
+  measurements: ['chest', 'length', 'sleeve'],
+  values: {
+    S: { chest: [40], length: [27.75], sleeve: [9] },
+    M: { chest: [43], length: [29], sleeve: [9.5] },
+    L: { chest: [46.5], length: [30.5], sleeve: [9.5] },
+    XL: { chest: [49.5], length: [31.75], sleeve: [10.25] },
+    '2XL': { chest: [52.5], length: [33.25], sleeve: [10.8] },
+    '3XL': { chest: [56], length: [34], sleeve: [11] },
+  },
+  // Printful's own listing for this blank describes it as a genuinely
+  // oversized/loose-fit cut — unlike every Bella+Canvas tee elsewhere in
+  // this catalog, "size down for a closer fit" is actually true here.
+  footnoteKey: 'product.sizeGuideOversizedFit',
+}
+
+const STANLEY_STELLA_HIGH_NECK: SizeChart = {
+  // Stanley/Stella SATU020 Organic Oversized High Neck Blaster 2.0 —
+  // cut-your-own-strings-organic-high-neck-tee only. Printful's own listing
+  // explicitly describes this blank as an oversized fit with dropped
+  // shoulders.
+  sizes: ['S', 'M', 'L', 'XL', '2XL'],
+  measurements: ['chest', 'length', 'sleeve'],
+  values: {
+    S: { chest: [39], length: [28.74], sleeve: [9.45] },
+    M: { chest: [43], length: [29.53], sleeve: [9.65] },
+    L: { chest: [47], length: [30.31], sleeve: [9.84] },
+    XL: { chest: [51], length: [31.5], sleeve: [10.04] },
+    '2XL': { chest: [55], length: [32.48], sleeve: [10.24] },
+  },
+  footnoteKey: 'product.sizeGuideOversizedFit',
+}
+
 const OTTO_CAP_DAD_HAT: SizeChart = {
   // distressed-dad-hat only.
   sizes: ['One size'],
@@ -200,6 +257,9 @@ const SIZE_CHARTS_BY_SLUG: Record<string, SizeChart> = {
   'pigment-dyed-sweatpants': INDEPENDENT_PRM50PTPD,
   'distressed-dad-hat': OTTO_CAP_DAD_HAT,
   'cuffed-beanie': YUPOONG_BEANIE,
+  'cut-your-own-strings-heavyweight-tee': STANLEY_STELLA_FREESTYLER,
+  'cut-your-own-strings-oversized-faded-tee': AS_COLOUR_OVERSIZED_FADED,
+  'cut-your-own-strings-organic-high-neck-tee': STANLEY_STELLA_HIGH_NECK,
 }
 
 // Printful doesn't publish spec'd measurements for this one (adjustable

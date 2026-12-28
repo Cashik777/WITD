@@ -13,6 +13,7 @@ const FIT_LABELS: Record<'fr' | 'de' | 'es', Record<string, string>> = {
     'Adjustable strap, one size': 'Sangle ajustable, taille unique',
     'Adjustable snapback, one size': 'Snapback ajustable, taille unique',
     'One size, cuffed': 'Taille unique, à revers',
+    'Oversized, relaxed fit — size down for a closer fit': 'Coupe ample, oversize — prenez une taille en dessous pour un ajustement plus près du corps',
   },
   de: {
     'Unisex, true to size': 'Unisex, entspricht der Größentabelle',
@@ -20,6 +21,7 @@ const FIT_LABELS: Record<'fr' | 'de' | 'es', Record<string, string>> = {
     'Adjustable strap, one size': 'Verstellbarer Riemen, eine Größe',
     'Adjustable snapback, one size': 'Verstellbarer Snapback, eine Größe',
     'One size, cuffed': 'Eine Größe, mit Umschlag',
+    'Oversized, relaxed fit — size down for a closer fit': 'Lockerer, übergroßer Schnitt — für eine engere Passform eine Größe kleiner wählen',
   },
   es: {
     'Unisex, true to size': 'Unisex, talla real',
@@ -27,6 +29,7 @@ const FIT_LABELS: Record<'fr' | 'de' | 'es', Record<string, string>> = {
     'Adjustable strap, one size': 'Correa ajustable, talla única',
     'Adjustable snapback, one size': 'Snapback ajustable, talla única',
     'One size, cuffed': 'Talla única, con vuelta',
+    'Oversized, relaxed fit — size down for a closer fit': 'Corte amplio y oversize — elige una talla menos para un ajuste más entallado',
   },
 }
 

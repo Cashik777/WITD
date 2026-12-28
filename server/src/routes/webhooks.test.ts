@@ -6,6 +6,7 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import express from 'express'
 import request from 'supertest'
 import type { Order } from '../models/Order.js'
+import { sendOrderConfirmationEmail } from '../lib/email.js'
 
 const constructEvent = vi.fn((body: Buffer) => JSON.parse(body.toString('utf8')))
 
@@ -95,6 +96,7 @@ function fakeOrder(overrides: Partial<Order> = {}): Order {
     trackingUrl: null,
     discordVerifiedAt: null,
     source: 'direct',
+    duplicatePaymentIntentIds: [],
     ...overrides,
   }
 }
@@ -177,6 +179,106 @@ describe('POST /api/webhooks/stripe — checkout.session.completed idempotency',
     expect(res.status).toBe(200)
     expect(orderRepository.findById).toHaveBeenCalledWith('order-resumed')
     expect(orderRepository.update).toHaveBeenCalledWith('order-resumed', expect.objectContaining({ paymentStatus: 'paid' }))
+  })
+
+  it('resumes fulfillment on retry for an order already marked paid by a prior attempt that crashed before ever calling createOrder — without re-marking payment or re-sending the confirmation email', async () => {
+    const app = buildApp()
+    // Simulates the state left behind by the bug: a first delivery already
+    // got as far as marking the order paid, then died (e.g. productRepository
+    // .findById threw) before ever reaching provider.createOrder — so
+    // fulfillmentStatus is still its untouched initial 'pending'.
+    const order = fakeOrder({
+      id: 'order-stuck',
+      stripeSessionId: 'cs_live_stuck',
+      paymentStatus: 'paid',
+      fulfillmentStatus: 'pending',
+    })
+    orderRepository.findByStripeSessionId.mockResolvedValue(order)
+
+    const event = completedSessionEvent('evt_resume_1', 'cs_live_stuck')
+    const res = await request(app).post('/api/webhooks/stripe').set('Content-Type', 'application/json').send(JSON.stringify(event))
+
+    expect(res.status).toBe(200)
+    expect(res.text).not.toBe('Order already marked paid — skipped.')
+    expect(res.text).not.toBe('Already processed.')
+    // Fulfillment actually ran this time.
+    expect(fulfillmentProvider.createOrder).toHaveBeenCalledTimes(1)
+    expect(orderRepository.update).toHaveBeenCalledWith(
+      'order-stuck',
+      expect.objectContaining({ fulfillmentStatus: 'submitted' }),
+    )
+    // But the payment-marking and confirmation email, which already
+    // succeeded on the earlier attempt, must not happen a second time.
+    expect(orderRepository.update).not.toHaveBeenCalledWith('order-stuck', expect.objectContaining({ paymentStatus: 'paid' }))
+    expect(sendOrderConfirmationEmail).not.toHaveBeenCalled()
+  })
+
+  it('truly skips (no fulfillment re-attempt) once an order is both paid and fulfillment has already been attempted', async () => {
+    const app = buildApp()
+    const order = fakeOrder({
+      id: 'order-done',
+      stripeSessionId: 'cs_live_done',
+      paymentStatus: 'paid',
+      fulfillmentStatus: 'submitted',
+    })
+    orderRepository.findByStripeSessionId.mockResolvedValue(order)
+
+    const event = completedSessionEvent('evt_done_1', 'cs_live_done')
+    const res = await request(app).post('/api/webhooks/stripe').set('Content-Type', 'application/json').send(JSON.stringify(event))
+
+    expect(res.status).toBe(200)
+    expect(fulfillmentProvider.createOrder).not.toHaveBeenCalled()
+  })
+
+  it('flags a genuinely different payment_intent on an already-settled order as a duplicate payment, without auto-refunding or re-fulfilling', async () => {
+    const app = buildApp()
+    const order = fakeOrder({
+      id: 'order-dup',
+      stripeSessionId: 'cs_live_dup',
+      paymentStatus: 'paid',
+      fulfillmentStatus: 'submitted',
+      stripePaymentIntentId: 'pi_original',
+    })
+    orderRepository.findByStripeSessionId.mockResolvedValue(order)
+    orderRepository.update.mockResolvedValue({ ...order, duplicatePaymentIntentIds: ['pi_second_charge'] })
+
+    const event = {
+      id: 'evt_dup_charge_1',
+      type: 'checkout.session.completed',
+      data: {
+        object: {
+          id: 'cs_live_dup',
+          payment_status: 'paid',
+          payment_intent: 'pi_second_charge',
+          customer_details: { email: 'buyer@example.com' },
+          shipping_details: null,
+          metadata: {},
+        },
+      },
+    }
+    const res = await request(app).post('/api/webhooks/stripe').set('Content-Type', 'application/json').send(JSON.stringify(event))
+
+    expect(res.status).toBe(200)
+    expect(fulfillmentProvider.createOrder).not.toHaveBeenCalled()
+    expect(orderRepository.update).toHaveBeenCalledWith('order-dup', { duplicatePaymentIntentIds: ['pi_second_charge'] })
+  })
+
+  it('does not flag a redelivery of the same payment_intent as a duplicate payment', async () => {
+    const app = buildApp()
+    const order = fakeOrder({
+      id: 'order-redelivered',
+      stripeSessionId: 'cs_live_redelivered',
+      paymentStatus: 'paid',
+      fulfillmentStatus: 'submitted',
+      stripePaymentIntentId: 'pi_1',
+    })
+    orderRepository.findByStripeSessionId.mockResolvedValue(order)
+
+    const event = completedSessionEvent('evt_redelivery_1', 'cs_live_redelivered')
+    const res = await request(app).post('/api/webhooks/stripe').set('Content-Type', 'application/json').send(JSON.stringify(event))
+
+    expect(res.status).toBe(200)
+    expect(orderRepository.update).not.toHaveBeenCalled()
   })
 })
 

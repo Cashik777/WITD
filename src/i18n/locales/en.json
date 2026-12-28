@@ -60,7 +60,7 @@
     "freeShippingUnlocked": "You've unlocked free shipping",
     "subtotal": "Subtotal",
     "free": "Free",
-    "shippingLine": "Shipping: {{amount}} · taxes calculated at checkout.",
+    "shippingLine": "Shipping: {{amount}} · no sales tax charged.",
     "checkoutWithTotal": "Checkout {{total}}",
     "continueShopping": "Continue Shopping",
     "viewFullCart": "View Full Cart",
@@ -132,7 +132,7 @@
     "ratingSummary": "{{average}} / 5 · {{count}} {{unit}}",
     "review": "review",
     "reviews": "reviews",
-    "noReviews": "No reviews yet — you'd be the first. This is the First Drop; come back once it's out in the world.",
+    "noReviews": "No reviews yet — be the first to leave one. Check the size guide before you order to find your best fit.",
     "ratingFit": "{{rating}} / 5 · fit: {{fitRating}}"
   },
   "newsletter": {
@@ -163,7 +163,7 @@
     "symbolTitle": "The Symbol",
     "symbolBody": "Three arcs, one center. The arcs are the raw material of perception — what gets fed in. The bar at the center is the observer, the fixed point that decides what to do with it.",
     "clothesTitle": "The Clothes",
-    "clothesBody": "Heavyweight cotton, boxy fits, and small marks instead of loud logos. Built to be worn daily by people who'd rather the clothes stay quiet and let the wearer do the talking.",
+    "clothesBody": "Heavyweight cotton, true-to-size fits, and small marks instead of loud logos. Built to be worn daily by people who'd rather the clothes stay quiet and let the wearer do the talking.",
     "shippingBody": "Orders ship within 3–5 business days from Toronto, Canada. Domestic shipping is flat-rate; free on orders over $150 CAD. International shipping times vary by destination.",
     "returnsBody": "Unworn items in original condition can be returned within 14 days of delivery. Reach out through the contact details below to start a return."
   },
@@ -237,9 +237,10 @@
     "headCircumference": "Head Circumference",
     "unitInches": "in",
     "unitCm": "cm",
-    "sizeGuideFootnoteTee": "All WITD tees are cut in a boxy, oversized fit. Measurements are body measurements — for a closer fit, size down. Fits are printed per style below the size chart as they're added to the catalog.",
+    "sizeGuideFootnoteTee": "All WITD tees run true to size — these are standard body measurements, so order your usual size.",
     "sizeGuideRunsSmall": "This brand's sizing runs small — US/CA customers should generally order a size up.",
     "sizeGuideOneSizeAdjustable": "One size, adjustable — fits most head sizes.",
+    "sizeGuideOversizedFit": "This style is cut in a relaxed, oversized fit — size down for a closer, more fitted look.",
     "notifyMeSuccess": "You're on the list — we'll email you if {{name}} comes back.",
     "emailPlaceholder": "you@example.com",
     "emailForRestock": "Email for restock notification",

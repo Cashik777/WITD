@@ -16,6 +16,7 @@ interface AdminOrder {
   trackingUrl: string | null
   items: { name: string; size: string; color: string; quantity: number }[]
   source: string
+  duplicatePaymentIntentIds: string[]
 }
 
 // Matches server/src/lib/traffic.ts's KNOWN_SOURCES — kept in sync by hand
@@ -46,6 +47,14 @@ const FULFILLMENT_STATUSES = ['pending', 'submitted', 'in_production', 'shipped'
 // miss while scanning, not just plain text identical to every other status.
 const NEEDS_ATTENTION = new Set(['failed'])
 
+// A second, genuinely different Stripe payment_intent landing on an order
+// that's already paid (see routes/webhooks.ts) — never auto-refunded, so
+// this is the only place it surfaces; an admin has to notice it here and
+// decide whether/how to refund manually.
+function needsAttention(o: AdminOrder): boolean {
+  return NEEDS_ATTENTION.has(o.fulfillmentStatus) || o.duplicatePaymentIntentIds.length > 0
+}
+
 // Tabs across the top of the order list — each is just a filter predicate
 // over the same `orders` array, so switching tabs never refetches anything.
 // Covers both axes admins actually think in: payment (paid/unpaid) and
@@ -53,7 +62,7 @@ const NEEDS_ATTENTION = new Set(['failed'])
 // shipped / finished or dead-ended) — plus "All" and the attention flag.
 const ORDER_TABS: { key: string; label: string; filter: (o: AdminOrder) => boolean }[] = [
   { key: 'all', label: 'All', filter: () => true },
-  { key: 'attention', label: 'Needs Attention', filter: (o) => NEEDS_ATTENTION.has(o.fulfillmentStatus) },
+  { key: 'attention', label: 'Needs Attention', filter: needsAttention },
   { key: 'unpaid', label: 'Unpaid', filter: (o) => o.paymentStatus !== 'paid' },
   { key: 'paid', label: 'Paid', filter: (o) => o.paymentStatus === 'paid' },
   { key: 'unprocessed', label: 'Unprocessed', filter: (o) => o.fulfillmentStatus === 'pending' },
@@ -143,9 +152,7 @@ export default function AdminOrders() {
   // Surface the problem orders at the top rather than relying on someone to
   // scroll through everything — a failed order can otherwise sit buried
   // under a page of normal ones.
-  const sortedOrders = [...orders].sort(
-    (a, b) => Number(NEEDS_ATTENTION.has(b.fulfillmentStatus)) - Number(NEEDS_ATTENTION.has(a.fulfillmentStatus))
-  )
+  const sortedOrders = [...orders].sort((a, b) => Number(needsAttention(b)) - Number(needsAttention(a)))
   const activeFilter = ORDER_TABS.find((t) => t.key === activeTab)?.filter ?? (() => true)
   const visibleOrders = sortedOrders.filter(activeFilter)
 
@@ -212,6 +219,13 @@ export default function AdminOrders() {
                   </p>
                 </div>
               </div>
+              {o.duplicatePaymentIntentIds.length > 0 && (
+                <p className="mt-2 text-xs text-[#E05B4F] font-medium">
+                  Duplicate payment — charged again on top of the original payment. Not refunded automatically; review
+                  and refund manually in Stripe. Extra payment intent{o.duplicatePaymentIntentIds.length > 1 ? 's' : ''}:{' '}
+                  {o.duplicatePaymentIntentIds.join(', ')}
+                </p>
+              )}
               <p className="mt-2 text-xs text-paper/60">
                 {o.items.map((i) => `${i.name} (${i.color}/${i.size}) ×${i.quantity}`).join(', ')}
               </p>

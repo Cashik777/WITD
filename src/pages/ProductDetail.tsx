@@ -6,6 +6,7 @@ import { LL } from '@/components/LL'
 import { useLocale } from '@/hooks/useLocale'
 import { useProducts } from '@/hooks/useProducts'
 import { ProductGallery } from '@/components/ProductGallery'
+import { ProductDetailSkeleton } from '@/components/ProductDetailSkeleton'
 import { ProductInfo, ProductDetailsAccordion } from '@/components/ProductInfo'
 import { ProductGrid } from '@/components/ProductGrid'
 import { Reviews } from '@/components/Reviews'
@@ -81,7 +82,9 @@ export default function ProductDetail() {
     }
   }
 
-  if (!product) return loading || stillResolving ? null : <Navigate to={path('/404')} replace />
+  if (!product) {
+    return loading || stillResolving ? <ProductDetailSkeleton /> : <Navigate to={path('/404')} replace />
+  }
 
   const { name: productName } = localizedProductText(product, locale)
   const related = trimToFullRows(getRelatedProducts(product))
@@ -94,8 +97,8 @@ export default function ProductDetail() {
   const galleryImages = (purchase.color && product.imagesByColor[purchase.color]) || product.images
 
   return (
-    <div className="max-w-content mx-auto px-5 md:px-8 py-8 md:py-12">
-      <nav className="text-xs text-mist mb-8 flex items-center">
+    <div className="max-w-content mx-auto px-5 md:px-8 pt-5 md:pt-12 pb-8 md:pb-12">
+      <nav className="text-xs text-mist mb-5 md:mb-8 flex items-center">
         <button
           onClick={goBack}
           aria-label={t('product.goBack')}
@@ -116,7 +119,7 @@ export default function ProductDetail() {
         <span className="text-paper/70">{productName}</span>
       </nav>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-10 md:gap-16">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-16">
         <ProductGallery images={galleryImages} name={productName} />
         <ProductInfo product={product} purchase={purchase} onOpenGuide={() => setGuideOpen(true)} />
       </div>

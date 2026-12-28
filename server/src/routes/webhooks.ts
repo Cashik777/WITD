@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import { asyncRouter } from '../lib/asyncRouter.js'
 import type { Request } from 'express'
 import { createHmac, timingSafeEqual } from 'crypto'
 import type Stripe from 'stripe'
@@ -14,7 +14,7 @@ import { trafficRepository } from '../data/trafficDb.js'
 import { customerRepository } from '../data/customersDb.js'
 import type { VerificationEmailStatus } from '../models/Customer.js'
 
-export const webhookRouter = Router()
+export const webhookRouter = asyncRouter()
 
 const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET
 
@@ -91,57 +91,109 @@ webhookRouter.post('/stripe', async (req: Request, res) => {
       }
 
       // Idempotency guard #2 — the durable one. If this order was already
-      // marked paid (e.g. a retried webhook), do not fulfill it a second
-      // time.
-      if (order.paymentStatus === 'paid') {
-        return res.status(200).send('Order already marked paid — skipped.')
+      // marked paid AND fulfillment was already attempted (submitted,
+      // failed, or further along), there's truly nothing left to do.
+      //
+      // "paid" alone is NOT enough to skip on, though: an earlier attempt
+      // at this same event could have marked the order paid and then died
+      // before ever reaching the fulfillment step below (a thrown error
+      // anywhere between the paymentStatus update and provider.createOrder
+      // — findById on a flaky DB connection, a process restart, anything).
+      // That left a real paid order stuck at fulfillmentStatus 'pending'
+      // forever, because every retry used to bail out right here before
+      // ever trying fulfillment again. fulfillmentStatus still being
+      // 'pending' (its untouched initial value) is the durable signal that
+      // provider.createOrder was never actually attempted — resume at that
+      // step below instead of re-doing (and double-counting) the
+      // payment-marking and traffic-attribution steps that already
+      // succeeded. This is read fresh from the order on every delivery, so
+      // it resumes correctly even if the server restarted between the two
+      // steps.
+      if (order.paymentStatus === 'paid' && order.fulfillmentStatus !== 'pending') {
+        // A real second charge for an already-settled order (two payable
+        // sessions existing at once, a customer paying twice, etc.) shows up
+        // as a *different* payment_intent than the one already recorded —
+        // as opposed to Stripe simply redelivering the same successful
+        // event again, which carries the same payment_intent every time and
+        // isn't a real extra charge. Flag the genuinely new one for a human
+        // to see in the admin panel; never auto-refund.
+        if (
+          session.payment_intent &&
+          session.payment_intent !== order.stripePaymentIntentId &&
+          !order.duplicatePaymentIntentIds.includes(session.payment_intent)
+        ) {
+          console.error(
+            `DUPLICATE PAYMENT for order ${order.id} (${order.orderNumber}): new payment_intent ` +
+              `${session.payment_intent} differs from the already-recorded ${order.stripePaymentIntentId}. ` +
+              'No refund issued automatically — flagged for manual review.',
+          )
+          await orderRepository
+            .update(order.id, { duplicatePaymentIntentIds: [...order.duplicatePaymentIntentIds, session.payment_intent] })
+            .catch((flagErr) => {
+              console.error(`Failed to flag duplicate payment for order ${order.id}`, flagErr)
+            })
+        }
+        return res.status(200).send('Order already paid and fulfillment already attempted — skipped.')
       }
 
-      if (session.payment_status !== 'paid') {
-        return res.status(200).send('Payment not completed — no action taken.')
-      }
+      let paidOrder = order
+      if (order.paymentStatus !== 'paid') {
+        if (session.payment_status !== 'paid') {
+          return res.status(200).send('Payment not completed — no action taken.')
+        }
 
-      const addr = session.shipping_details?.address
-      const paidOrder = await orderRepository.update(order.id, {
-        paymentStatus: 'paid',
-        stripePaymentIntentId: session.payment_intent ?? null,
-        // Stripe always collects an email on its hosted checkout page, even
-        // when we didn't pre-fill one — this is the authoritative address to
-        // store, since it's what the customer will later prove ownership
-        // with (see verify-purchase in routes/orders.ts).
-        customer: { email: session.customer_details?.email ?? order.customer.email },
-        shippingAddress: addr
-          ? {
-              name: session.shipping_details?.name,
-              line1: addr.line1,
-              line2: addr.line2,
-              city: addr.city,
-              state: addr.state,
-              postalCode: addr.postal_code,
-              country: addr.country,
-            }
-          : null,
-      })
-      if (!paidOrder) {
-        console.error(`Order ${order.id} vanished mid-update — skipping fulfillment.`)
-        return res.status(200).send('Order update failed — skipped fulfillment.')
-      }
-
-      // Attribution: counted exactly once, right here, inside the same
-      // paymentStatus!=='paid' guard above that makes this whole block
-      // idempotent against a retried webhook delivery. Dated by when the
-      // order was actually placed (checkout-session creation), not by
-      // whenever Stripe happened to deliver this webhook.
-      try {
-        await trafficRepository.recordOrder({
-          date: paidOrder.createdAt.slice(0, 10),
-          source: paidOrder.source,
-          items: paidOrder.items,
-          total: paidOrder.total,
-          currency: paidOrder.currency,
+        const addr = session.shipping_details?.address
+        const updated = await orderRepository.update(order.id, {
+          paymentStatus: 'paid',
+          stripePaymentIntentId: session.payment_intent ?? null,
+          // Stripe always collects an email on its hosted checkout page, even
+          // when we didn't pre-fill one — this is the authoritative address to
+          // store, since it's what the customer will later prove ownership
+          // with (see verify-purchase in routes/orders.ts).
+          customer: { email: session.customer_details?.email ?? order.customer.email },
+          shippingAddress: addr
+            ? {
+                name: session.shipping_details?.name,
+                line1: addr.line1,
+                line2: addr.line2,
+                city: addr.city,
+                state: addr.state,
+                postalCode: addr.postal_code,
+                country: addr.country,
+              }
+            : null,
         })
-      } catch (trafficErr) {
-        console.error(`Traffic attribution recording failed for order ${order.id}`, trafficErr)
+        if (!updated) {
+          console.error(`Order ${order.id} vanished mid-update — skipping fulfillment.`)
+          return res.status(200).send('Order update failed — skipped fulfillment.')
+        }
+        paidOrder = updated
+
+        // Attribution: counted exactly once, right here, inside the same
+        // paymentStatus!=='paid' branch above that makes this idempotent
+        // against a retried webhook delivery. Dated by when the order was
+        // actually placed (checkout-session creation), not by whenever
+        // Stripe happened to deliver this webhook.
+        try {
+          await trafficRepository.recordOrder({
+            date: paidOrder.createdAt.slice(0, 10),
+            source: paidOrder.source,
+            items: paidOrder.items,
+            total: paidOrder.total,
+            currency: paidOrder.currency,
+          })
+        } catch (trafficErr) {
+          console.error(`Traffic attribution recording failed for order ${order.id}`, trafficErr)
+        }
+
+        // Same reasoning as fulfillment below: payment already succeeded, so
+        // a failed email send must never throw (which would make Stripe
+        // retry the whole webhook and resubmit fulfillment).
+        try {
+          await sendOrderConfirmationEmail(paidOrder)
+        } catch (emailErr) {
+          console.error(`Order confirmation email failed for order ${order.id}`, emailErr)
+        }
       }
 
       // --- Trigger fulfillment ONLY after confirmed payment. Never earlier. ---
@@ -162,15 +214,6 @@ webhookRouter.post('/stripe', async (req: Request, res) => {
         // instead of throwing, which would make Stripe re-send the webhook.
         console.error(`Fulfillment submission failed for order ${order.id}`, fulfillmentErr)
         await orderRepository.update(order.id, { fulfillmentStatus: 'failed' })
-      }
-
-      // Same reasoning as fulfillment above: payment already succeeded, so a
-      // failed email send must never throw (which would make Stripe retry
-      // the whole webhook and resubmit fulfillment).
-      try {
-        await sendOrderConfirmationEmail(paidOrder)
-      } catch (emailErr) {
-        console.error(`Order confirmation email failed for order ${order.id}`, emailErr)
       }
     }
 

@@ -17,7 +17,13 @@ export function ColorSelector({ colors, selected, onSelect }: ColorSelectorProps
         {t('product.color')}
         {selected ? ` — ${colorLabel(selected)}` : ''}
       </span>
-      <div className="flex flex-wrap gap-2.5">
+      {/* Mobile: a horizontally-scrollable single row instead of wrapping —
+          a product with 15-20 colors (several of this catalog's hoodies do)
+          wrapped to 3 rows on a narrow screen, pushing the size selector and
+          Add to Cart button noticeably further down the page before the
+          customer ever sees them. Desktop has the width to spare, so it
+          keeps wrapping there instead of scrolling. */}
+      <div className="flex flex-nowrap md:flex-wrap gap-2.5 overflow-x-auto md:overflow-visible pb-1 -mx-5 px-5 md:mx-0 md:px-0">
         {colors.map((color) => (
           <button
             key={color}

@@ -60,7 +60,7 @@
     "freeShippingUnlocked": "Has desbloqueado el envío gratis",
     "subtotal": "Subtotal",
     "free": "Gratis",
-    "shippingLine": "Envío: {{amount}} · los impuestos se calculan al finalizar la compra.",
+    "shippingLine": "Envío: {{amount}} · no se cobran impuestos de venta.",
     "checkoutWithTotal": "Finalizar compra {{total}}",
     "continueShopping": "Seguir comprando",
     "viewFullCart": "Ver carrito completo",
@@ -132,7 +132,7 @@
     "ratingSummary": "{{average}} / 5 · {{count}} {{unit}}",
     "review": "opinión",
     "reviews": "opiniones",
-    "noReviews": "Aún no hay opiniones — serías el primero. Esta es la Primera Colección; vuelve una vez que esté en el mundo.",
+    "noReviews": "Aún no hay opiniones — sé el primero en dejar una. Revisa la guía de tallas antes de pedir para encontrar tu talla ideal.",
     "ratingFit": "{{rating}} / 5 · talle: {{fitRating}}"
   },
   "newsletter": {
@@ -163,7 +163,7 @@
     "symbolTitle": "El Símbolo",
     "symbolBody": "Tres arcos, un centro. Los arcos son la materia prima de la percepción — lo que entra. La barra en el centro es el observador, el punto fijo que decide qué hacer con ello.",
     "clothesTitle": "La Ropa",
-    "clothesBody": "Algodón de peso pesado, cortes amplios, y pequeñas marcas en lugar de logos ruidosos. Hecha para ser usada a diario por quienes prefieren que la ropa se mantenga discreta y deje hablar a quien la lleva.",
+    "clothesBody": "Algodón de peso pesado, cortes fieles a la talla, y pequeñas marcas en lugar de logos ruidosos. Hecha para ser usada a diario por quienes prefieren que la ropa se mantenga discreta y deje hablar a quien la lleva.",
     "shippingBody": "Los pedidos se envían dentro de 3–5 días hábiles desde Toronto, Canadá. El envío nacional tiene tarifa fija; gratis en pedidos superiores a 150 $ CAD. Los tiempos de envío internacional varían según el destino.",
     "returnsBody": "Los artículos sin usar y en su estado original pueden devolverse dentro de los 14 días posteriores a la entrega. Contáctanos a través de los datos de contacto a continuación para iniciar una devolución."
   },
@@ -237,9 +237,10 @@
     "unitInches": "pulg",
     "unitCm": "cm",
     "length": "Largo",
-    "sizeGuideFootnoteTee": "Todas las camisetas WITD tienen un corte amplio y cuadrado. Las medidas son medidas corporales — para un ajuste más entallado, elige una talla menos. Los cortes se indican por modelo debajo de la tabla de tallas a medida que se añaden al catálogo.",
+    "sizeGuideFootnoteTee": "Todas las camisetas WITD tallan normal — son medidas corporales estándar, así que pide tu talla habitual.",
     "sizeGuideRunsSmall": "Esta marca talla pequeño — generalmente conviene pedir una talla más.",
     "sizeGuideOneSizeAdjustable": "Talla única, ajustable — se adapta a la mayoría de los contornos de cabeza.",
+    "sizeGuideOversizedFit": "Este modelo tiene un corte amplio y oversize — elige una talla menos para un ajuste más entallado.",
     "notifyMeSuccess": "Estás en la lista — te enviaremos un correo si {{name}} vuelve a estar disponible.",
     "emailPlaceholder": "tu@ejemplo.com",
     "emailForRestock": "Correo para notificación de reposición",

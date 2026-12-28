@@ -60,7 +60,7 @@
     "freeShippingUnlocked": "Kostenloser Versand freigeschaltet",
     "subtotal": "Zwischensumme",
     "free": "Kostenlos",
-    "shippingLine": "Versand: {{amount}} · Steuern werden an der Kasse berechnet.",
+    "shippingLine": "Versand: {{amount}} · keine Umsatzsteuer berechnet.",
     "checkoutWithTotal": "Zur Kasse {{total}}",
     "continueShopping": "Weiter einkaufen",
     "viewFullCart": "Vollständigen Warenkorb anzeigen",
@@ -132,7 +132,7 @@
     "ratingSummary": "{{average}} / 5 · {{count}} {{unit}}",
     "review": "Bewertung",
     "reviews": "Bewertungen",
-    "noReviews": "Noch keine Bewertungen — Sie wären die/der Erste. Dies ist der erste Drop; kommen Sie zurück, sobald er draußen in der Welt ist.",
+    "noReviews": "Noch keine Bewertungen — seien Sie die/der Erste. Schauen Sie vor der Bestellung in die Größentabelle, um die passende Größe zu finden.",
     "ratingFit": "{{rating}} / 5 · Passform: {{fitRating}}"
   },
   "newsletter": {
@@ -163,7 +163,7 @@
     "symbolTitle": "Das Symbol",
     "symbolBody": "Drei Bögen, ein Mittelpunkt. Die Bögen sind der Rohstoff der Wahrnehmung — was einfließt. Der Balken in der Mitte ist der Beobachter, der feste Punkt, der entscheidet, was damit zu tun ist.",
     "clothesTitle": "Die Kleidung",
-    "clothesBody": "Schweres Baumwollgewebe, kastige Schnitte und kleine Markierungen statt lauter Logos. Gemacht, um täglich von Menschen getragen zu werden, die lieber wollen, dass die Kleidung still bleibt und den Träger sprechen lässt.",
+    "clothesBody": "Schweres Baumwollgewebe, passgenaue Schnitte und kleine Markierungen statt lauter Logos. Gemacht, um täglich von Menschen getragen zu werden, die lieber wollen, dass die Kleidung still bleibt und den Träger sprechen lässt.",
     "shippingBody": "Bestellungen werden innerhalb von 3–5 Werktagen aus Toronto, Kanada, versandt. Der Inlandsversand hat einen Pauschalpreis; kostenlos ab Bestellungen über 150 $ CAD. Internationale Versandzeiten variieren je nach Ziel.",
     "returnsBody": "Ungetragene Artikel im Originalzustand können innerhalb von 14 Tagen nach Lieferung zurückgesendet werden. Wenden Sie sich über die unten stehenden Kontaktdaten, um eine Rücksendung zu starten."
   },
@@ -237,9 +237,10 @@
     "unitInches": "Zoll",
     "unitCm": "cm",
     "length": "Länge",
-    "sizeGuideFootnoteTee": "Alle WITD-T-Shirts sind in einem kastigen, übergroßen Schnitt geschnitten. Die Maße sind Körpermaße — für eine engere Passform wählen Sie eine Größe kleiner. Passformen werden pro Modell unterhalb der Größentabelle angegeben, sobald sie dem Katalog hinzugefügt werden.",
+    "sizeGuideFootnoteTee": "Alle WITD-T-Shirts fallen normal aus — das sind Standard-Körpermaße, bestellen Sie also Ihre gewohnte Größe.",
     "sizeGuideRunsSmall": "Diese Marke fällt klein aus — in der Regel eine Größe größer bestellen.",
     "sizeGuideOneSizeAdjustable": "Einheitsgröße, verstellbar — passt für die meisten Kopfgrößen.",
+    "sizeGuideOversizedFit": "Dieses Modell ist in einem lockeren, übergroßen Schnitt geschnitten — wählen Sie eine Größe kleiner für eine engere Passform.",
     "notifyMeSuccess": "Sie stehen auf der Liste — wir benachrichtigen Sie per E-Mail, wenn {{name}} wieder vorrätig ist.",
     "emailPlaceholder": "sie@beispiel.de",
     "emailForRestock": "E-Mail für Nachbestellungs-Benachrichtigung",

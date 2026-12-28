@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import { asyncRouter } from '../lib/asyncRouter.js'
 import rateLimit from 'express-rate-limit'
 import { stripe, isStripeConfigured } from '../lib/stripe.js'
 import { productRepository } from '../data/productsDb.js'
@@ -14,7 +14,7 @@ import { getLiveAvailability } from '../lib/printfulStock.js'
 import { rateLimitKey } from '../lib/rateLimit.js'
 import { resolveSource } from '../lib/traffic.js'
 
-export const checkoutRouter = Router()
+export const checkoutRouter = asyncRouter()
 
 // Belt-and-suspenders: today the only two coupon-creation paths hardcode
 // 20% ('game') and 10% ('newsletter_welcome'), so 35% ('game' + a future
@@ -296,6 +296,7 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
       // an earlier page view) — never trusted from the request body, since
       // this is the figure that ends up in sales-attribution reporting.
       source: resolveSource(req, res, {}),
+      duplicatePaymentIntentIds: [],
     }
 
     const combinedCouponLabel = [appliedCouponCode, appliedWelcomeCouponCode].filter(Boolean).join('+') || null
@@ -383,6 +384,25 @@ async function buildSessionParams(args: {
   }
 }
 
+type ResumeResult = { status: number; body: Record<string, unknown> }
+
+// Coalesces concurrent resume requests for the same order (a double-click,
+// or two open tabs both resuming at once) into a single actual run — the
+// second caller just awaits and reuses the first caller's in-flight result
+// instead of racing it with its own independent Stripe session creation,
+// which could otherwise leave two payable sessions open for one order.
+const inFlightResumes = new Map<string, Promise<ResumeResult>>()
+
+async function withResumeLock(orderNumber: string, run: () => Promise<ResumeResult>): Promise<ResumeResult> {
+  const existing = inFlightResumes.get(orderNumber)
+  if (existing) return existing
+  const promise = run().finally(() => {
+    inFlightResumes.delete(orderNumber)
+  })
+  inFlightResumes.set(orderNumber, promise)
+  return promise
+}
+
 // A customer who opened Stripe Checkout and then backed out/closed the tab
 // leaves behind a `pending` order (see the comment above — it's written
 // before Stripe redirect) with no way back to payment. This re-opens a fresh
@@ -390,17 +410,42 @@ async function buildSessionParams(args: {
 // dead end — it's ownership-checked by email so one customer can't resume
 // another's order by guessing an order number.
 checkoutRouter.post('/checkout/resume/:orderNumber', checkoutLimiter, requireCustomer, async (req: CustomerRequest, res) => {
+  const customerEmail = req.customer!.email
+  const { status, body } = await withResumeLock(req.params.orderNumber, () => resumeCheckoutOrder(req.params.orderNumber, customerEmail))
+  res.status(status).json(body)
+})
+
+// Re-claims a coupon code an order already recorded as applied, for a
+// resumed checkout session. Returns null (dropping the coupon entirely) if
+// the code no longer exists, or if it's genuinely held by someone else now
+// and markUsed (an atomic "UPDATE ... WHERE used = false") fails to claim
+// it back — see the long comment at the call site for why a previously-
+// applied coupon can't just be trusted to still be "ours".
+async function reclaimCouponForResume(
+  code: string | null,
+  email: string | undefined,
+): Promise<{ code: string; percentOff: number } | null> {
+  if (!code || !email) return null
+  const existing = await couponRepository.findByCode(code)
+  if (!existing) return null
+  const alreadyMine = existing.used && existing.usedByEmail?.toLowerCase() === email.toLowerCase()
+  if (alreadyMine) return { code, percentOff: existing.percentOff }
+  const claimed = await couponRepository.markUsed(code, email)
+  return claimed ? { code, percentOff: existing.percentOff } : null
+}
+
+async function resumeCheckoutOrder(orderNumber: string, customerEmail: string): Promise<ResumeResult> {
   try {
     if (!isStripeConfigured || !stripe) {
-      return res.status(503).json({ error: 'Stripe is not connected yet.' })
+      return { status: 503, body: { error: 'Stripe is not connected yet.' } }
     }
 
-    const order = await orderRepository.findByOrderNumber(req.params.orderNumber)
-    if (!order || order.customer.email?.toLowerCase() !== req.customer!.email.toLowerCase()) {
-      return res.status(404).json({ error: 'Order not found.' })
+    const order = await orderRepository.findByOrderNumber(orderNumber)
+    if (!order || order.customer.email?.toLowerCase() !== customerEmail.toLowerCase()) {
+      return { status: 404, body: { error: 'Order not found.' } }
     }
     if (order.paymentStatus !== 'pending') {
-      return res.status(400).json({ error: 'This order has already been paid or is no longer payable.' })
+      return { status: 400, body: { error: 'This order has already been paid or is no longer payable.' } }
     }
     // A pending order from before checkout switched to CAD-only (see
     // SHIPPING_POLICY comment above) has its item prices in whatever
@@ -408,7 +453,7 @@ checkoutRouter.post('/checkout/resume/:orderNumber', checkoutLimiter, requireCus
     // same number as CAD, which is wrong for a USD/EUR-priced old order.
     // Safer to ask for a fresh cart than risk an incorrect charge.
     if (order.currency !== 'CAD') {
-      return res.status(400).json({ error: 'This order is outdated — please add these items to your cart again to check out.' })
+      return { status: 400, body: { error: 'This order is outdated — please add these items to your cart again to check out.' } }
     }
 
     // The old session this order still points at may already be paid (a
@@ -424,15 +469,47 @@ checkoutRouter.post('/checkout/resume/:orderNumber', checkoutLimiter, requireCus
       try {
         const oldSession = await stripe.checkout.sessions.retrieve(order.stripeSessionId)
         if (oldSession.payment_status === 'paid' || oldSession.status === 'complete') {
-          return res.status(409).json({ error: 'This order has already been paid — refresh your order history in a moment.' })
+          return { status: 409, body: { error: 'This order has already been paid — refresh your order history in a moment.' } }
         }
         if (oldSession.status === 'open') {
-          await stripe.checkout.sessions.expire(order.stripeSessionId).catch((expireErr) => {
-            // Already moved out of "open" between our check and this call
-            // (e.g. paid in that instant) — the fresh re-read right below
-            // catches that case instead of trusting this call to.
+          // Expiring the old session fires Stripe's checkout.session.expired
+          // webhook almost immediately, which can land and finish before
+          // the orderRepository.update(...stripeSessionId) success path
+          // below ever runs — so that webhook can still see this order's
+          // *old* session id and release any coupon tied to it, even though
+          // this resume is just about to reuse that exact coupon. Rather
+          // than chase that timing (stripeSessionId is NOT NULL + UNIQUE in
+          // Postgres, so there's no safe placeholder to point it at in the
+          // meantime), the coupon re-claim below (reclaimCouponForResume)
+          // is what actually closes this: it always re-validates and
+          // re-marks the coupon used from scratch, so it doesn't matter
+          // whether — or why — it was released in the gap.
+          try {
+            await stripe.checkout.sessions.expire(order.stripeSessionId)
+          } catch (expireErr) {
+            // The most likely cause of expire() itself failing: the session
+            // moved out of "open" in the gap between the retrieve() above and
+            // this call — i.e. the customer paid in that exact instant, and
+            // Stripe now refuses to expire an already-completed session. Our
+            // own database's paymentStatus can't be trusted to catch this —
+            // the webhook for that payment may not have landed/finished
+            // processing yet, so freshOrder.paymentStatus below could still
+            // read 'pending' even though Stripe already has real money.
+            // Re-retrieve from Stripe itself to find out for certain.
             console.error(`Could not expire old Stripe session for order ${order.id}`, expireErr)
-          })
+            try {
+              const recheck = await stripe.checkout.sessions.retrieve(order.stripeSessionId)
+              if (recheck.payment_status === 'paid' || recheck.status === 'complete') {
+                return { status: 409, body: { error: 'This order has already been paid — refresh your order history in a moment.' } }
+              }
+            } catch (recheckErr) {
+              // Genuinely unknown status now — refuse to issue a second
+              // payable session rather than risk a double charge on an order
+              // that may have just been paid.
+              console.error(`Could not re-check old Stripe session status for order ${order.id}`, recheckErr)
+              return { status: 503, body: { error: "Could not verify this order's payment status. Please try again in a moment." } }
+            }
+          }
         }
       } catch (err) {
         console.error(`Could not check old Stripe session for order ${order.id}`, err)
@@ -444,7 +521,42 @@ checkoutRouter.post('/checkout/resume/:orderNumber', checkoutLimiter, requireCus
     // customer who just paid must never get a second payable session.
     const freshOrder = await orderRepository.findById(order.id)
     if (!freshOrder || freshOrder.paymentStatus !== 'pending') {
-      return res.status(400).json({ error: 'This order has already been paid or is no longer payable.' })
+      return { status: 400, body: { error: 'This order has already been paid or is no longer payable.' } }
+    }
+
+    // The order's coupon(s) may have been silently released since this order
+    // was created — most commonly by the checkout.session.expired webhook's
+    // coupon-release logic (see webhooks.ts), including the exact race this
+    // comment used to warn about: expire() above can trigger that webhook
+    // almost immediately, and it can be processed before the
+    // orderRepository.update(...stripeSessionId) a few lines below ever
+    // runs, so it still sees this order's *old* session id and releases the
+    // coupon anyway. A released coupon is available to anyone, so this
+    // resumed session must not just assume it's still "ours" — reclaim it
+    // the same way the original checkout did, and only honor the discount
+    // for whichever code(s) that actually succeeds for.
+    const [primaryCoupon, secondaryCoupon] = await Promise.all([
+      reclaimCouponForResume(freshOrder.couponCode, freshOrder.customer.email),
+      reclaimCouponForResume(freshOrder.secondaryCouponCode, freshOrder.customer.email),
+    ])
+    const combinedPercentOff = (primaryCoupon?.percentOff ?? 0) + (secondaryCoupon?.percentOff ?? 0)
+    const couponLabel = [primaryCoupon?.code, secondaryCoupon?.code].filter(Boolean).join('+') || null
+
+    // If a coupon dropped out (someone else claimed it in the gap), the
+    // order's own recorded discount/total must reflect what will actually
+    // be charged — same formula used at original order creation.
+    if (primaryCoupon?.code !== freshOrder.couponCode || secondaryCoupon?.code !== freshOrder.secondaryCouponCode) {
+      const discount = combinedPercentOff > 0 ? Math.round(freshOrder.subtotal * (combinedPercentOff / 100) * 100) / 100 : 0
+      await orderRepository.update(freshOrder.id, {
+        couponCode: primaryCoupon?.code ?? null,
+        secondaryCouponCode: secondaryCoupon?.code ?? null,
+        discount,
+        total: freshOrder.subtotal - discount + freshOrder.shipping,
+      })
+      freshOrder.couponCode = primaryCoupon?.code ?? null
+      freshOrder.secondaryCouponCode = secondaryCoupon?.code ?? null
+      freshOrder.discount = discount
+      freshOrder.total = freshOrder.subtotal - discount + freshOrder.shipping
     }
 
     const session = await stripe.checkout.sessions.create(
@@ -453,16 +565,16 @@ checkoutRouter.post('/checkout/resume/:orderNumber', checkoutLimiter, requireCus
         shipping: freshOrder.shipping,
         email: freshOrder.customer.email,
         orderId: freshOrder.id,
-        percentOff: freshOrder.subtotal > 0 ? (freshOrder.discount / freshOrder.subtotal) * 100 : 0,
-        couponCode: [freshOrder.couponCode, freshOrder.secondaryCouponCode].filter(Boolean).join('+') || null,
+        percentOff: combinedPercentOff,
+        couponCode: couponLabel,
       }),
     )
 
     await orderRepository.update(freshOrder.id, { stripeSessionId: session.id })
 
-    res.json({ url: session.url })
+    return { status: 200, body: { url: session.url } }
   } catch (err) {
     console.error('resume-checkout failed', err)
-    res.status(500).json({ error: 'Could not resume checkout. Please try again.' })
+    return { status: 500, body: { error: 'Could not resume checkout. Please try again.' } }
   }
-})
+}

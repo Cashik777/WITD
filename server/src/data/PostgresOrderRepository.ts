@@ -38,6 +38,7 @@ const MIGRATE_SQL = `
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS stripe_payment_intent_id TEXT;
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'direct';
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS secondary_coupon_code TEXT;
+  ALTER TABLE orders ADD COLUMN IF NOT EXISTS duplicate_payment_intent_ids TEXT[] NOT NULL DEFAULT '{}';
   CREATE INDEX IF NOT EXISTS idx_orders_payment_intent_id ON orders(stripe_payment_intent_id);
   CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_order_number ON orders(order_number);
 `
@@ -70,6 +71,7 @@ function rowToOrder(row: Record<string, unknown>): Order {
     trackingUrl: (row.tracking_url as string | null) ?? null,
     discordVerifiedAt: row.discord_verified_at ? (row.discord_verified_at as Date).toISOString() : null,
     source: (row.source as Order['source'] | null) ?? 'direct',
+    duplicatePaymentIntentIds: (row.duplicate_payment_intent_ids as string[] | null) ?? [],
   }
 }
 
@@ -147,8 +149,8 @@ export class PostgresOrderRepository implements OrderRepository {
         id, order_number, stripe_session_id, payment_status, fulfillment_status, customer_email,
         items, subtotal, discount, coupon_code, secondary_coupon_code, shipping, tax, total, currency, shipping_address,
         created_at, updated_at, fulfillment_provider, fulfillment_order_id, tracking_number, tracking_url, discord_verified_at, locale,
-        stripe_payment_intent_id, source
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26)`,
+        stripe_payment_intent_id, source, duplicate_payment_intent_ids
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27)`,
       [
         order.id,
         order.orderNumber,
@@ -176,6 +178,7 @@ export class PostgresOrderRepository implements OrderRepository {
         order.locale,
         order.stripePaymentIntentId,
         order.source,
+        order.duplicatePaymentIntentIds,
       ]
     )
     return order
@@ -191,7 +194,8 @@ export class PostgresOrderRepository implements OrderRepository {
         stripe_session_id = $2, payment_status = $3, fulfillment_status = $4, customer_email = $5,
         shipping_address = $6, updated_at = $7, fulfillment_provider = $8,
         fulfillment_order_id = $9, tracking_number = $10, tracking_url = $11, discord_verified_at = $12,
-        stripe_payment_intent_id = $13
+        stripe_payment_intent_id = $13, coupon_code = $14, secondary_coupon_code = $15, discount = $16,
+        total = $17, duplicate_payment_intent_ids = $18
       WHERE id = $1`,
       [
         id,
@@ -207,6 +211,11 @@ export class PostgresOrderRepository implements OrderRepository {
         updated.trackingUrl,
         updated.discordVerifiedAt,
         updated.stripePaymentIntentId,
+        updated.couponCode,
+        updated.secondaryCouponCode,
+        updated.discount,
+        updated.total,
+        updated.duplicatePaymentIntentIds,
       ]
     )
     return updated
