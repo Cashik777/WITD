@@ -8,6 +8,7 @@ dist-ssr
 server/node_modules
 server/dist
 server/.env
+server/.secrets/
 *.tsbuildinfo
 /vite.config.js
 /vite.config.d.ts

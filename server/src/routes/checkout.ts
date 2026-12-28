@@ -254,6 +254,10 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
       return res.status(400).json({ error: 'That code has already been used.' })
     }
     if (welcomeCoupon.code && !(await couponRepository.markUsed(welcomeCoupon.code, email))) {
+      // The game coupon (if any) was just claimed above, but this request is
+      // about to fail and no order/session will exist to redeem it against —
+      // give it back rather than burning it for nothing.
+      if (gameCoupon.code) await couponRepository.release(gameCoupon.code).catch(() => {})
       return res.status(400).json({ error: 'That welcome code has already been used.' })
     }
 
@@ -295,12 +299,22 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
     }
 
     const combinedCouponLabel = [appliedCouponCode, appliedWelcomeCouponCode].filter(Boolean).join('+') || null
-    const session = await stripe.checkout.sessions.create(
-      await buildSessionParams({ items, shipping, email, orderId, percentOff, couponCode: combinedCouponLabel }),
-    )
 
-    order.stripeSessionId = session.id
-    await orderRepository.create(order)
+    let session: Awaited<ReturnType<typeof stripe.checkout.sessions.create>>
+    try {
+      session = await stripe.checkout.sessions.create(
+        await buildSessionParams({ items, shipping, email, orderId, percentOff, couponCode: combinedCouponLabel }),
+      )
+      order.stripeSessionId = session.id
+      await orderRepository.create(order)
+    } catch (err) {
+      // Neither a Stripe session nor an order row exists for these claims —
+      // give any claimed coupon(s) back rather than silently burning them on
+      // a request that never produced anything to redeem them against.
+      if (appliedCouponCode) await couponRepository.release(appliedCouponCode).catch(() => {})
+      if (appliedWelcomeCouponCode) await couponRepository.release(appliedWelcomeCouponCode).catch(() => {})
+      throw err
+    }
 
     res.json({ url: session.url })
   } catch (err) {
@@ -397,18 +411,54 @@ checkoutRouter.post('/checkout/resume/:orderNumber', checkoutLimiter, requireCus
       return res.status(400).json({ error: 'This order is outdated — please add these items to your cart again to check out.' })
     }
 
+    // The old session this order still points at may already be paid (a
+    // webhook just hasn't landed yet, or the customer still has that tab
+    // open) — opening a second payable session here without checking would
+    // risk charging the customer twice for the same order. Check its live
+    // status at Stripe first, and retire it if it's still open so the old
+    // Checkout link can never be completed later (see webhooks.ts's
+    // checkout.session.expired handler for why that's safe for any coupon
+    // tied to this order — it only releases a coupon for the session that's
+    // still the order's *current* one, which this one no longer will be).
+    if (order.stripeSessionId) {
+      try {
+        const oldSession = await stripe.checkout.sessions.retrieve(order.stripeSessionId)
+        if (oldSession.payment_status === 'paid' || oldSession.status === 'complete') {
+          return res.status(409).json({ error: 'This order has already been paid — refresh your order history in a moment.' })
+        }
+        if (oldSession.status === 'open') {
+          await stripe.checkout.sessions.expire(order.stripeSessionId).catch((expireErr) => {
+            // Already moved out of "open" between our check and this call
+            // (e.g. paid in that instant) — the fresh re-read right below
+            // catches that case instead of trusting this call to.
+            console.error(`Could not expire old Stripe session for order ${order.id}`, expireErr)
+          })
+        }
+      } catch (err) {
+        console.error(`Could not check old Stripe session for order ${order.id}`, err)
+      }
+    }
+
+    // Re-read after the check/expire above — a webhook for the old
+    // session's payment could have landed in that brief window, and a
+    // customer who just paid must never get a second payable session.
+    const freshOrder = await orderRepository.findById(order.id)
+    if (!freshOrder || freshOrder.paymentStatus !== 'pending') {
+      return res.status(400).json({ error: 'This order has already been paid or is no longer payable.' })
+    }
+
     const session = await stripe.checkout.sessions.create(
       await buildSessionParams({
-        items: order.items,
-        shipping: order.shipping,
-        email: order.customer.email,
-        orderId: order.id,
-        percentOff: order.subtotal > 0 ? (order.discount / order.subtotal) * 100 : 0,
-        couponCode: [order.couponCode, order.secondaryCouponCode].filter(Boolean).join('+') || null,
+        items: freshOrder.items,
+        shipping: freshOrder.shipping,
+        email: freshOrder.customer.email,
+        orderId: freshOrder.id,
+        percentOff: freshOrder.subtotal > 0 ? (freshOrder.discount / freshOrder.subtotal) * 100 : 0,
+        couponCode: [freshOrder.couponCode, freshOrder.secondaryCouponCode].filter(Boolean).join('+') || null,
       }),
     )
 
-    await orderRepository.update(order.id, { stripeSessionId: session.id })
+    await orderRepository.update(freshOrder.id, { stripeSessionId: session.id })
 
     res.json({ url: session.url })
   } catch (err) {

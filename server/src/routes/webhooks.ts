@@ -4,6 +4,7 @@ import { createHmac, timingSafeEqual } from 'crypto'
 import type Stripe from 'stripe'
 import { stripe, isStripeConfigured } from '../lib/stripe.js'
 import { orderRepository } from '../data/db.js'
+import { couponRepository } from '../data/couponsDb.js'
 import { productRepository } from '../data/productsDb.js'
 import { getFulfillmentProvider } from '../lib/fulfillment/index.js'
 import { sendOrderConfirmationEmail, sendInProductionEmail, sendShippingNotificationEmail, sendDeliveredEmail } from '../lib/email.js'
@@ -43,7 +44,16 @@ webhookRouter.post('/stripe', async (req: Request, res) => {
     return res.status(400).send('Invalid signature.')
   }
 
-  // Idempotency guard #1 — duplicate delivery of the same event id.
+  // Idempotency guard #1 — duplicate delivery of the same event id. Added
+  // *before* processing so two genuinely concurrent deliveries of the same
+  // event can't both slip through the gap before either has written
+  // anything (Set.add is synchronous, so there's no await between the check
+  // and the add for a second delivery to race into). Removed again in the
+  // catch block below: if processing actually fails, this must not block a
+  // later retry of the *same* event id from Stripe, or a failed attempt
+  // would permanently wedge the order at "no action taken" forever (Stripe
+  // would keep retrying, but every retry would be short-circuited to
+  // "Already processed" right here before ever touching the order again).
   if (seenEventIds.has(event.id)) {
     return res.status(200).send('Already processed.')
   }
@@ -60,9 +70,21 @@ webhookRouter.post('/stripe', async (req: Request, res) => {
           name?: string
           address?: { line1?: string; line2?: string; city?: string; state?: string; postal_code?: string; country?: string }
         }
+        metadata?: { orderId?: string }
       }
 
-      const order = await orderRepository.findByStripeSessionId(session.id)
+      // /checkout/resume (routes/checkout.ts) opens a fresh Checkout Session
+      // for a pending order and overwrites order.stripeSessionId with the
+      // new one — so a completed-payment webhook for the *old* session (a
+      // customer who still had that tab open, or paid it a moment before the
+      // new one was created) would no longer find the order by session id.
+      // The order's own id is also carried in the session's metadata from
+      // creation (see buildSessionParams) and never changes, so fall back to
+      // that rather than silently dropping a real payment.
+      let order = await orderRepository.findByStripeSessionId(session.id)
+      if (!order && session.metadata?.orderId) {
+        order = await orderRepository.findById(session.metadata.orderId)
+      }
       if (!order) {
         console.error(`Webhook for unknown session ${session.id} — no matching order.`)
         return res.status(200).send('No matching order — ignored.')
@@ -152,6 +174,33 @@ webhookRouter.post('/stripe', async (req: Request, res) => {
       }
     }
 
+    if (event.type === 'checkout.session.expired') {
+      // A customer who opened Checkout and never paid — Stripe expires the
+      // session (24h by default) and tells us here. The coupon code(s)
+      // claimed at session-creation time (markUsed in routes/checkout.ts)
+      // were never actually spent on anything; give them back so the
+      // customer isn't punished for abandoning checkout. A re-check against
+      // its own expiresAt still applies on the next attempt (validateCoupon),
+      // so a 'game' coupon that's since passed its own 1hr lifetime stays
+      // correctly rejected regardless of this release.
+      const session = event.data.object as { id: string; metadata?: { orderId?: string } }
+      let order = await orderRepository.findByStripeSessionId(session.id)
+      if (!order && session.metadata?.orderId) {
+        order = await orderRepository.findById(session.metadata.orderId)
+      }
+      // The stripeSessionId equality check matters: /checkout/resume
+      // replaces a pending order's session with a new one and explicitly
+      // expires the old one at Stripe (see routes/checkout.ts) — that
+      // deliberate expiry must NOT release the coupon out from under a
+      // customer who is actively paying via the *new* session right now.
+      // Only release when the expiring session is still the order's current
+      // one and nothing has been paid yet.
+      if (order && order.paymentStatus === 'pending' && order.stripeSessionId === session.id) {
+        if (order.couponCode) await couponRepository.release(order.couponCode)
+        if (order.secondaryCouponCode) await couponRepository.release(order.secondaryCouponCode)
+      }
+    }
+
     if (event.type === 'charge.refunded') {
       const charge = event.data.object as {
         payment_intent?: string | null
@@ -175,6 +224,12 @@ webhookRouter.post('/stripe', async (req: Request, res) => {
     res.status(200).send('OK')
   } catch (err) {
     console.error('Webhook handling failed', err)
+    // Let a genuine Stripe retry of this same event actually reprocess it —
+    // see the comment on guard #1 above. Whatever step actually succeeded
+    // before the failure stays done (e.g. the order may already be marked
+    // paid); the durable paymentStatus!=='paid' guard makes a reprocessed
+    // attempt safe either way.
+    seenEventIds.delete(event.id)
     res.status(500).send('Internal error.')
   }
 })

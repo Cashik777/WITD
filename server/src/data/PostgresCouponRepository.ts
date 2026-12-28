@@ -97,4 +97,12 @@ export class PostgresCouponRepository implements CouponRepository {
     )
     return rows[0] ? rowToCoupon(rows[0]) : null
   }
+
+  async release(code: string): Promise<void> {
+    await this.ready
+    await this.pool.query(
+      `UPDATE coupons SET used = false, used_by_email = NULL, used_at = NULL WHERE code = $1`,
+      [code.toUpperCase()]
+    )
+  }
 }
