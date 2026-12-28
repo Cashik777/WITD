@@ -165,7 +165,7 @@
     "clothesTitle": "La Ropa",
     "clothesBody": "Algodón de peso pesado, cortes fieles a la talla, y pequeñas marcas en lugar de logos ruidosos. Hecha para ser usada a diario por quienes prefieren que la ropa se mantenga discreta y deje hablar a quien la lleva.",
     "shippingBody": "Los pedidos se envían dentro de 3–5 días hábiles desde Toronto, Canadá. El envío nacional tiene tarifa fija; gratis en pedidos superiores a 150 $ CAD. Los tiempos de envío internacional varían según el destino.",
-    "returnsBody": "Los artículos sin usar y en su estado original pueden devolverse dentro de los 14 días posteriores a la entrega. Contáctanos a través de los datos de contacto a continuación para iniciar una devolución."
+    "returnsBody": "Los artículos sin usar y en su estado original pueden devolverse dentro de los {{days}} días posteriores a la entrega — contáctanos a través de los datos de contacto a continuación y nos encargamos de todo."
   },
   "communityPage": {
     "title": "Más que ropa.",

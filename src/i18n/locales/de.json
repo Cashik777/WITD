@@ -165,7 +165,7 @@
     "clothesTitle": "Die Kleidung",
     "clothesBody": "Schweres Baumwollgewebe, passgenaue Schnitte und kleine Markierungen statt lauter Logos. Gemacht, um täglich von Menschen getragen zu werden, die lieber wollen, dass die Kleidung still bleibt und den Träger sprechen lässt.",
     "shippingBody": "Bestellungen werden innerhalb von 3–5 Werktagen aus Toronto, Kanada, versandt. Der Inlandsversand hat einen Pauschalpreis; kostenlos ab Bestellungen über 150 $ CAD. Internationale Versandzeiten variieren je nach Ziel.",
-    "returnsBody": "Ungetragene Artikel im Originalzustand können innerhalb von 14 Tagen nach Lieferung zurückgesendet werden. Wenden Sie sich über die unten stehenden Kontaktdaten, um eine Rücksendung zu starten."
+    "returnsBody": "Ungetragene Artikel im Originalzustand können innerhalb von {{days}} Tagen nach Lieferung zurückgesendet werden — wenden Sie sich über die unten stehenden Kontaktdaten an uns, wir kümmern uns darum."
   },
   "communityPage": {
     "title": "Mehr als Kleidung.",

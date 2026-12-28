@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { WitdSymbol } from '@/components/WitdSymbol'
 import { useLocale } from '@/hooks/useLocale'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
+import { store } from '@/lib/store'
 
 // Focuses (scales up, brightens) whichever philosophy section is centered
 // in the viewport as the page scrolls, and dims the rest — makes reading
@@ -98,7 +99,9 @@ export default function About() {
       <section id="returns" className="border-t border-line scroll-mt-20">
         <div className="max-w-content mx-auto px-5 md:px-8 py-16 grid md:grid-cols-[1fr_2fr] gap-8 md:gap-16">
           <h2 className="text-xs tracking-widest uppercase text-mist">{t('footer.returns')}</h2>
-          <p className="text-sm text-paper/70 max-w-xl leading-relaxed">{t('about.returnsBody')}</p>
+          <p className="text-sm text-paper/70 max-w-xl leading-relaxed">
+            {t('about.returnsBody', { days: store.returnWindowDays })}
+          </p>
         </div>
       </section>
 

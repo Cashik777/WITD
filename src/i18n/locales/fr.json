@@ -165,7 +165,7 @@
     "clothesTitle": "Les Vêtements",
     "clothesBody": "Coton épais, coupes fidèles à la taille, et petites marques plutôt que des logos criards. Conçus pour être portés au quotidien par ceux qui préfèrent que les vêtements restent discrets et laissent celui qui les porte parler.",
     "shippingBody": "Les commandes sont expédiées en 3 à 5 jours ouvrables depuis Toronto, Canada. La livraison nationale est à tarif fixe ; gratuite pour les commandes de plus de 150 $ CAD. Les délais de livraison internationale varient selon la destination.",
-    "returnsBody": "Les articles non portés et en état d'origine peuvent être retournés dans les 14 jours suivant la livraison. Contactez-nous via les coordonnées ci-dessous pour démarrer un retour."
+    "returnsBody": "Les articles non portés et en état d'origine peuvent être retournés dans les {{days}} jours suivant la livraison — contactez-nous via les coordonnées ci-dessous, et on s'en occupe."
   },
   "communityPage": {
     "title": "Plus que des vêtements.",

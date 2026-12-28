@@ -165,7 +165,7 @@
     "clothesTitle": "The Clothes",
     "clothesBody": "Heavyweight cotton, true-to-size fits, and small marks instead of loud logos. Built to be worn daily by people who'd rather the clothes stay quiet and let the wearer do the talking.",
     "shippingBody": "Orders ship within 3–5 business days from Toronto, Canada. Domestic shipping is flat-rate; free on orders over $150 CAD. International shipping times vary by destination.",
-    "returnsBody": "Unworn items in original condition can be returned within 14 days of delivery. Reach out through the contact details below to start a return."
+    "returnsBody": "Unworn items in their original condition can be returned within {{days}} days of delivery — reach out through the contact details below and we'll take care of it."
   },
   "communityPage": {
     "title": "More than clothing.",
