@@ -1,8 +1,8 @@
-import { Router } from 'express'
+import { asyncRouter } from '../lib/asyncRouter.js'
 import { orderRepository } from '../data/db.js'
 import { verifyOrderState, exchangeCodeForToken, addMemberToGuildWithRole, guildChannelUrl } from '../lib/discord.js'
 
-export const discordAuthRouter = Router()
+export const discordAuthRouter = asyncRouter()
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173'
 
 // Discord redirects the browser here after the customer approves the OAuth

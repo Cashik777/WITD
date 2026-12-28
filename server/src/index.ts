@@ -23,6 +23,7 @@ import { sitemapRouter } from './routes/sitemap.js'
 import { trackRouter } from './routes/track.js'
 import { isStripeConfigured } from './lib/stripe.js'
 import { isAuthConfigured } from './lib/auth.js'
+import { createSsrCatchAllHandler } from './lib/ssrRouteHandler.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const app = express()
@@ -96,11 +97,29 @@ app.use(sitemapRouter)
 // the frontend instead and this block is a no-op.
 const distPath = path.resolve(__dirname, '../../dist')
 if (existsSync(distPath)) {
-  app.use(express.static(distPath))
-  app.get(/^(?!\/api).*/, (_req, res) => {
-    res.sendFile(path.join(distPath, 'index.html'))
-  })
+  // index: false matters here — express.static's default behavior serves
+  // index.html directly (bypassing everything below) for any directory-like
+  // request, which silently swallowed "/", "/fr", "/de", and "/es" before
+  // this was added, since those never reached the SSR-meta/404 handler at
+  // all. Every actual asset (hashed JS/CSS, /products/**, favicons) still
+  // has a real file path and is served normally either way.
+  app.use(express.static(distPath, { index: false }))
+  app.get(/^(?!\/api).*/, createSsrCatchAllHandler(distPath))
 }
+
+// Final safety net — catches whatever a wrapped async handler (see
+// lib/asyncRouter.ts) passes to next(err): a thrown error, a rejected
+// promise, a database outage, anything. Without this, Express's own
+// default error handler would still respond safely (it never crashes the
+// process on its own), but this keeps the response generic and the log
+// line consistent instead of depending on Express's default formatting.
+// Must be registered last — Express only treats a 4-arg function as error
+// middleware, and only reaches it via next(err).
+app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error('Unhandled request error', err)
+  if (res.headersSent) return
+  res.status(500).json({ error: 'Internal server error.' })
+})
 
 app.listen(PORT, () => {
   console.log(`WITD server listening on http://localhost:${PORT}`)

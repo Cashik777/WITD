@@ -1,8 +1,8 @@
-import { Router } from 'express'
+import { asyncRouter } from '../lib/asyncRouter.js'
 import { productRepository } from '../data/productsDb.js'
 import { getLiveAvailability } from '../lib/printfulStock.js'
 
-export const productsRouter = Router()
+export const productsRouter = asyncRouter()
 
 productsRouter.get('/products', async (_req, res) => {
   const products = await productRepository.findAll()
@@ -29,7 +29,12 @@ productsRouter.get('/products/by-slug/:slug', async (req, res) => {
 // 'public', this same link keeps working instead of going stale.
 productsRouter.get('/products/by-collection/:collection', async (req, res) => {
   const products = await productRepository.findAll()
-  const collection = decodeURIComponent(req.params.collection)
+  // req.params.collection is already decoded by Express's own router — a
+  // second decodeURIComponent() here used to throw a URIError on a
+  // malformed segment (e.g. a literal "%25..." that decodes once into an
+  // incomplete escape), which crashed the whole process since Express 4
+  // never catches a rejection from an async handler (see lib/asyncRouter.ts).
+  const collection = req.params.collection
   res.json({ products: products.filter((p) => p.collection === collection) })
 })
 

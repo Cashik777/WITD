@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import { asyncRouter } from '../lib/asyncRouter.js'
 import rateLimit from 'express-rate-limit'
 import { timingSafeEqual } from 'crypto'
 import { userRepository } from '../data/usersDb.js'
@@ -6,7 +6,7 @@ import { hashPassword, verifyPassword, signSession, isAuthConfigured } from '../
 import { requireAdmin, SESSION_COOKIE, type AdminRequest } from '../lib/requireAdmin.js'
 import { rateLimitKey } from '../lib/rateLimit.js'
 
-export const adminAuthRouter = Router()
+export const adminAuthRouter = asyncRouter()
 
 const COOKIE_MAX_AGE = 7 * 24 * 60 * 60 * 1000
 const isHttps = (process.env.FRONTEND_URL || '').startsWith('https')

@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import { asyncRouter } from '../lib/asyncRouter.js'
 import multer from 'multer'
 import { randomUUID } from 'crypto'
 import { requireAdmin } from '../lib/requireAdmin.js'
@@ -25,7 +25,7 @@ import { issueAndSendCode } from './account.js'
 import type { Product } from '../models/Product.js'
 import type { Order } from '../models/Order.js'
 
-export const adminRouter = Router()
+export const adminRouter = asyncRouter()
 adminRouter.use(requireAdmin)
 
 adminRouter.get('/health', async (_req, res) => {

@@ -1,7 +1,7 @@
-import { Router } from 'express'
+import { asyncRouter } from '../lib/asyncRouter.js'
 import { productRepository } from '../data/productsDb.js'
 
-export const sitemapRouter = Router()
+export const sitemapRouter = asyncRouter()
 
 const SITE = 'https://wakeinthedream.com'
 

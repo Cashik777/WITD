@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import { asyncRouter } from '../lib/asyncRouter.js'
 import { randomUUID } from 'crypto'
 import rateLimit from 'express-rate-limit'
 import { subscribeToNewsletter, isNewsletterConfigured, isNewNewsletterContact, sendNewsletterWelcomeEmail } from '../lib/email.js'
@@ -6,7 +6,7 @@ import { couponRepository } from '../data/couponsDb.js'
 import { generateCouponCode } from '../lib/couponCode.js'
 import { rateLimitKey } from '../lib/rateLimit.js'
 
-export const newsletterRouter = Router()
+export const newsletterRouter = asyncRouter()
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const WELCOME_PERCENT_OFF = 10

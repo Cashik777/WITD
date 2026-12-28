@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import { asyncRouter } from '../lib/asyncRouter.js'
 import rateLimit from 'express-rate-limit'
 import { customerRepository } from '../data/customersDb.js'
 import { orderRepository } from '../data/db.js'
@@ -17,7 +17,7 @@ import {
   codeMatches,
 } from '../lib/verificationCode.js'
 
-export const accountRouter = Router()
+export const accountRouter = asyncRouter()
 
 // Customer accounts have no existing IP-based throttle at all — login is a
 // credential-stuffing target, register/resend-code both trigger a real

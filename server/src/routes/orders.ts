@@ -1,10 +1,10 @@
-import { Router } from 'express'
+import { asyncRouter } from '../lib/asyncRouter.js'
 import rateLimit from 'express-rate-limit'
 import { orderRepository } from '../data/db.js'
 import { isDiscordConfigured, signOrderState, buildAuthorizeUrl } from '../lib/discord.js'
 import { rateLimitKey } from '../lib/rateLimit.js'
 
-export const ordersRouter = Router()
+export const ordersRouter = asyncRouter()
 
 // Unauthenticated, matches by order number + email — the order number has
 // real entropy (WITD- plus 6 chars from a 31-char alphabet, see

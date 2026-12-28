@@ -1,9 +1,9 @@
-import { Router } from 'express'
+import { asyncRouter } from '../lib/asyncRouter.js'
 import type { Request } from 'express'
 import nacl from 'tweetnacl'
 import { discordGameRepository } from '../data/discordGameDb.js'
 
-export const discordInteractionsRouter = Router()
+export const discordInteractionsRouter = asyncRouter()
 
 const PUBLIC_KEY = process.env.DISCORD_PUBLIC_KEY
 

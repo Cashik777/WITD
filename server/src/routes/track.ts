@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import { asyncRouter } from '../lib/asyncRouter.js'
 import rateLimit from 'express-rate-limit'
 import { productRepository } from '../data/productsDb.js'
 import { trafficRepository } from '../data/trafficDb.js'
@@ -6,7 +6,7 @@ import { resolveSource } from '../lib/traffic.js'
 import { rateLimitKey } from '../lib/rateLimit.js'
 import { SESSION_COOKIE } from '../lib/requireAdmin.js'
 
-export const trackRouter = Router()
+export const trackRouter = asyncRouter()
 
 // Generous, not a checkout-grade limit: a single page visit can fire several
 // of these in a row (visit + product_view + add_to_cart), and this must

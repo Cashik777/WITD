@@ -1,7 +1,7 @@
-import { Router } from 'express'
+import { asyncRouter } from '../lib/asyncRouter.js'
 import { categoryRepository } from '../data/categoriesDb.js'
 
-export const categoriesRouter = Router()
+export const categoriesRouter = asyncRouter()
 
 categoriesRouter.get('/categories', async (_req, res) => {
   const categories = await categoryRepository.findAll()

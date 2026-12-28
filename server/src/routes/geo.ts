@@ -1,6 +1,6 @@
-import { Router } from 'express'
+import { asyncRouter } from '../lib/asyncRouter.js'
 
-export const geoRouter = Router()
+export const geoRouter = asyncRouter()
 
 // Render's domain is fronted by Cloudflare (confirmed via response headers on
 // wakeinthedream.com), which sets cf-ipcountry on every request for free —

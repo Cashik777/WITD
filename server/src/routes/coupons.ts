@@ -1,4 +1,4 @@
-import { Router } from 'express'
+import { asyncRouter } from '../lib/asyncRouter.js'
 import { randomUUID } from 'crypto'
 import rateLimit from 'express-rate-limit'
 import { couponRepository } from '../data/couponsDb.js'
@@ -6,7 +6,7 @@ import { generateCouponCode } from '../lib/couponCode.js'
 import { rateLimitKey } from '../lib/rateLimit.js'
 import type { Coupon } from '../models/Coupon.js'
 
-export const couponsRouter = Router()
+export const couponsRouter = asyncRouter()
 
 const VALID_FOR_MS = 60 * 60 * 1000 // 1 hour — keeps it feeling like a live reward, not a code to stockpile
 
