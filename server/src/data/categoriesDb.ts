@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto'
+import { readFileSync } from 'fs'
 import type { Category } from '../models/Category.js'
 import { PostgresCategoryRepository } from './PostgresCategoryRepository.js'
 
@@ -25,8 +26,15 @@ export function seedCategories(): Category[] {
   }))
 }
 
+// Local QA only, see the matching SEED_PRODUCTS_FILE note in productsDb.ts.
+function inMemorySeed(): Category[] {
+  const file = process.env.SEED_CATEGORIES_FILE
+  if (!file) return seedCategories()
+  return (JSON.parse(readFileSync(file, 'utf8')) as { categories: Category[] }).categories
+}
+
 class InMemoryCategoryRepository implements CategoryRepository {
-  private categories = new Map<string, Category>(seedCategories().map((c) => [c.id, c]))
+  private categories = new Map<string, Category>(inMemorySeed().map((c) => [c.id, c]))
 
   async ping(): Promise<boolean> {
     return true

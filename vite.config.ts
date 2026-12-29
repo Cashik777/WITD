@@ -1,13 +1,75 @@
-import { defineConfig } from 'vite'
+import type { Plugin } from 'vite'
+import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
+import { readFileSync } from 'fs'
 import path from 'path'
 
+const LOCALES = ['en', 'fr', 'de', 'es']
+// English category name (what the catalog stores) → its key in the files.
+const CATEGORY_KEYS: Record<string, string> = {
+  'T-Shirts': 'categoryTShirts',
+  Hoodies: 'categoryHoodies',
+  Sweatpants: 'categorySweatpants',
+  Accessories: 'categoryAccessories',
+}
+
+// The server writes page titles and descriptions into the HTML that search
+// engines and link previews read (server/src/lib/seo.ts). This hands it the
+// storefront's own translations, so there is no second copy to keep in step.
+function seoStrings(): Plugin {
+  return {
+    name: 'witd-seo-strings',
+    apply: 'build',
+    generateBundle() {
+      // For the pictures of shared results (server/src/lib/sharePicture.ts).
+      this.emitFile({
+        type: 'asset',
+        fileName: 'seo/photo-cuts.json',
+        source: readFileSync(path.resolve(__dirname, 'src/data/photoCuts.json'), 'utf8'),
+      })
+      for (const locale of LOCALES) {
+        const all = JSON.parse(readFileSync(path.resolve(__dirname, `src/i18n/locales/${locale}.json`), 'utf8'))
+        this.emitFile({
+          type: 'asset',
+          fileName: `seo/${locale}.json`,
+          source: JSON.stringify({
+            meta: all.meta,
+            themes: Object.fromEntries(
+              Object.entries(all.themes as Record<string, { name: string; body: string }>).map(([id, { name, body }]) => [
+                id,
+                { name, body },
+              ])
+            ),
+            categories: Object.fromEntries(Object.entries(CATEGORY_KEYS).map(([name, key]) => [name, all.filters[key]])),
+            quiz: {
+              shareText: all.quiz.shareText,
+              wear: Object.fromEntries(Object.entries(all.quiz.wear as Record<string, { as: string }>).map(([id, w]) => [id, w.as])),
+            },
+          }),
+        })
+      }
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), seoStrings()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        // Changes far less often than the site's own code, so returning
+        // visitors keep it cached across deploys.
+        manualChunks: { vendor: ['react', 'react-dom', 'react-router-dom', 'i18next', 'react-i18next'] },
+      },
+    },
+  },
+  test: {
+    include: ['src/**/*.test.ts'],
   },
   server: {
     port: 5173,

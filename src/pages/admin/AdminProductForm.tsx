@@ -440,6 +440,10 @@ export default function AdminProductForm() {
               {flag}
             </label>
           ))}
+          <p className="basis-full text-xs text-mist">
+            The storefront no longer reads these three boxes: “New” follows the date a piece was added, and featured pieces and
+            bestsellers are chosen under Homepage. To add a piece to an idea, give it a tag such as “theme:freedom”.
+          </p>
         </div>
 
         <div>

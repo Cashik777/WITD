@@ -2,7 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { WitdSymbol } from '@/components/WitdSymbol'
 import { useLocale } from '@/hooks/useLocale'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
-import { store } from '@/lib/store'
+import { CONTACT_EMAIL, shippingPolicy, store } from '@/lib/store'
+import { formatPrice } from '@/lib/format'
+import { ManifestoSection } from '@/components/ManifestoSection'
+import { LL } from '@/components/LL'
 
 // Focuses (scales up, brightens) whichever philosophy section is centered
 // in the viewport as the page scrolls, and dims the rest — makes reading
@@ -35,7 +38,7 @@ function FocusSection({ children, className = '' }: { children: ReactNode; class
       ref={ref}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className={`transition-all duration-500 ease-witd ${focused ? 'opacity-100 scale-100' : 'opacity-45 scale-[0.96]'} ${className}`}
+      className={`transition-all duration-500 ease-witd ${focused ? 'opacity-100 scale-100' : 'opacity-60 scale-[0.98]'} ${className}`}
     >
       {children}
     </div>
@@ -45,6 +48,7 @@ function FocusSection({ children, className = '' }: { children: ReactNode; class
 export default function About() {
   const { t } = useLocale()
   useDocumentMeta(t('meta.aboutTitle'), t('meta.aboutDescription'))
+  const policy = shippingPolicy()
   return (
     <div>
       <section className="max-w-content mx-auto px-5 md:px-8 pt-16 pb-20 md:pt-24 md:pb-28">
@@ -89,10 +93,20 @@ export default function About() {
         </FocusSection>
       </section>
 
+      <ManifestoSection />
+
       <section id="shipping" className="border-t border-line scroll-mt-20">
         <div className="max-w-content mx-auto px-5 md:px-8 py-16 grid md:grid-cols-[1fr_2fr] gap-8 md:gap-16">
           <h2 className="text-xs tracking-widest uppercase text-mist">{t('footer.shipping')}</h2>
-          <p className="text-sm text-paper/70 max-w-xl leading-relaxed">{t('about.shippingBody')}</p>
+          <p className="text-sm text-paper/70 max-w-xl leading-relaxed">
+            {t('about.shippingBody', {
+              min: store.fulfillmentDaysMin,
+              max: store.fulfillmentDaysMax,
+              flat: formatPrice(policy.shippingFlatRate, 'CAD'),
+              threshold: formatPrice(policy.freeShippingThreshold, 'CAD'),
+              shipsTo: t('store.shipsTo'),
+            })}
+          </p>
         </div>
       </section>
 
@@ -108,7 +122,14 @@ export default function About() {
       <section id="contact" className="border-t border-line scroll-mt-20">
         <div className="max-w-content mx-auto px-5 md:px-8 py-16 grid md:grid-cols-[1fr_2fr] gap-8 md:gap-16">
           <h2 className="text-xs tracking-widest uppercase text-mist">{t('footer.contact')}</h2>
-          <p className="text-sm text-paper/70 max-w-xl leading-relaxed">hello@wakeinthedream.com</p>
+          <p className="text-sm text-paper/70 max-w-xl leading-relaxed">
+            <a href={`mailto:${CONTACT_EMAIL}`} className="text-paper underline underline-offset-4">
+              {CONTACT_EMAIL}
+            </a>
+            <LL to="/help" className="block mt-3 py-1 w-fit text-paper underline underline-offset-4">
+              {t('product.moreHelp')}
+            </LL>
+          </p>
         </div>
       </section>
     </div>

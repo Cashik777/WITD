@@ -29,8 +29,9 @@ export const store = {
   returnWindowDays: 14,
   fulfillmentDaysMin: 3,
   fulfillmentDaysMax: 5,
-  shipsTo: 'Canada, USA & Europe',
 }
+
+export const CONTACT_EMAIL = 'hello@wakeinthedream.com'
 
 export function shippingPolicy() {
   return SHIPPING_POLICY

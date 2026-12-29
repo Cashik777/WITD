@@ -134,3 +134,48 @@ in from user-reported issues, all pushed and confirmed live:
   customers in production won't receive an actual email yet. Set `RESEND_API_KEY` (and optionally
   `EMAIL_FROM`, defaults to `WITD <onboarding@resend.dev>`) as a Render env var to turn on real sending —
   Resend's free tier needs no domain verification if sending from `onboarding@resend.dev`.
+
+## Update (2026-12-28): storefront rebuild
+
+- **What the site shows first is a setting, not code.** Admin > Homepage (`/admin/homepage`, stored in the
+  `site_settings` table, defaults in `server/src/lib/merchandising.ts`) holds the hero piece, New Drop, Featured,
+  shop order, bestsellers, "show the back first" and how many days NEW lasts. NEW comes from `createdAt`;
+  BESTSELLER is only ever what the owner lists there.
+- **Hero garment:** a piece needs cut-outs in `public/assets/hero/<slug>-{front,back}-{520,820,1240}.webp` and an
+  entry in `src/data/hero.ts`. Without them its normal photo is used.
+- **Specs** live in `src/lib/garmentSpecs.ts`, checked against the supplier. A new product shows none until it is
+  listed there or tagged `blank:<key>`; themes work the same way (`src/lib/themes.ts` or a `theme:<key>` tag).
+- **Photos on a model** are files, not database rows, listed in `src/data/wornPhotos.json`. Four pieces come from the
+  Printful archives in Downloads (`scripts/build_worn_photos.py`), 53 from Printful's mockup generator. The print must
+  sit exactly where the shop's flat photo shows it, so its place is measured, never guessed. Hoodie prints are wider
+  than the area Printful draws on a model (it cuts them off), so those are laid onto photos of the blank hoodie.
+  Printful has no model photos for Ancient Dream, The Freedom to Choose and Sunwashed Trucker Cap.
+- **Garment photos are cut tight**, so anything that shows one uses the `photo-air` class (src/styles/index.css) for
+  an even margin. Photos on a model don't get it. A color without its own photo on a model borrows the closest color's,
+  with "Shown in …" on it (`otherColor`, src/lib/productPhotos.ts).
+- **The backdrop behind a garment** is CSS, not part of the photo: `photoCut(base)` (src/lib/photoCut.ts) gives the
+  tile class and the garment's outline. It is one color for every garment; a thin light along the outline (`cut-light`,
+  around the `<img>`) keeps black ones visible. The lines are a fractal drawn from the piece's slug, its kind set by
+  the main theme (src/lib/fractal.ts), and appear after the photo (`Backdrop.tsx`, `useFractal.ts`).
+  Keep them still, soft, and made of
+  few plain shapes, with lines as wide as the gaps between them (the width is worked out per drawing): moving, thin or
+  dense lines gave the owner sore eyes. New products need nothing: an upload with a transparent background saves its
+  outline too (server/src/lib/cutOut.ts). A bulk script must call `uploadProductImage` from server/dist/lib/r2.js
+  instead of a copy of it, or its photos keep the old plain background. `scripts/build_photo_cuts.py` covers the
+  photos from before that.
+- **The quiz** (`src/lib/quiz.ts`, `/discover`) answers two things: a theme and a kind of garment
+  (`?result=time&wear=hoodies`). The result is two shelves of products, not a
+  single pick. `QuizMark` draws one line of the logo per question, so its line count must match; the order is dealt anew every time. All seven questions
+  are answered in one place (`Quiz.tsx`, same on the homepage and `/discover`), lying in one grid cell so the page
+  never changes height. The mark is drawn on a hoodie without a print (`public/assets/quiz/`, put together from the
+  store's own midweight hoodie photos, framed exactly like them). The move to the result goes through `smoothly()`
+  (src/lib/smoothly.ts): same tile, so the print of the piece they got seems to come up on the hoodie.
+- **Sharing a result** (`ShareResult.tsx`, `src/lib/shareResult.ts`): plain links to each network's own post page, no
+  scripts of theirs. Instagram and TikTok take no links, so they get a 9:16 picture drawn in the browser. A shared link
+  carries `&piece=<slug>`; the server gives it its own title and picture (`server/src/lib/sharePicture.ts`, served as
+  `/api/share/<slug>/card.jpg` and `garment.webp`). Links always point to the live address, also from a local copy.
+- **Filters live in the address** (`src/lib/catalogUrl.ts`). `BrowserRouter` runs with `useTransitions={false}` on
+  purpose; see the note in `src/main.tsx`.
+- Every UI string goes in all four `src/i18n/locales/*.json`; a test fails if one is missing. Only English is
+  bundled, the rest load on demand.
+- Tests: `npm test` in the root and in `server/`. Never point a test at `server/.env`: the Stripe key is live.

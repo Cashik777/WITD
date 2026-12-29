@@ -48,6 +48,9 @@
         ]
       }
     </script>
+    <!-- The catalog every page is built from: asked for right away instead of
+         after the scripts have loaded. Must match src/context/ProductsContext.tsx. -->
+    <link rel="preload" as="fetch" href="/api/products?view=storefront" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <!-- Loaded non-render-blocking: preload fetches the CSS at high priority

@@ -1,6 +1,7 @@
 import { LL } from './LL'
 import { CommunityVisual } from './CommunityVisual'
 import { useLocale } from '@/hooks/useLocale'
+import { trackEvent } from '@/lib/track'
 
 export function CommunitySection() {
   const { t } = useLocale()
@@ -12,6 +13,7 @@ export function CommunitySection() {
           <p className="mt-4 text-sm text-paper/70 max-w-md leading-relaxed">{t('community.joinBody')}</p>
           <LL
             to="/community"
+            onClick={() => trackEvent('community_interaction', 'home')}
             className="inline-block mt-7 px-7 py-3.5 border border-paper/50 text-paper text-xs tracking-widest uppercase hover:border-paper transition-colors"
           >
             {t('community.enterCommunity')}

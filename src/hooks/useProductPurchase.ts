@@ -8,12 +8,19 @@ import { sizesAvailableForColor } from '@/lib/variantAvailability'
 // Shared selection + add-to-cart/buy-now logic so the main product form and
 // the sticky mobile buy bar (which mirrors it once you've scrolled past the
 // real one) can't drift out of sync.
-export function useProductPurchase(product: Product | undefined) {
-  const [color, setColor] = useState<string | null>(null)
+// `initialColor` comes from the address (?color=), so a card, a shared link or
+// a search result can open the page on the color it showed.
+export function useProductPurchase(product: Product | undefined, initialColor?: string | null) {
+  // Null until somebody picks one. The color to show is worked out while
+  // rendering, so the page never draws once without a color and then jumps.
+  const [pickedColor, setColor] = useState<string | null>(null)
+  const startColor =
+    initialColor && product?.colors.includes(initialColor) ? initialColor : (product?.colors[0] ?? null)
+  const color = pickedColor && product?.colors.includes(pickedColor) ? pickedColor : startColor
   const [size, setSize] = useState<string | null>(null)
   const [needsSize, setNeedsSize] = useState(false)
   const [liveAvailability, setLiveAvailability] = useState<Record<string, boolean> | null>(null)
-  const { addItem, openCart } = useCart()
+  const { addItem } = useCart()
   const navigate = useNavigate()
   const { path } = useLocale()
 
@@ -34,6 +41,7 @@ export function useProductPurchase(product: Product | undefined) {
     return () => {
       cancelled = true
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product?.id])
 
   // The live check can resolve after the customer already picked a size —
@@ -45,19 +53,15 @@ export function useProductPurchase(product: Product | undefined) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [liveAvailability])
 
-  // useState's initializer only runs on mount — on a direct/fresh page load
-  // (as opposed to client-side navigation from an already-loaded page),
-  // ProductsContext is often still fetching on that first render, so
-  // `product` is undefined and `product?.colors[0]` would be permanently
-  // locked to null. Re-derive it once the product (or a different product,
-  // via the related-items grid) actually loads. Also resets the size choice
-  // so switching products doesn't carry over a stale selection.
+  // A different product (via the related-items grid) or a different color in
+  // the address starts over, so no choice carries over from the last one.
   useEffect(() => {
     if (!product) return
-    setColor(product.colors[0] ?? null)
+    setColor(null)
     setSize(null)
     setNeedsSize(false)
-  }, [product?.id])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?.id, initialColor])
 
   const soldOut = product?.availability === 'sold_out'
 
@@ -79,6 +83,9 @@ export function useProductPurchase(product: Product | undefined) {
   const requireSelection = () => {
     if (!size) {
       setNeedsSize(true)
+      const picker = document.getElementById('size-selector')
+      picker?.scrollIntoView({ block: 'center' })
+      picker?.querySelector<HTMLButtonElement>('button[data-size]:not([disabled])')?.focus({ preventScroll: true })
       return false
     }
     return true
@@ -87,12 +94,11 @@ export function useProductPurchase(product: Product | undefined) {
   const addToCart = () => {
     if (!product || !requireSelection() || !color) return
     addItem(product, size!, color, 1)
-    openCart()
   }
 
   const buyNow = () => {
     if (!product || !requireSelection() || !color) return
-    addItem(product, size!, color, 1)
+    addItem(product, size!, color, 1, false)
     navigate(path('/checkout'))
   }
 

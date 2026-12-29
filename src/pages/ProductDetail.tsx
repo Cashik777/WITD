@@ -1,4 +1,4 @@
-import { useParams, Navigate, useNavigate, useLocation } from 'react-router-dom'
+import { useParams, Navigate, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import type { Product } from '@/types/product'
 import { track } from '@/lib/track'
@@ -7,7 +7,7 @@ import { useLocale } from '@/hooks/useLocale'
 import { useProducts } from '@/hooks/useProducts'
 import { ProductGallery } from '@/components/ProductGallery'
 import { ProductDetailSkeleton } from '@/components/ProductDetailSkeleton'
-import { ProductInfo, ProductDetailsAccordion } from '@/components/ProductInfo'
+import { ProductInfo, ProductStory } from '@/components/ProductInfo'
 import { ProductGrid } from '@/components/ProductGrid'
 import { Reviews } from '@/components/Reviews'
 import { StickyMobileBuyBar } from '@/components/StickyMobileBuyBar'
@@ -16,7 +16,10 @@ import { useRecentlyViewed } from '@/hooks/useRecentlyViewed'
 import { useProductPurchase } from '@/hooks/useProductPurchase'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { localizedProductText } from '@/lib/productText'
-import { useCategoryLabel } from '@/hooks/useFilterLabels'
+import { useCategoryLabel, useFilterLabels } from '@/hooks/useFilterLabels'
+import { galleryPhotos } from '@/lib/productPhotos'
+import { slugify } from '@/lib/catalogUrl'
+import { ProductsLoadError } from '@/components/ProductGrid'
 
 // ProductGrid is a 4-column grid at desktop width (2 on mobile, 3 on
 // tablet) — a count like 5 or 9 renders one full row plus a single
@@ -32,7 +35,7 @@ function trimToFullRows<T>(items: T[]): T[] {
 }
 
 export default function ProductDetail() {
-  const { getProductBySlug, getRelatedProducts, loading, fetchProductBySlugDirect } = useProducts()
+  const { getProductBySlug, getRelatedProducts, loading, error, fetchProductBySlugDirect } = useProducts()
   const { slug } = useParams<{ slug: string }>()
   const listedProduct = slug ? getProductBySlug(slug) : undefined
   // An unlisted (early-access) product never shows up in the general
@@ -40,6 +43,8 @@ export default function ProductDetail() {
   // it, fall back to fetching this one slug directly — the only way its
   // page resolves for someone who has the link. Never merged into the
   // shared products array, so it stays out of the shop grid/search.
+  const [searchParams] = useSearchParams()
+  const { colorLabel } = useFilterLabels()
   const [directProduct, setDirectProduct] = useState<Product | null | undefined>(undefined)
   useEffect(() => {
     if (listedProduct || loading || !slug) return
@@ -54,7 +59,7 @@ export default function ProductDetail() {
   const product = listedProduct ?? directProduct ?? undefined
   const stillResolving = !listedProduct && !loading && directProduct === undefined
   const recentlyViewedRaw = useRecentlyViewed(product?.id)
-  const purchase = useProductPurchase(product)
+  const purchase = useProductPurchase(product, searchParams.get('color'))
   const [guideOpen, setGuideOpen] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
@@ -83,6 +88,9 @@ export default function ProductDetail() {
   }
 
   if (!product) {
+    // Not being able to ask is different from the answer being "no such
+    // product": only the second one is a 404.
+    if (error) return <ProductsLoadError />
     return loading || stillResolving ? <ProductDetailSkeleton /> : <Navigate to={path('/404')} replace />
   }
 
@@ -94,15 +102,14 @@ export default function ProductDetail() {
   // genuinely different recommendations.
   const relatedIds = new Set(related.map((p) => p.id))
   const recentlyViewed = trimToFullRows(recentlyViewedRaw.filter((p) => !relatedIds.has(p.id)))
-  const galleryImages = (purchase.color && product.imagesByColor[purchase.color]) || product.images
 
   return (
-    <div className="max-w-content mx-auto px-5 md:px-8 pt-5 md:pt-12 pb-8 md:pb-12">
-      <nav className="text-xs text-mist mb-5 md:mb-8 flex items-center">
+    <div className="max-w-content mx-auto px-5 md:px-8 pt-5 md:pt-6 pb-8 md:pb-12">
+      <nav aria-label={t('product.breadcrumb')} className="text-xs text-mist mb-3 md:mb-4 flex items-center min-w-0 [&_a]:py-2">
         <button
           onClick={goBack}
           aria-label={t('product.goBack')}
-          className="mr-3 p-1 -ml-1 hover:text-paper transition-colors"
+          className="mr-1 p-3 -ml-3 hover:text-paper transition-colors"
         >
           <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4">
             <path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
@@ -112,38 +119,37 @@ export default function ProductDetail() {
           {t('nav.shop')}
         </LL>
         <span className="mx-2">/</span>
-        <LL to={`/shop?category=${encodeURIComponent(product.category)}`} className="hover:text-paper">
+        <LL to={`/shop/${slugify(product.category)}`} className="hover:text-paper">
           {categoryLabel(product.category)}
         </LL>
         <span className="mx-2">/</span>
-        <span className="text-paper/70">{productName}</span>
+        <span className="text-paper/70 truncate" aria-current="page">{productName}</span>
       </nav>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-16">
-        <ProductGallery images={galleryImages} name={productName} />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10 lg:gap-16">
+        <ProductGallery
+          art={product}
+          photos={galleryPhotos(product, purchase.color)}
+          name={productName}
+          colorName={purchase.color ? colorLabel(purchase.color) : ''}
+        />
         <ProductInfo product={product} purchase={purchase} onOpenGuide={() => setGuideOpen(true)} />
       </div>
 
-      {/* Full-width, not confined to the right-hand column: once the
-          gallery shrank to a centered max-w-md photo + thumbnail row, the
-          old layout had this accordion sharing a row with a slab of empty
-          space in the (now shorter) image column next to it. */}
-      <div className="mt-10 md:mt-12">
-        <ProductDetailsAccordion product={product} onOpenGuide={() => setGuideOpen(true)} />
-      </div>
+      <ProductStory product={product} color={purchase.color} />
 
       <SizeGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} slug={product.slug} category={product.category} />
 
       <StickyMobileBuyBar product={product} purchase={purchase} />
 
-      <Reviews productId={product.id} />
-
       {related.length > 0 && (
-        <section className="mt-24 md:mt-32">
+        <section className="mt-16 md:mt-28">
           <h2 className="font-display text-2xl md:text-3xl text-paper mb-10">{t('product.youMayAlsoLike')}</h2>
           <ProductGrid products={related} />
         </section>
       )}
+
+      <Reviews productId={product.id} />
 
       {recentlyViewed.length > 0 && (
         <section className="mt-20">

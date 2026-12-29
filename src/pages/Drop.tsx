@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import type { Product } from '@/types/product'
-import { ProductGrid } from '@/components/ProductGrid'
+import { ProductGrid, ProductGridSkeleton } from '@/components/ProductGrid'
+import { useProducts } from '@/hooks/useProducts'
+import { applyMerchandising } from '@/lib/merchandising'
 import { useLocale } from '@/hooks/useLocale'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 
@@ -14,6 +16,7 @@ import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 export default function Drop() {
   const { collection } = useParams<{ collection: string }>()
   const { t } = useLocale()
+  const { merchandising } = useProducts()
   const [products, setProducts] = useState<Product[] | null>(null)
 
   useEffect(() => {
@@ -22,7 +25,7 @@ export default function Drop() {
     fetch(`/api/products/by-collection/${encodeURIComponent(collection)}`)
       .then((res) => (res.ok ? res.json() : { products: [] }))
       .then((data) => {
-        if (!cancelled) setProducts(data.products ?? [])
+        if (!cancelled) setProducts(applyMerchandising(data.products ?? [], merchandising))
       })
       .catch(() => {
         if (!cancelled) setProducts([])
@@ -30,7 +33,7 @@ export default function Drop() {
     return () => {
       cancelled = true
     }
-  }, [collection])
+  }, [collection, merchandising])
 
   useDocumentMeta(collection ? `${collection} — WITD` : 'WITD')
 
@@ -43,7 +46,9 @@ export default function Drop() {
       </div>
 
       <div className="mt-10">
-        {products === null ? null : products.length === 0 ? (
+        {products === null ? (
+          <ProductGridSkeleton count={4} />
+        ) : products.length === 0 ? (
           <p className="text-sm text-paper/70">{t('drop.empty')}</p>
         ) : (
           <ProductGrid products={products} />

@@ -11,6 +11,13 @@ export const SearchIcon = ({ className = 'w-5 h-5' }: IconProps) => (
   </svg>
 )
 
+// Turn it over.
+export const FlipIcon = ({ className = 'w-5 h-5' }: IconProps) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+    <path d="M4 9h14l-4-4M20 15H6l4 4" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+)
+
 export const BagIcon = ({ className = 'w-5 h-5' }: IconProps) => (
   <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
     <path d="M6 8h12l-1 13H7L6 8z" strokeLinejoin="round" />
@@ -59,5 +66,23 @@ export const PencilIcon = ({ className = 'w-4 h-4' }: IconProps) => (
   <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
     <path d="M4 20l1-4.5L15.5 5l3.5 3.5L8.5 19 4 20z" strokeLinejoin="round" />
     <path d="M13.5 6.5l4 4" />
+  </svg>
+)
+
+export const HeartIcon = ({ className = 'w-5 h-5', filled = false }: IconProps & { filled?: boolean }) => (
+  <svg className={className} viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+    <path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0112 7a4.3 4.3 0 017.5 2.8C19.5 15.4 12 20 12 20z" strokeLinejoin="round" />
+  </svg>
+)
+
+export const ExpandIcon = ({ className = 'w-4 h-4' }: IconProps) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+    <path d="M14 4h6v6M10 20H4v-6M20 4l-7 7M4 20l7-7" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+)
+
+export const ArrowIcon = ({ className = 'w-5 h-5', direction }: IconProps & { direction: 'left' | 'right' }) => (
+  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+    <path d={direction === 'left' ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'} strokeLinecap="round" strokeLinejoin="round" />
   </svg>
 )

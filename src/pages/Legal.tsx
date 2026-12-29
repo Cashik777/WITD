@@ -129,7 +129,7 @@ export function Terms() {
             max: store.fulfillmentDaysMax,
             cadFlat: formatPrice(cadPolicy.shippingFlatRate, 'CAD'),
             cadFree: formatPrice(cadPolicy.freeShippingThreshold, 'CAD'),
-            shipsTo: store.shipsTo,
+            shipsTo: t('store.shipsTo'),
           })}
         </p>
       </Row>

@@ -14,6 +14,32 @@ import { PostgresTrafficRepository } from './PostgresTrafficRepository.js'
 
 export type TrafficEventType = 'visit' | 'product_view' | 'add_to_cart' | 'checkout_started'
 
+// Everything else worth counting. Kept in its own table as
+// (day, event, detail) totals: like the rest of this file, no visitor id, no
+// IP, nothing that could be tied back to one person.
+export const STORE_EVENTS = [
+  'view_item_list',
+  'select_item',
+  'remove_from_cart',
+  'view_cart',
+  'add_to_wishlist',
+  'remove_from_wishlist',
+  'search',
+  'filter_usage',
+  'quiz_started',
+  'quiz_completed',
+  'quiz_product_selected',
+  'community_interaction',
+  'newsletter_signup',
+] as const
+export type StoreEvent = (typeof STORE_EVENTS)[number]
+
+export interface EventRow {
+  event: string
+  detail: string
+  count: number
+}
+
 export interface SourceRow {
   source: TrafficSource
   visits: number
@@ -51,6 +77,8 @@ export interface TrafficRepository {
   // traffic from a browser marked via /?internal=1 (see src/App.tsx).
   getSourceSummary(since: string | null, excludeInternal?: boolean): Promise<SourceRow[]>
   getProductSummary(since: string | null, excludeInternal?: boolean): Promise<ProductRow[]>
+  recordStoreEvent(input: { date: string; event: StoreEvent; detail: string; internal?: boolean }): Promise<void>
+  getEventSummary(since: string | null, excludeInternal?: boolean): Promise<EventRow[]>
   ping(): Promise<boolean>
 }
 
@@ -60,6 +88,28 @@ class InMemoryTrafficRepository implements TrafficRepository {
 
   async ping(): Promise<boolean> {
     return true
+  }
+
+  private eventDaily = new Map<string, EventRow & { date: string; internal: boolean }>()
+
+  async recordStoreEvent(input: { date: string; event: StoreEvent; detail: string; internal?: boolean }): Promise<void> {
+    const { date, event, detail, internal = false } = input
+    const key = `${date}|${event}|${detail}|${internal}`
+    const row = this.eventDaily.get(key) ?? { date, event, detail, internal, count: 0 }
+    row.count += 1
+    this.eventDaily.set(key, row)
+  }
+
+  async getEventSummary(since: string | null, excludeInternal = true): Promise<EventRow[]> {
+    const totals = new Map<string, EventRow>()
+    for (const row of this.eventDaily.values()) {
+      if ((since && row.date < since) || (excludeInternal && row.internal)) continue
+      const key = `${row.event}|${row.detail}`
+      const total = totals.get(key) ?? { event: row.event, detail: row.detail, count: 0 }
+      total.count += row.count
+      totals.set(key, total)
+    }
+    return [...totals.values()].sort((a, b) => b.count - a.count)
   }
 
   private sourceRow(date: string, source: TrafficSource, internal: boolean) {

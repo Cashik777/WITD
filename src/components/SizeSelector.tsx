@@ -16,21 +16,24 @@ export function SizeSelector({ sizes, availableSizes, selected, onSelect, onOpen
       <div className="flex items-center justify-between mb-3">
         <span className="text-xs tracking-widest uppercase text-paper">
           {t('product.size')}
-          {selected ? ` — ${sizeLabel(selected, t)}` : ''}
+          {selected ? `: ${sizeLabel(selected, t)}` : ''}
         </span>
-        <button onClick={onOpenGuide} className="text-xs text-mist hover:text-paper underline underline-offset-4">
+        <button type="button" onClick={onOpenGuide} className="py-2 text-xs text-paper/80 hover:text-paper underline underline-offset-4">
           {t('product.sizeGuide')}
         </button>
       </div>
-      <div className="grid grid-cols-6 gap-2">
+      <div className="grid grid-cols-5 sm:grid-cols-6 gap-2" role="group" aria-label={t('product.size')}>
         {sizes.map((size) => {
           const available = availableSizes.includes(size)
           return (
             <button
               key={size}
+              type="button"
+              data-size={size}
+              aria-pressed={selected === size}
               disabled={!available}
               onClick={() => onSelect(size)}
-              className={`h-11 text-xs border transition-colors duration-150 ${
+              className={`h-12 text-xs border transition-colors duration-150 ${
                 selected === size
                   ? 'bg-paper text-black border-paper'
                   : available

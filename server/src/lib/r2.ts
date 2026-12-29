@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto'
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
+import { cutOut } from './cutOut.js'
 import sharp from 'sharp'
 
 const ACCOUNT_ID = process.env.R2_ACCOUNT_ID
@@ -70,11 +71,18 @@ export async function uploadProductImage(buffer: Buffer): Promise<string> {
   // photos shrank"). A tolerant threshold (default is 10) ignores that kind
   // of edge noise while still trimming genuine background margin, so real
   // photos get cropped in close like Printful's own exports do.
-  const base = await sharp(buffer)
+  const trimmed = await sharp(buffer)
     .trim({ threshold: 30 })
-    .flatten({ background: BG })
     .resize(1750, 1750, { fit: 'inside', withoutEnlargement: true })
+    .png({ compressionLevel: 1 })
     .toBuffer()
+  const base = await sharp(trimmed).flatten({ background: BG }).toBuffer()
+
+  // A transparent mockup also gets its outline saved, so the site can put the
+  // piece's own backdrop behind it (src/lib/photoCut.ts). The base path says
+  // so by itself, which is all the storefront has to go by.
+  const outline = await cutOut(trimmed)
+  const name = outline ? `${id}-cut` : id
 
   // The CPU-bound resize+encode step runs sequentially, from the already-
   // shrunk `base` above — that's the part that pegs the single CPU core, and
@@ -96,13 +104,26 @@ export async function uploadProductImage(buffer: Buffer): Promise<string> {
       client.send(
         new PutObjectCommand({
           Bucket: BUCKET,
-          Key: `uploads/${id}-${w}x${h}.jpg`,
+          Key: `uploads/${name}-${w}x${h}.jpg`,
           Body: jpeg,
           ContentType: 'image/jpeg',
         })
       )
     )
   }
+  if (outline) {
+    uploads.push(
+      client.send(new PutObjectCommand({ Bucket: BUCKET, Key: outlineKey(id), Body: outline, ContentType: 'image/webp' }))
+    )
+  }
   await Promise.all(uploads)
-  return `${PUBLIC_URL}/uploads/${id}`
+  return `${PUBLIC_URL}/uploads/${name}`
+}
+
+const outlineKey = (id: string) => `uploads/${id}-outline.webp`
+
+export async function fetchOutline(id: string): Promise<Buffer | null> {
+  if (!PUBLIC_URL) return null
+  const res = await fetch(`${PUBLIC_URL}/${outlineKey(id)}`, { signal: AbortSignal.timeout(8000) })
+  return res.ok ? Buffer.from(await res.arrayBuffer()) : null
 }

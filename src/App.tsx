@@ -1,5 +1,5 @@
-import { Routes, Route, useLocation, useNavigate } from 'react-router-dom'
-import { useEffect } from 'react'
+import { Routes, Route, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
+import { Suspense, lazy, useEffect, useLayoutEffect } from 'react'
 import {
   supportedLocales,
   getLocaleFromPathname,
@@ -7,34 +7,61 @@ import {
   rememberChosenLocale,
 } from '@/lib/locale'
 import { track } from '@/lib/track'
+import { useLocale } from '@/hooks/useLocale'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
 import { CartDrawer } from '@/components/CartDrawer'
 import { WideScreenAtmosphere } from '@/components/WideScreenAtmosphere'
 import Home from '@/pages/Home'
-import Shop from '@/pages/Shop'
-import ProductDetail from '@/pages/ProductDetail'
-import Drop from '@/pages/Drop'
-import About from '@/pages/About'
-import Community from '@/pages/Community'
-import CartPage from '@/pages/CartPage'
-import Checkout from '@/pages/Checkout'
-import OrderConfirmation from '@/pages/OrderConfirmation'
-import VerifyPurchase from '@/pages/VerifyPurchase'
-import SearchPage from '@/pages/SearchPage'
 import NotFound from '@/pages/NotFound'
-import { Privacy, Terms } from '@/pages/Legal'
-import Account from '@/pages/Account'
 import { AdminAuthProvider } from '@/context/AdminAuthContext'
-import AdminLogin from '@/pages/admin/AdminLogin'
-import AdminLayout from '@/pages/admin/AdminLayout'
-import AdminProducts from '@/pages/admin/AdminProducts'
-import AdminProductForm from '@/pages/admin/AdminProductForm'
-import AdminOrders from '@/pages/admin/AdminOrders'
-import AdminCategories from '@/pages/admin/AdminCategories'
-import AdminTraffic from '@/pages/admin/AdminTraffic'
-import AdminCustomers from '@/pages/admin/AdminCustomers'
-import AdminNewsletter from '@/pages/admin/AdminNewsletter'
+
+// The homepage is in the main bundle; every other page is fetched when it is
+// first needed, so a visitor never downloads the admin panel or the checkout
+// just to look at a hoodie. The three pages people go to next are fetched
+// ahead of time once the browser is idle (see PagePrefetch).
+const loadShop = () => import('@/pages/Shop')
+const loadProduct = () => import('@/pages/ProductDetail')
+const loadMeaning = () => import('@/pages/Meaning')
+
+const Shop = lazy(loadShop)
+const ProductDetail = lazy(loadProduct)
+const MeaningTheme = lazy(loadMeaning)
+const MeaningIndex = lazy(() => loadMeaning().then((m) => ({ default: m.MeaningIndex })))
+const Discover = lazy(() => import('@/pages/Discover'))
+const Wishlist = lazy(() => import('@/pages/Wishlist'))
+const Help = lazy(() => import('@/pages/Help'))
+const Drop = lazy(() => import('@/pages/Drop'))
+const About = lazy(() => import('@/pages/About'))
+const Community = lazy(() => import('@/pages/Community'))
+const CartPage = lazy(() => import('@/pages/CartPage'))
+const Checkout = lazy(() => import('@/pages/Checkout'))
+const OrderConfirmation = lazy(() => import('@/pages/OrderConfirmation'))
+const VerifyPurchase = lazy(() => import('@/pages/VerifyPurchase'))
+const SearchPage = lazy(() => import('@/pages/SearchPage'))
+const Privacy = lazy(() => import('@/pages/Legal').then((m) => ({ default: m.Privacy })))
+const Terms = lazy(() => import('@/pages/Legal').then((m) => ({ default: m.Terms })))
+const Account = lazy(() => import('@/pages/Account'))
+const AdminLogin = lazy(() => import('@/pages/admin/AdminLogin'))
+const AdminLayout = lazy(() => import('@/pages/admin/AdminLayout'))
+const AdminProducts = lazy(() => import('@/pages/admin/AdminProducts'))
+const AdminProductForm = lazy(() => import('@/pages/admin/AdminProductForm'))
+const AdminOrders = lazy(() => import('@/pages/admin/AdminOrders'))
+const AdminHomepage = lazy(() => import('@/pages/admin/AdminHomepage'))
+const AdminCategories = lazy(() => import('@/pages/admin/AdminCategories'))
+const AdminTraffic = lazy(() => import('@/pages/admin/AdminTraffic'))
+const AdminCustomers = lazy(() => import('@/pages/admin/AdminCustomers'))
+const AdminNewsletter = lazy(() => import('@/pages/admin/AdminNewsletter'))
+
+function PagePrefetch() {
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      for (const load of [loadShop, loadProduct, loadMeaning]) load().catch(() => {})
+    }, 3000)
+    return () => window.clearTimeout(id)
+  }, [])
+  return null
+}
 
 // One-time, IP-based "which language should this person see" check (see
 // server/src/routes/geo.ts). Only ever acts once per browser: landing
@@ -161,44 +188,96 @@ function VisitTracker() {
   return null
 }
 
-function ScrollToTop() {
-  const { pathname, hash } = useLocation()
-  // The browser's own scroll restoration races our hash-driven smooth scroll
-  // below — on a production build it was winning, snapping the page back to
-  // 0 mid-animation right after we scrolled to an anchor. 'manual' hands all
-  // scroll-position responsibility to this component instead.
+const SCROLL_KEY = 'witd:scroll'
+
+function savedScroll(): Record<string, number> {
+  try {
+    return JSON.parse(sessionStorage.getItem(SCROLL_KEY) ?? '{}')
+  } catch {
+    return {}
+  }
+}
+
+// Where the page is scrolled to after a navigation:
+// - back or forward: exactly where the visitor left that page, so returning
+//   from a product lands on the same card in the shop;
+// - a #section link: that section;
+// - a filter or sort change (state.keepScroll): nowhere, it stays put;
+// - anything else: the top.
+function ScrollManager() {
+  const { pathname, hash, key, state } = useLocation()
+  const navigationType = useNavigationType()
+  // The browser's own scroll restoration races the ones below. 'manual' hands
+  // all scroll-position responsibility to this component instead.
   useEffect(() => {
     if ('scrollRestoration' in window.history) {
       window.history.scrollRestoration = 'manual'
     }
   }, [])
+
   useEffect(() => {
-    // Footer/Checkout etc. link to /about#shipping, #returns, #contact —
-    // this used to force scroll-to-top on every route change regardless of
-    // hash, so those anchor links silently landed at the top of the page
-    // instead of the section they pointed to.
-    if (hash) {
-      const el = document.getElementById(hash.slice(1))
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth' })
-        // On an image-heavy page (e.g. the homepage's #quest, linked from
-        // the newsletter welcome email) product photos below the target
-        // are often still loading when this fires, pushing the target
-        // further down mid-animation — the scroll lands short of it.
-        // Re-aim a couple of times as more images finish; each call is a
-        // no-op once the element is already in view.
-        const retry = () => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' })
-        const t1 = window.setTimeout(retry, 400)
-        const t2 = window.setTimeout(retry, 1200)
-        return () => {
-          window.clearTimeout(t1)
-          window.clearTimeout(t2)
+    let timer = 0
+    const save = () => {
+      window.clearTimeout(timer)
+      timer = window.setTimeout(() => {
+        const entries = Object.entries({ ...savedScroll(), [key]: Math.round(window.scrollY) })
+        try {
+          sessionStorage.setItem(SCROLL_KEY, JSON.stringify(Object.fromEntries(entries.slice(-50))))
+        } catch {
+          /* storage blocked: going back lands at the top, nothing worse */
         }
+      }, 100)
+    }
+    window.addEventListener('scroll', save, { passive: true })
+    return () => {
+      window.clearTimeout(timer)
+      window.removeEventListener('scroll', save)
+    }
+  }, [key])
+
+  useLayoutEffect(() => {
+    if ((state as { keepScroll?: boolean } | null)?.keepScroll && navigationType !== 'POP') return
+
+    const saved = navigationType === 'POP' ? savedScroll()[key] : undefined
+    if (saved !== undefined) {
+      // The page may still be loading its code or products and be too short
+      // to scroll that far, so keep aiming until it fits, or until the
+      // visitor scrolls by themselves.
+      const started = Date.now()
+      let frame = 0
+      const aim = () => {
+        window.scrollTo({ top: saved, behavior: 'instant' })
+        if (Math.abs(window.scrollY - saved) > 2 && Date.now() - started < 3000) frame = requestAnimationFrame(aim)
+      }
+      const stop = () => cancelAnimationFrame(frame)
+      aim()
+      window.addEventListener('wheel', stop, { passive: true, once: true })
+      window.addEventListener('touchstart', stop, { passive: true, once: true })
+      return () => {
+        stop()
+        window.removeEventListener('wheel', stop)
+        window.removeEventListener('touchstart', stop)
       }
     }
-    window.scrollTo(0, 0)
-  }, [pathname, hash])
+
+    if (hash) {
+      // Footer/Checkout etc. link to /about#shipping, #returns, #contact.
+      // The section may not exist yet (its page is still being fetched), and
+      // photos loading above it keep pushing it down, so aim a few times.
+      const aim = () => document.getElementById(hash.slice(1))?.scrollIntoView({ behavior: 'smooth' })
+      const timers = [0, 400, 1200].map((ms) => window.setTimeout(aim, ms))
+      return () => timers.forEach((id) => window.clearTimeout(id))
+    }
+    window.scrollTo({ top: 0, behavior: 'instant' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, pathname, hash])
   return null
+}
+
+// Fills the screen while a page's code arrives, so the footer doesn't jump up
+// and back down again.
+function PageLoading() {
+  return <div className="min-h-screen" aria-busy="true" />
 }
 
 // Relative (no leading slash) so this same route list can be mounted under
@@ -210,6 +289,11 @@ function StorefrontRoutes() {
       <Route index element={<Home />} />
       <Route path="shop" element={<Shop />} />
       <Route path="shop/:category" element={<Shop />} />
+      <Route path="meaning" element={<MeaningIndex />} />
+      <Route path="meaning/:theme" element={<MeaningTheme />} />
+      <Route path="discover" element={<Discover />} />
+      <Route path="wishlist" element={<Wishlist />} />
+      <Route path="help" element={<Help />} />
       <Route path="product/:slug" element={<ProductDetail />} />
       <Route path="drop/:collection" element={<Drop />} />
       <Route path="about" element={<About />} />
@@ -229,12 +313,21 @@ function StorefrontRoutes() {
 }
 
 function StorefrontLayout() {
+  const { t } = useLocale()
   return (
     <div className="min-h-screen flex flex-col bg-black">
+      <a
+        href="#content"
+        className="sr-only focus:not-sr-only focus:fixed focus:z-[80] focus:top-2 focus:left-2 focus:px-5 focus:py-3 focus:bg-paper focus:text-black text-sm"
+      >
+        {t('common.skipToContent')}
+      </a>
       <WideScreenAtmosphere />
       <Header />
-      <main className="flex-1">
-        <StorefrontRoutes />
+      <main id="content" tabIndex={-1} className="flex-1 outline-none">
+        <Suspense fallback={<PageLoading />}>
+          <StorefrontRoutes />
+        </Suspense>
       </main>
       <Footer />
       <CartDrawer />
@@ -245,6 +338,7 @@ function StorefrontLayout() {
 function AdminSection() {
   return (
     <div className="min-h-screen bg-black">
+      <Suspense fallback={<PageLoading />}>
       <Routes>
         <Route path="/admin/login" element={<AdminLogin />} />
         <Route element={<AdminLayout />}>
@@ -255,9 +349,11 @@ function AdminSection() {
           <Route path="/admin/traffic" element={<AdminTraffic />} />
           <Route path="/admin/categories" element={<AdminCategories />} />
           <Route path="/admin/customers" element={<AdminCustomers />} />
+          <Route path="/admin/homepage" element={<AdminHomepage />} />
           <Route path="/admin/newsletter" element={<AdminNewsletter />} />
         </Route>
       </Routes>
+      </Suspense>
     </div>
   )
 }
@@ -268,7 +364,7 @@ export default function App() {
 
   return (
     <>
-      <ScrollToTop />
+      <ScrollManager />
       {isAdmin ? (
         <AdminAuthProvider>
           <AdminSection />
@@ -279,6 +375,7 @@ export default function App() {
           <InternalMarker />
           <WelcomeCouponMarker />
           <VisitTracker />
+          <PagePrefetch />
           <Routes>
             {/* One explicit route per translated locale (not a generic
                 "/:lang/*") — a dynamic segment there would out-rank the

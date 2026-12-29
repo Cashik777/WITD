@@ -1,6 +1,7 @@
 import { LL } from './LL'
 import { WitdSymbol } from './WitdSymbol'
 import { useLocale } from '@/hooks/useLocale'
+import { useProducts } from '@/hooks/useProducts'
 
 const socialLinks = [
   { label: 'Instagram', href: 'https://www.instagram.com/wakeinthedream/' },
@@ -15,13 +16,19 @@ const socialLinks = [
 
 function useColumns() {
   const { t } = useLocale()
+  const { merchandising } = useProducts()
   return [
     {
       heading: t('footer.shop'),
       links: [
         { label: t('footer.allProducts'), to: '/shop' },
-        { label: t('footer.newDrop'), to: '/shop?collection=New%20Drop' },
-        { label: t('footer.bestsellers'), to: '/shop?collection=Bestsellers' },
+        { label: t('footer.newDrop'), to: '/shop?sort=newest' },
+        // Only once the store has named its bestsellers (admin, Homepage tab).
+        ...(merchandising.bestsellers.length > 0
+          ? [{ label: t('footer.bestsellers'), to: '/shop?collection=bestsellers' }]
+          : []),
+        { label: t('nav.meaning'), to: '/meaning' },
+        { label: t('nav.discover'), to: '/discover' },
       ],
     },
     {
@@ -34,6 +41,7 @@ function useColumns() {
     {
       heading: t('footer.support'),
       links: [
+        { label: t('nav.help'), to: '/help' },
         { label: t('footer.shipping'), to: '/about#shipping' },
         { label: t('footer.returns'), to: '/about#returns' },
         { label: t('footer.contact'), to: '/about#contact' },
@@ -65,13 +73,13 @@ export function Footer() {
 
         {columns.map((col) => (
           <div key={col.heading}>
-            <h3 className="text-xs tracking-widest uppercase text-paper mb-4">{col.heading}</h3>
-            <ul className="space-y-2.5">
+            <h2 className="text-xs tracking-widest uppercase text-paper mb-3">{col.heading}</h2>
+            <ul>
               {col.links.map((link) => (
                 <li key={link.label}>
-                  <LL to={link.to} className="relative inline-block group text-sm text-mist hover:text-paper transition-colors duration-200">
+                  <LL to={link.to} className="relative inline-block py-1.5 group text-sm text-mist hover:text-paper transition-colors duration-200">
                     {link.label}
-                    <span className="absolute left-0 -bottom-0.5 h-px w-full bg-paper scale-x-0 origin-left transition-transform duration-300 ease-witd group-hover:scale-x-100" />
+                    <span className="absolute left-0 bottom-0.5 h-px w-full bg-paper scale-x-0 origin-left transition-transform duration-300 ease-witd group-hover:scale-x-100" />
                   </LL>
                 </li>
               ))}
@@ -80,18 +88,18 @@ export function Footer() {
         ))}
       </div>
 
-      <div className="max-w-content mx-auto px-5 md:px-8 py-6 border-t border-line flex flex-col md:flex-row gap-3 items-center justify-between">
+      <div className="max-w-content mx-auto px-5 md:px-8 py-6 border-t border-line flex flex-col-reverse md:flex-row gap-4 md:items-center md:justify-between">
         <p className="text-xs text-mist">
           &copy; {new Date().getFullYear()} WITD. {t('footer.rights')}
         </p>
-        <div className="flex flex-wrap gap-5">
+        <div className="flex flex-wrap gap-x-5 gap-y-1">
           {socialLinks.map((social) => (
             <a
               key={social.label}
               href={social.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="relative inline-block group text-xs text-mist hover:text-paper transition-colors duration-200"
+              className="relative inline-block py-1.5 group text-xs text-mist hover:text-paper transition-colors duration-200"
             >
               {social.label}
               <span className="absolute left-0 -bottom-0.5 h-px w-full bg-paper scale-x-0 origin-left transition-transform duration-300 ease-witd group-hover:scale-x-100" />

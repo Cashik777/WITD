@@ -22,6 +22,9 @@ import { isAfterShipConfigured } from '../lib/aftership.js'
 import { getFulfillmentProvider } from '../lib/fulfillment/index.js'
 import { customerRepository } from '../data/customersDb.js'
 import { issueAndSendCode } from './account.js'
+import { settingsRepository } from '../data/settingsDb.js'
+import { normalizeMerchandising } from '../lib/merchandising.js'
+import { loadMerchandising, MERCHANDISING_KEY } from './merchandising.js'
 import type { Product } from '../models/Product.js'
 import type { Order } from '../models/Order.js'
 
@@ -250,11 +253,34 @@ adminRouter.get('/traffic', async (req, res) => {
   // including browsers marked via /?internal=1 (see src/App.tsx).
   const excludeInternal = req.query.excludeInternal !== 'false'
 
-  const [bySource, byProduct] = await Promise.all([
+  const [bySource, byProduct, events] = await Promise.all([
     trafficRepository.getSourceSummary(since, excludeInternal),
     trafficRepository.getProductSummary(since, excludeInternal),
+    trafficRepository.getEventSummary(since, excludeInternal),
   ])
-  res.json({ period, bySource, byProduct })
+  res.json({ period, bySource, byProduct, events })
+})
+
+// Units really sold per product, counted from paid orders. Shown next to the
+// bestseller picker so that label is only ever given to something that sold.
+async function unitsSold(): Promise<Record<string, number>> {
+  const sold: Record<string, number> = {}
+  for (const order of await orderRepository.findAll()) {
+    if (order.paymentStatus !== 'paid') continue
+    for (const item of order.items) sold[item.productId] = (sold[item.productId] ?? 0) + item.quantity
+  }
+  return sold
+}
+
+adminRouter.get('/merchandising', async (_req, res) => {
+  const [merchandising, sold] = await Promise.all([loadMerchandising(), unitsSold()])
+  res.json({ merchandising, unitsSold: sold })
+})
+
+adminRouter.put('/merchandising', async (req, res) => {
+  const merchandising = normalizeMerchandising(req.body)
+  await settingsRepository.set(MERCHANDISING_KEY, merchandising)
+  res.json({ merchandising })
 })
 
 // Manual fallback for fulfillment/tracking info — the Printful webhook (see

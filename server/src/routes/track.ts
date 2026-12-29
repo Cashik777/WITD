@@ -1,7 +1,7 @@
 import { asyncRouter } from '../lib/asyncRouter.js'
 import rateLimit from 'express-rate-limit'
 import { productRepository } from '../data/productsDb.js'
-import { trafficRepository } from '../data/trafficDb.js'
+import { trafficRepository, STORE_EVENTS, type StoreEvent } from '../data/trafficDb.js'
 import { resolveSource } from '../lib/traffic.js'
 import { rateLimitKey } from '../lib/rateLimit.js'
 import { SESSION_COOKIE } from '../lib/requireAdmin.js'
@@ -22,6 +22,12 @@ const trackLimiter = rateLimit({
 
 const ALLOWED_TYPES = new Set(['visit', 'product_view', 'add_to_cart', 'checkout_started'])
 
+// What may accompany a store event, e.g. which filter was used or which quiz
+// result came up. Short fixed-vocabulary words only: free text (a search
+// phrase, an email) never gets past this pattern, so nothing personal can end
+// up in the counters even by accident.
+const DETAIL_PATTERN = /^[a-z0-9][a-z0-9:_-]{0,59}$/
+
 // Best-effort only — a determined bot can fake a UA, but this filters out
 // the common, honest ones (search/social-preview crawlers, uptime pings,
 // bare HTTP clients) for free, with no false positives on a real browser.
@@ -39,6 +45,17 @@ trackRouter.post('/track', trackLimiter, async (req, res) => {
     if (!ua || BOT_UA.test(ua)) return res.status(200).json({ ok: true })
 
     const type = req.body?.type
+    if ((STORE_EVENTS as readonly string[]).includes(type)) {
+      const rawDetail = typeof req.body?.detail === 'string' ? req.body.detail : ''
+      await trafficRepository.recordStoreEvent({
+        date: new Date().toISOString().slice(0, 10),
+        event: type as StoreEvent,
+        detail: DETAIL_PATTERN.test(rawDetail) ? rawDetail : '',
+        internal: Boolean(req.body?.internal),
+      })
+      return res.status(200).json({ ok: true })
+    }
+
     if (!ALLOWED_TYPES.has(type)) return res.status(400).json({ error: 'Unknown event type.' })
 
     let productId: string | undefined

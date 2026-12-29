@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto'
 import type { Customer, CustomerProfile, EmailVerification, VerificationEmailStatus } from '../models/Customer.js'
+import type { WishlistItem } from '../lib/wishlist.js'
 import { PostgresCustomerRepository } from './PostgresCustomerRepository.js'
 
 export interface CustomerRepository {
@@ -17,11 +18,22 @@ export interface CustomerRepository {
   setVerificationEmailSent(customerId: string, emailId: string): Promise<void>
   setVerificationEmailFailed(customerId: string): Promise<void>
   setVerificationEmailStatusByEmailId(emailId: string, status: VerificationEmailStatus): Promise<void>
+  getWishlist(customerId: string): Promise<WishlistItem[]>
+  setWishlist(customerId: string, items: WishlistItem[]): Promise<void>
 }
 
 class InMemoryCustomerRepository implements CustomerRepository {
   private customers = new Map<string, Customer>()
   private verifications = new Map<string, EmailVerification>()
+  private wishlists = new Map<string, WishlistItem[]>()
+
+  async getWishlist(customerId: string): Promise<WishlistItem[]> {
+    return this.wishlists.get(customerId) ?? []
+  }
+
+  async setWishlist(customerId: string, items: WishlistItem[]): Promise<void> {
+    this.wishlists.set(customerId, items)
+  }
 
   async ping(): Promise<boolean> {
     return true

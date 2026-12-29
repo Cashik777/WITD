@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useLocale } from '@/hooks/useLocale'
+import { trackEvent } from '@/lib/track'
 
 export function Newsletter() {
   const { t } = useLocale()
@@ -22,6 +23,7 @@ export function Newsletter() {
       const data = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(data.error || t('newsletter.somethingWentWrong'))
       setSubmitted(true)
+      trackEvent('newsletter_signup')
     } catch (err) {
       setError(err instanceof Error ? err.message : t('newsletter.somethingWentWrong'))
     } finally {
@@ -36,7 +38,7 @@ export function Newsletter() {
         <p className="mt-4 text-sm text-mist max-w-md mx-auto">{t('newsletter.subtitle')}</p>
 
         {submitted ? (
-          <p className="mt-8 text-sm text-paper">{t('newsletter.success')}</p>
+          <p role="status" className="mt-8 text-sm text-paper">{t('newsletter.success')}</p>
         ) : (
           <form onSubmit={handleSubmit} className="mt-8 flex max-w-sm mx-auto">
             <input
@@ -44,8 +46,10 @@ export function Newsletter() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
+              aria-label={t('newsletter.emailPlaceholder')}
+              autoComplete="email"
               placeholder={t('newsletter.emailPlaceholder')}
-              className="flex-1 bg-transparent border border-mist/50 focus:border-paper px-4 py-3 text-sm text-paper placeholder:text-mist outline-none transition-colors"
+              className="flex-1 min-w-0 bg-transparent border border-mist/50 focus:border-paper px-4 py-3 text-sm text-paper placeholder:text-mist outline-none transition-colors"
             />
             <button
               type="submit"
@@ -56,7 +60,7 @@ export function Newsletter() {
             </button>
           </form>
         )}
-        {error && <p className="mt-4 text-xs text-[#B5674F]">{error}</p>}
+        {error && <p role="alert" className="mt-4 text-sm text-[#D98A72]">{error}</p>}
       </div>
     </section>
   )

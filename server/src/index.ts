@@ -15,6 +15,9 @@ import { discordAuthRouter } from './routes/discordAuth.js'
 import { discordInteractionsRouter } from './routes/discordInteractions.js'
 import { productsRouter } from './routes/products.js'
 import { categoriesRouter } from './routes/categories.js'
+import { merchandisingRouter } from './routes/merchandising.js'
+import { outlineRouter } from './routes/outline.js'
+import { createShareRouter } from './routes/share.js'
 import { adminAuthRouter } from './routes/adminAuth.js'
 import { adminRouter } from './routes/admin.js'
 import { accountRouter } from './routes/account.js'
@@ -70,6 +73,9 @@ app.use('/api', geoRouter)
 app.use('/api', discordAuthRouter)
 app.use('/api', productsRouter)
 app.use('/api', categoriesRouter)
+app.use('/api', merchandisingRouter)
+app.use('/api', outlineRouter)
+app.use('/api', createShareRouter(path.resolve(__dirname, '../../dist')))
 app.use('/api/admin', adminAuthRouter)
 app.use('/api/admin', adminRouter)
 app.use('/api', accountRouter)
@@ -103,7 +109,23 @@ if (existsSync(distPath)) {
   // this was added, since those never reached the SSR-meta/404 handler at
   // all. Every actual asset (hashed JS/CSS, /products/**, favicons) still
   // has a real file path and is served normally either way.
-  app.use(express.static(distPath, { index: false }))
+  app.use(
+    express.static(distPath, {
+      index: false,
+      setHeaders: (res, filePath) => {
+        const rel = path.relative(distPath, filePath).split(path.sep).join('/')
+        // Vite puts a content hash in every filename under /assets/*.js|css,
+        // so a changed file is a new URL and the old one can be kept forever.
+        if (/^assets\/[^/]+-[\w-]{8,}\.(js|css|woff2)$/.test(rel)) {
+          res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+        } else if (/\.(jpe?g|png|webp|avif|svg|ico|woff2|mp4|webm)$/.test(rel)) {
+          // Photos keep their name when they are re-shot: a day in the
+          // browser, then a background check for a newer one.
+          res.setHeader('Cache-Control', 'public, max-age=86400, stale-while-revalidate=604800')
+        }
+      },
+    })
+  )
   app.get(/^(?!\/api).*/, createSsrCatchAllHandler(distPath))
 }
 

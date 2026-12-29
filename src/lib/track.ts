@@ -13,6 +13,35 @@ function isInternalBrowser(): boolean {
   return document.cookie.split('; ').some((c) => c === 'witd_internal=1')
 }
 
+// Anything else worth counting (see STORE_EVENTS in
+// server/src/data/trafficDb.ts, the list of names the server accepts).
+export type StoreEvent =
+  | 'view_item_list'
+  | 'select_item'
+  | 'remove_from_cart'
+  | 'view_cart'
+  | 'add_to_wishlist'
+  | 'remove_from_wishlist'
+  | 'search'
+  | 'filter_usage'
+  | 'quiz_started'
+  | 'quiz_completed'
+  | 'quiz_product_selected'
+  | 'community_interaction'
+  | 'newsletter_signup'
+
+// `detail` is one short word from a fixed vocabulary, like "color" or
+// "freedom". Never what somebody typed.
+export function trackEvent(type: StoreEvent, detail?: string): void {
+  fetch('/api/track', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    keepalive: true,
+    body: JSON.stringify({ type, detail, internal: isInternalBrowser() || undefined }),
+  }).catch(() => {})
+}
+
 export function track(type: TrackEventType, productId?: string): void {
   const params = new URLSearchParams(window.location.search)
   const code = params.get('s') ?? params.get('utm_source') ?? undefined

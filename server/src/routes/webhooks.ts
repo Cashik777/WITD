@@ -109,31 +109,32 @@ webhookRouter.post('/stripe', async (req: Request, res) => {
       // succeeded. This is read fresh from the order on every delivery, so
       // it resumes correctly even if the server restarted between the two
       // steps.
-      if (order.paymentStatus === 'paid' && order.fulfillmentStatus !== 'pending') {
-        // A real second charge for an already-settled order (two payable
-        // sessions existing at once, a customer paying twice, etc.) shows up
-        // as a *different* payment_intent than the one already recorded —
-        // as opposed to Stripe simply redelivering the same successful
-        // event again, which carries the same payment_intent every time and
-        // isn't a real extra charge. Flag the genuinely new one for a human
-        // to see in the admin panel; never auto-refund.
-        if (
-          session.payment_intent &&
-          session.payment_intent !== order.stripePaymentIntentId &&
-          !order.duplicatePaymentIntentIds.includes(session.payment_intent)
-        ) {
-          console.error(
-            `DUPLICATE PAYMENT for order ${order.id} (${order.orderNumber}): new payment_intent ` +
-              `${session.payment_intent} differs from the already-recorded ${order.stripePaymentIntentId}. ` +
-              'No refund issued automatically — flagged for manual review.',
-          )
-          await orderRepository
-            .update(order.id, { duplicatePaymentIntentIds: [...order.duplicatePaymentIntentIds, session.payment_intent] })
-            .catch((flagErr) => {
-              console.error(`Failed to flag duplicate payment for order ${order.id}`, flagErr)
-            })
-        }
-        return res.status(200).send('Order already paid and fulfillment already attempted — skipped.')
+      const alreadySettled = order.paymentStatus === 'paid' || order.paymentStatus === 'refunded'
+
+      // A real second charge shows up as a *different* payment_intent than
+      // the one already recorded; a redelivered event carries the same one.
+      // Flag it for a human in the admin panel, never auto-refund.
+      if (
+        alreadySettled &&
+        session.payment_status === 'paid' &&
+        session.payment_intent &&
+        session.payment_intent !== order.stripePaymentIntentId &&
+        !order.duplicatePaymentIntentIds.includes(session.payment_intent)
+      ) {
+        console.error(
+          `DUPLICATE PAYMENT for order ${order.id} (${order.orderNumber}): new payment_intent ` +
+            `${session.payment_intent} differs from the already-recorded ${order.stripePaymentIntentId}. ` +
+            'No refund issued automatically — flagged for manual review.',
+        )
+        await orderRepository.update(order.id, {
+          duplicatePaymentIntentIds: [...order.duplicatePaymentIntentIds, session.payment_intent],
+        })
+      }
+
+      // A refunded order must never be revived: a late redelivery of its
+      // original payment event would otherwise mark it paid and print it.
+      if (order.paymentStatus === 'refunded' || (order.paymentStatus === 'paid' && order.fulfillmentStatus !== 'pending')) {
+        return res.status(200).send('Order already settled — skipped.')
       }
 
       let paidOrder = order

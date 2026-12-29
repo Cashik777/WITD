@@ -45,7 +45,12 @@ export function CategoryTabs({ categories, onSelect }: CategoryTabsProps) {
   const activeKey = categories.find((c) => c.active)?.key
   useEffect(() => {
     if (!activeKey) return
-    itemRefs.current[activeKey]?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
+    const strip = scrollRef.current
+    const tab = itemRefs.current[activeKey]
+    if (!strip || !tab) return
+    // Moves the strip only. scrollIntoView would also scroll the page up to the
+    // tabs, undoing the "back returns you to the same card" in App.tsx.
+    strip.scrollTo({ left: tab.offsetLeft - (strip.clientWidth - tab.offsetWidth) / 2, behavior: 'smooth' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeKey])
 
@@ -54,7 +59,7 @@ export function CategoryTabs({ categories, onSelect }: CategoryTabsProps) {
       <div
         ref={scrollRef}
         className="flex items-center gap-2 overflow-x-auto px-5 pb-2 md:px-0"
-        style={{ scrollSnapType: 'x proximity' }}
+        style={{ scrollSnapType: 'x proximity', scrollPaddingInline: 20 }}
       >
         {categories.map((cat) => (
           <button
@@ -62,9 +67,11 @@ export function CategoryTabs({ categories, onSelect }: CategoryTabsProps) {
             ref={(el) => {
               itemRefs.current[cat.key] = el
             }}
+            type="button"
+            aria-pressed={cat.active}
             onClick={() => onSelect(cat.key)}
             style={{ scrollSnapAlign: 'start' }}
-            className={`shrink-0 px-4 py-2 text-xs tracking-widest uppercase border transition-colors ${
+            className={`shrink-0 px-4 h-11 md:h-9 text-xs tracking-widest uppercase border transition-colors ${
               cat.active ? 'bg-paper text-black border-paper' : 'border-line text-paper/70 hover:border-mist'
             }`}
           >

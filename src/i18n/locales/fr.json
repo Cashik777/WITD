@@ -2,13 +2,15 @@
   "common": {
     "close": "Fermer",
     "previousPhoto": "Photo précédente",
-    "nextPhoto": "Photo suivante"
+    "nextPhoto": "Photo suivante",
+    "skipToContent": "Aller au contenu"
   },
   "sort": {
     "featured": "En vedette",
     "newest": "Nouveautés",
     "priceAsc": "Prix : croissant",
-    "priceDesc": "Prix : décroissant"
+    "priceDesc": "Prix : décroissant",
+    "bestselling": "Meilleures ventes"
   },
   "filters": {
     "filter": "Filtrer",
@@ -32,7 +34,13 @@
     "categoryTShirts": "T-Shirts",
     "categoryHoodies": "Sweats à Capuche",
     "categorySweatpants": "Pantalons de Jogging",
-    "categoryAccessories": "Accessoires"
+    "categoryAccessories": "Accessoires",
+    "meaning": "Sens",
+    "price": "Prix",
+    "priceUnder": "Moins de {{amount}}",
+    "priceFrom": "{{amount}} et plus",
+    "priceBetween": "{{from}} à {{to}}",
+    "removeFilter": "Retirer le filtre : {{name}}"
   },
   "shop": {
     "title": "Boutique",
@@ -43,7 +51,14 @@
     "sortBy": "Trier : {{label}}",
     "pagination": "Pagination",
     "prevPage": "Précédent",
-    "nextPage": "Suivant"
+    "nextPage": "Suivant",
+    "loading": "Chargement des pièces",
+    "loadError": "Les pièces n'ont pas pu être chargées.",
+    "loadErrorHint": "Vérifiez votre connexion, puis réessayez.",
+    "tryAgain": "Réessayer",
+    "noMatches": "Aucune pièce ne correspond à tous ces filtres.",
+    "noMatchesHint": "Retirez-en un, ou effacez tout pour recommencer.",
+    "seeAll": "Voir toute la boutique"
   },
   "drop": {
     "eyebrow": "Accès Anticipé",
@@ -75,7 +90,8 @@
     "checkout": "Commander",
     "pairsWellWith": "Va bien avec",
     "add": "Ajouter",
-    "addToCart": "Ajouter au panier"
+    "addToCart": "Ajouter au panier",
+    "noTaxNote": "Aucune taxe de vente n'est appliquée. Les prix sont en dollars canadiens."
   },
   "checkout": {
     "stepCart": "Panier",
@@ -98,9 +114,9 @@
     "optional": "Facultatif",
     "securityNote": "L'adresse de livraison et le paiement sont recueillis de façon sécurisée à l'étape suivante — WITD ne voit ni ne conserve jamais vos informations de carte.",
     "billedInCad": "Le paiement est facturé en CAD — votre émetteur de carte le convertit dans votre devise à son propre taux.",
-    "testModeNote": "Cette boutique fonctionne actuellement en mode test, sans identifiants de paiement/exécution en direct connectés.",
     "redirecting": "Redirection vers le paiement…",
-    "continueToPayment": "Continuer vers le paiement"
+    "continueToPayment": "Continuer vers le paiement",
+    "errorHelp": "Votre panier est enregistré. Réessayez, ou écrivez à {{email}} et nous vous aiderons."
   },
   "orderConfirmation": {
     "title": "Commande confirmée.",
@@ -132,7 +148,7 @@
     "ratingSummary": "{{average}} / 5 · {{count}} {{unit}}",
     "review": "avis",
     "reviews": "avis",
-    "noReviews": "Pas encore d'avis — soyez le premier à en laisser un. Consultez le guide des tailles avant de commander pour trouver la vôtre.",
+    "noReviews": "Aucun avis pour le moment. Les avis publiés ici viennent uniquement de personnes qui possèdent la pièce.",
     "ratingFit": "{{rating}} / 5 · coupe : {{fitRating}}"
   },
   "newsletter": {
@@ -163,8 +179,8 @@
     "symbolTitle": "Le Symbole",
     "symbolBody": "Trois arcs, un centre. Les arcs sont la matière brute de la perception — ce qui est reçu. La barre au centre est l'observateur, le point fixe qui décide qu'en faire.",
     "clothesTitle": "Les Vêtements",
-    "clothesBody": "Coton épais, coupes fidèles à la taille, et petites marques plutôt que des logos criards. Conçus pour être portés au quotidien par ceux qui préfèrent que les vêtements restent discrets et laissent celui qui les porte parler.",
-    "shippingBody": "Les commandes sont expédiées en 3 à 5 jours ouvrables depuis Toronto, Canada. La livraison nationale est à tarif fixe ; gratuite pour les commandes de plus de 150 $ CAD. Les délais de livraison internationale varient selon la destination.",
+    "clothesBody": "Chaque tissu est choisi pour sa pièce, du t-shirt léger en coton peigné au sweat à capuche en molleton de 500 g/m², et chaque page produit indique exactement lequel vous recevez. La marque WITD reste discrète. L'idée prend la place.",
+    "shippingBody": "Les commandes sont expédiées en {{min}} à {{max}} jours ouvrables. La livraison coûte {{flat}}, et elle est gratuite dès {{threshold}} d'achat. Le tarif est le même partout où nous livrons : {{shipsTo}}. Les délais varient selon la destination.",
     "returnsBody": "Les articles non portés et en état d'origine peuvent être retournés dans les {{days}} jours suivant la livraison — contactez-nous via les coordonnées ci-dessous, et on s'en occupe."
   },
   "communityPage": {
@@ -185,16 +201,28 @@
     "closeMenu": "Fermer le menu",
     "search": "Rechercher",
     "account": "Compte",
-    "cart": "Panier"
+    "cart": "Panier",
+    "meaning": "Sens",
+    "discover": "Trouver ma pièce",
+    "help": "Aide",
+    "home": "WITD, page d'accueil",
+    "menu": "Menu",
+    "wishlist": "Favoris",
+    "wishlistCount": "Favoris, enregistrés : {{count}}",
+    "cartCount": "Panier, articles : {{count}}"
   },
   "mobileNav": {
     "tagline": "ÉVEILLEZ-VOUS DANS LE RÊVE."
   },
   "hero": {
     "title": "Éveillez-vous dans le rêve.",
-    "subtitle": "Vous êtes ici. Choisissez maintenant comment avancer.",
-    "shopDrop": "Découvrir la collection",
-    "enterWitd": "Entrer chez WITD"
+    "subtitle": "Portez ce en quoi vous croyez.",
+    "shopDrop": "Voir la collection",
+    "explorePhilosophy": "Découvrir la philosophie",
+    "seeBack": "Voir le dos",
+    "seeFront": "Voir le devant",
+    "frontAlt": "{{name}}, devant",
+    "backAlt": "{{name}}, dos"
   },
   "header": {
     "freeShipping": "Livraison gratuite dès {{amount}}",
@@ -214,16 +242,13 @@
     "pleaseSelectSize": "Veuillez sélectionner une taille.",
     "notifyMe": "Me prévenir",
     "notifyMeBody": "Recevez un e-mail si {{name}} est de nouveau en stock.",
-    "addToCartWithPrice": "Ajouter au panier — {{price}}",
+    "addToCartWithPrice": "Ajouter au panier, {{price}}",
     "buyNow": "Acheter maintenant",
-    "freeShippingOver": "Livraison gratuite pour les commandes de plus de {{amount}}",
-    "flatRateOtherwise": "{{amount}} à tarif fixe sinon",
-    "returnsShipsIn": "Retours sous {{days}} jours · expédié en {{min}}–{{max}} jours ouvrables · {{shipsTo}}",
+    "returnsShipsIn": "Expédié en {{min}} à {{max}} jours ouvrables. Destinations : {{shipsTo}}. Retours sous {{days}} jours.",
     "fitAndSize": "Coupe & Taille",
     "viewSizeGuide": "Voir le guide des tailles",
-    "materialAndCare": "Matière & Entretien",
     "shippingAndReturns": "Livraison & Retours",
-    "shippingReturnsBody": "Les commandes sont expédiées en {{min}}–{{max}} jours ouvrables. Livraison gratuite pour les commandes de plus de {{amount}}. Retours acceptés sous {{days}} jours après livraison pour les articles non portés en état d'origine. Livré vers {{shipsTo}}.",
+    "shippingReturnsBody": "Les commandes sont expédiées en {{min}} à {{max}} jours ouvrables. Destinations : {{shipsTo}}. La livraison coûte {{flat}}, gratuite dès {{amount}} d'achat. Les retours sont acceptés dans les {{days}} jours suivant la livraison pour les articles non portés, en état d'origine.",
     "details": "Détails",
     "sku": "SKU {{sku}}",
     "color": "Couleur",
@@ -244,7 +269,26 @@
     "notifyMeSuccess": "Vous êtes sur la liste — nous vous enverrons un e-mail si {{name}} revient en stock.",
     "emailPlaceholder": "vous@exemple.com",
     "emailForRestock": "E-mail pour la notification de réassort",
-    "sizeOneSize": "Taille unique"
+    "sizeOneSize": "Taille unique",
+    "view": {
+      "front": "Devant",
+      "back": "Dos",
+      "detail": "Détail",
+      "worn": "Porté",
+      "wornBack": "Porté, de dos"
+    },
+    "breadcrumb": "Vous êtes ici",
+    "materialsAndSpecs": "Matière & Entretien",
+    "moreColors": "{{count}} couleurs de plus",
+    "moreHelp": "En savoir plus sur la livraison, les retours et le paiement",
+    "quickAddNamed": "Ajout rapide : {{name}}",
+    "showLeadPhoto": "Voir la première photo de {{name}}",
+    "showOtherPhoto": "Voir l'autre côté de {{name}}",
+    "sizeForColor": "Taille, en {{color}}",
+    "shipsFree": "Livraison gratuite",
+    "shippingCost": "Livraison {{flat}}, gratuite dès {{threshold}} d'achat",
+    "securePayment": "Paiement sécurisé par Stripe. Nous ne voyons jamais vos données bancaires.",
+    "storyBehind": "L'histoire derrière {{name}}"
   },
   "home": {
     "newDrop": "Nouvelle Collection",
@@ -252,7 +296,27 @@
     "ideaTitle": "L'idée WITD",
     "ideaBody": "La réalité peut ressembler à un rêve — vivace, rapide, presque toujours en pilote automatique. WITD est pour ceux qui choisissent de devenir conscients à l'intérieur, et de s'habiller comme s'ils le pensaient vraiment.",
     "readPhilosophy": "Lire la philosophie",
-    "featuredPieces": "Pièces en vedette"
+    "featuredPieces": "Pièces en vedette",
+    "shopByCategory": "Par catégorie",
+    "detailsTitle": "Les détails",
+    "peopleTitle": "Celles et ceux de WITD",
+    "details": {
+      "weight": {
+        "title": "Un molleton qui a du poids",
+        "body": "Ancient Dream est taillé dans un molleton gratté de 500 g/m², 80 % coton biologique et 20 % polyester recyclé.",
+        "alt": "Gros plan du sweat Ancient Dream"
+      },
+      "back": {
+        "title": "L'idée est dans le dos",
+        "body": "Beaucoup de sweats gardent le devant discret et portent l'illustration dans le dos, là où les autres la voient en premier.",
+        "alt": "Illustration au dos du sweat Beyond Duality"
+      },
+      "mark": {
+        "title": "Une marque faite de fil",
+        "body": "Sur les pièces à logo, la marque WITD est brodée, pas imprimée : fil bleu, rouge et vert.",
+        "alt": "La marque WITD brodée sur le bonnet à revers"
+      }
+    }
   },
   "ideaQuest": {
     "connectAllDots": "Reliez tous les points",
@@ -398,8 +462,15 @@
     "searchTitleWithQuery": "« {{query}} » — Recherche — WITD",
     "searchTitle": "Recherche — WITD",
     "shopTitle": "Boutique — WITD",
-    "shopDescription": "Découvrez la première collection — streetwear pour ceux qui sont éveillés dans le rêve.",
-    "verifyPurchaseTitle": "Vérifiez votre achat — WITD"
+    "shopDescription": "T-shirts, sweats à capuche, joggings et accessoires pour ceux qui sont éveillés dans le rêve.",
+    "verifyPurchaseTitle": "Vérifiez votre achat — WITD",
+    "meaningTitle": "Par sens — WITD",
+    "meaningDescription": "Éveil, liberté, temps, illusion, unité. Trouvez les pièces WITD par l'idée dont elles sont nées.",
+    "discoverTitle": "Trouvez votre pièce — WITD",
+    "discoverDescription": "Six questions courtes qui mènent à une idée et à trois pièces qui en sont nées.",
+    "helpTitle": "Aide — WITD",
+    "helpDescription": "Livraison, retours, paiement, tailles et entretien pour vos commandes WITD.",
+    "wishlistTitle": "Favoris — WITD"
   },
   "footer": {
     "tagline": "Éveillez-vous dans le rêve. Des vêtements pour ceux qui choisissent de rester conscients à l'intérieur.",
@@ -418,5 +489,321 @@
     "privacy": "Confidentialité",
     "terms": "Conditions",
     "rights": "Tous droits réservés."
+  },
+  "store": {
+    "shipsTo": "Canada, États-Unis et Europe"
+  },
+  "meaning": {
+    "question": "En quoi croyez-vous ?",
+    "intro": "Chaque pièce part d'une idée. Choisissez celle que vous reconnaissez et voyez ce qu'elle a donné.",
+    "all": "Tous les sens"
+  },
+  "wishlist": {
+    "title": "Favoris",
+    "save": "Ajouter aux favoris",
+    "saveNamed": "Ajouter {{name}} aux favoris",
+    "remove": "Retirer des favoris",
+    "moveToCart": "Mettre au panier",
+    "empty": "Rien d'enregistré pour l'instant.",
+    "emptyHint": "Touchez le cœur sur une pièce pour la garder ici.",
+    "guestNote": "Enregistré dans ce navigateur uniquement.",
+    "signIn": "Connectez-vous pour la retrouver sur tous vos appareils"
+  },
+  "gallery": {
+    "otherColor": "Photo : {{color}}",
+    "alt": "{{name}}, {{color}} : {{view}}",
+    "artworkAlt": "Illustration de {{name}}",
+    "open": "Voir en plein écran",
+    "openNamed": "Voir en plein écran : {{name}}",
+    "viewer": "Photos du produit",
+    "views": "Choisir une photo"
+  },
+  "quiz": {
+    "title": "Quelle pièce est la vôtre ?",
+    "intro": "{{count}} questions courtes, aucune bonne réponse. À la fin : l'idée qui vous ressemble, et la pièce pour la porter. Vos réponses ne sont pas conservées.",
+    "progress": "Question {{current}} sur {{total}}",
+    "back": "Question précédente",
+    "resultLead": "Vos réponses mènent à",
+    "viewPiece": "Voir cette pièce",
+    "resultPieces": "Aussi pour vous",
+    "seeAll": "Tout voir : {{name}}",
+    "share": "Partager mon résultat",
+    "shareText": "Mon idée WITD : {{name}}. Et la tienne ?",
+    "shareTitle": "Partager votre résultat",
+    "sharePicture": "Votre résultat en image",
+    "savePicture": "Enregistrer l'image",
+    "copyLink": "Copier le lien",
+    "moreApps": "D'autres applis",
+    "pictureSaved": "Image enregistrée. Ajoutez-la à votre story ou à votre publication.",
+    "shareQuestion": "Et la tienne ?",
+    "linkCopied": "Lien copié",
+    "retake": "Recommencer",
+    "alsoPieces": "Toutes les autres pièces : {{name}}",
+    "stripTitle": "Vous hésitez encore ?",
+    "stripBody": "Répondez à {{count}} courtes questions. Vous obtenez une idée, un type de vêtement et le rayon où les deux se rencontrent.",
+    "start": "Faire le test",
+    "wear": {
+      "hoodies": {
+        "as": "à porter en sweat à capuche",
+        "why": "Vous aimez sentir un peu de poids sur vous, et vous laissez parler votre dos."
+      },
+      "t-shirts": {
+        "as": "à porter en T-shirt",
+        "why": "Vous la portez au grand jour, sans rien par-dessus."
+      },
+      "sweatpants": {
+        "as": "à porter en jogging",
+        "why": "Vous vous habillez d'abord pour vous, et cela se voit dans votre façon de bouger."
+      },
+      "accessories": {
+        "as": "à porter en casquette ou en bonnet",
+        "why": "Un petit signe suffit à ceux qui regardent de près."
+      }
+    },
+    "questions": {
+      "morning": {
+        "title": "Vous vous réveillez quelques minutes avant le réveil. Que faites-vous d'abord ?",
+        "a": "Je vérifie que je suis vraiment éveillé.",
+        "b": "Je reste immobile. Ces minutes sont à moi.",
+        "c": "Je me lève. Rien n'est encore prévu, tout est possible.",
+        "d": "J'écoute les autres dormir encore."
+      },
+      "crowd": {
+        "title": "Vous êtes dans une foule, et elle avance tout entière dans un sens.",
+        "a": "Je m'arrête et je regarde où elle va.",
+        "b": "Je sens que j'en fais partie.",
+        "c": "Je choisis ma direction, même si c'est finalement la même.",
+        "d": "Je me demande qui a dit que c'était par là."
+      },
+      "evening": {
+        "title": "La soirée est libre et personne ne vous attend. Où finissez-vous ?",
+        "a": "Chez moi, dans quelque chose de doux.",
+        "b": "À marcher, jusqu'à ce que les lampadaires s'allument.",
+        "c": "Dans un endroit bruyant, avec du monde.",
+        "d": "Dehors, comme je suis. On verra bien."
+      },
+      "door": {
+        "title": "Il y a chez vous une porte que vous n'aviez jamais remarquée.",
+        "a": "Je l'ouvre.",
+        "b": "Je vérifie si le mur est réel.",
+        "c": "Je la franchis et je laisse quelque chose derrière moi.",
+        "d": "Je m'assieds à côté un moment."
+      },
+      "mistake": {
+        "title": "Vous vous êtes lourdement trompé. Plus tard, vous vous dites :",
+        "a": "C'était moi à ce moment-là.",
+        "b": "Je l'ai choisi. Le prochain choix aussi est à moi.",
+        "c": "Certaines choses ratent, d'autres réussissent.",
+        "d": "Je dormais quand j'ai fait ça."
+      },
+      "notice": {
+        "title": "Quelqu'un remarque ce que vous portez. À quel moment ?",
+        "a": "Une fois que je suis passé.",
+        "b": "Dès que j'entre.",
+        "c": "Seulement en regardant de près.",
+        "d": "Peut-être jamais. Je me suis habillé pour moi."
+      },
+      "others": {
+        "title": "Que remarquez-vous d'abord chez les autres ?",
+        "a": "Ce qu'il y a de moi en eux.",
+        "b": "Ce qu'ils feraient si personne ne regardait.",
+        "c": "Ce qu'ils croient, et comment cela façonne leur journée.",
+        "d": "Ce à quoi ils passent leur temps."
+      }
+    }
+  },
+  "help": {
+    "title": "Aide",
+    "intro": "Livraison, retours, paiement et vêtements. Si votre question n'est pas ici, écrivez à",
+    "trackOrder": "Suivre une commande dans votre compte",
+    "sections": {
+      "shipping": "Livraison",
+      "returns": "Retours",
+      "payment": "Paiement",
+      "clothes": "Les vêtements"
+    },
+    "items": {
+      "cost": {
+        "q": "Combien coûte la livraison ?",
+        "a": "{{flat}} par commande, et gratuit dès que votre commande atteint {{threshold}}. Le tarif est le même partout où nous livrons."
+      },
+      "dispatch": {
+        "q": "Quand ma commande sera-t-elle expédiée ?",
+        "a": "En {{min}} à {{max}} jours ouvrables. Le délai de livraison dépend ensuite de votre adresse."
+      },
+      "where": {
+        "q": "Où livrez-vous ?",
+        "a": "{{shipsTo}}. L'adresse se saisit sur la page de paiement."
+      },
+      "track": {
+        "q": "Comment suivre ma commande ?",
+        "a": "Nous vous envoyons un lien de suivi par e-mail à l'expédition. Si vous avez un compte avec la même adresse, la commande et son suivi y figurent aussi."
+      },
+      "window": {
+        "q": "Puis-je retourner un article ?",
+        "a": "Oui. Les articles non portés et en état d'origine peuvent être retournés dans les {{days}} jours suivant la livraison."
+      },
+      "how": {
+        "q": "Comment faire un retour ?",
+        "a": "Écrivez à {{email}} avec votre numéro de commande et l'article concerné. Nous vous indiquerons la suite."
+      },
+      "damaged": {
+        "q": "Un article est arrivé abîmé ou n'est pas le bon.",
+        "a": "Écrivez à {{email}} avec votre numéro de commande et une photo, et on s'en occupe."
+      },
+      "currency": {
+        "q": "Dans quelle devise vais-je payer ?",
+        "a": "En dollars canadiens, d'où que vous commandiez. L'émetteur de votre carte convertit le montant dans votre devise, à son propre taux."
+      },
+      "secure": {
+        "q": "Le paiement est-il sécurisé ?",
+        "a": "Le paiement se fait sur la page de Stripe. Vos données bancaires vont directement à Stripe. WITD ne les voit pas et ne les conserve pas."
+      },
+      "code": {
+        "q": "Où saisir un code de réduction ?",
+        "a": "Sur la page de commande, avant de passer au paiement."
+      },
+      "size": {
+        "q": "Comment choisir ma taille ?",
+        "a": "Chaque page produit contient un guide des tailles avec les mesures, et précise la coupe de la pièce."
+      },
+      "colors": {
+        "q": "La couleur sera-t-elle comme sur la photo ?",
+        "a": "Elle en sera proche. Les écrans rendent les couleurs différemment, et les pièces teintes après confection varient légèrement de l'une à l'autre."
+      },
+      "care": {
+        "q": "Comment le laver ?",
+        "a": "Cela dépend de la pièce. Ouvrez Matière & Entretien sur sa page produit."
+      }
+    }
+  },
+  "specs": {
+    "composition": "Tissu",
+    "weight": "Grammage",
+    "weightValue": "{{gsm}} g/m² ({{oz}} oz/yd²)",
+    "artwork": "Motif",
+    "make": "Confection",
+    "care": "Entretien",
+    "careText": {
+      "handWash": "Lavage à la main"
+    },
+    "decoration": {
+      "film": "Impression par transfert de film",
+      "ink": "Imprimé directement sur le tissu",
+      "embroidery": "Broderie"
+    },
+    "fibre": {
+      "cotton": "coton",
+      "combedCotton": "coton peigné filé à l'anneau",
+      "ringSpunCotton": "coton filé à l'anneau",
+      "organicCotton": "coton biologique",
+      "polyester": "polyester",
+      "recycledPolyester": "polyester recyclé",
+      "acrylic": "acrylique",
+      "cottonTwill": "sergé de coton"
+    },
+    "construction": {
+      "preShrunk": "Tissu prérétréci",
+      "sideSeamed": "Coutures latérales",
+      "shoulderTaping": "Épaules renforcées par bande",
+      "cottonFace": "Face extérieure 100 % coton",
+      "jerseyHood": "Capuche doublée de jersey",
+      "splitStitch": "Coutures rabattues",
+      "twillNeckTape": "Bande de col en sergé",
+      "ribbedCuffs": "Bords-côtes aux extrémités",
+      "metalEyelets": "Œillets en métal",
+      "fleeceLinedHood": "Capuche doublée de molleton",
+      "doubleStitched": "Coutures à double aiguille",
+      "brushedFleece": "Intérieur en molleton gratté",
+      "organicCottonFace": "Face extérieure en coton biologique",
+      "doubleHood": "Capuche double épaisseur",
+      "cottonRib": "Poignets et bas en bord-côte",
+      "twinNeedle": "Surpiqûres à double aiguille",
+      "garmentDyed": "Teint après confection",
+      "kangarooPocket": "Poche kangourou",
+      "threeEndFleece": "Molleton trois fils",
+      "elasticWaist": "Taille élastique",
+      "crossPockets": "Poches latérales",
+      "backPocket": "Poche arrière",
+      "lowShrinkage": "Tissu à faible retrait",
+      "jerseyPockets": "Poches doublées de jersey",
+      "pigmentDyed": "Teint aux pigments",
+      "softCrown": "Calotte souple, non structurée",
+      "sewnEyelets": "Œillets cousus",
+      "hookLoopClosure": "Fermeture auto-agrippante réglable",
+      "unstructuredCap": "Calotte non structurée",
+      "meshBack": "Arrière en filet",
+      "snapback": "Fermeture à pression réglable",
+      "hypoallergenic": "Fil hypoallergénique",
+      "beanieLength": "30 cm (12 po) de long"
+    }
+  },
+  "colorFamilies": {
+    "black": "Noir",
+    "white": "Blanc",
+    "grey": "Gris",
+    "beige": "Beige",
+    "brown": "Marron",
+    "blue": "Bleu",
+    "green": "Vert",
+    "red": "Rouge",
+    "pink": "Rose",
+    "purple": "Violet",
+    "yellow": "Jaune",
+    "orange": "Orange",
+    "camo": "Camouflage",
+    "multicolor": "Multicolore"
+  },
+  "themes": {
+    "awakening": {
+      "name": "Éveil",
+      "body": "Remarquer que l'on dormait, et que personne d'autre n'aurait pu nous le dire.",
+      "result": "Vous vous fiez à l'instant où une chose ordinaire paraît soudain étrange. Ces pièces parlent de cet instant."
+    },
+    "freedom": {
+      "name": "Liberté",
+      "body": "Moins de murs qu'on ne vous l'a dit. Certains étaient seulement dessinés au sol.",
+      "result": "Vous cherchez la sortie avant de regarder les murs. Ces pièces sont faites pour ceux qui éprouvent les limites qu'on leur a données."
+    },
+    "time": {
+      "name": "Temps",
+      "body": "Le passé est un souvenir, l'avenir une supposition. Les deux ont lieu maintenant.",
+      "result": "Vous savez que la minute présente est la seule dont vous disposez. Ces pièces la gardent en vue."
+    },
+    "illusion": {
+      "name": "Illusion",
+      "body": "Ce que vous voyez est en partie le monde, en partie vous. La couture est difficile à trouver.",
+      "result": "Vous aimez vérifier ce qui tient l'image debout. Ces pièces se voient d'une façon, puis d'une autre."
+    },
+    "unity": {
+      "name": "Unité",
+      "body": "Regardez quelqu'un assez longtemps, et la ligne entre vous s'amincit.",
+      "result": "Vous vous reconnaissez dans des gens que vous n'avez jamais rencontrés. Ces pièces partent du même endroit."
+    },
+    "choice": {
+      "name": "Choix",
+      "body": "Ne pas choisir, c'est encore choisir. Une fois qu'on l'a remarqué, le choix suivant est à soi.",
+      "result": "Vous préférez décider et vous tromper plutôt que vous laisser porter. Ces pièces parlent de l'instant avant le pas."
+    },
+    "transformation": {
+      "name": "Transformation",
+      "body": "La personne qui a commencé n'est pas tout à fait celle qui termine.",
+      "result": "Vous ne tenez pas à celui ou celle que vous étiez l'an dernier. Ces pièces vont à ceux qui sont en train de devenir."
+    },
+    "observer": {
+      "name": "L'Observateur",
+      "body": "Derrière chaque pensée, quelqu'un la remarque. C'est le point au centre de notre marque.",
+      "result": "Vous regardez d'abord, vous parlez ensuite. Ces pièces portent le point immobile au centre de tout ce que nous faisons."
+    },
+    "consciousness": {
+      "name": "Conscience",
+      "body": "Ce que vous croyez décide de ce que vous remarquez, et ce que vous remarquez devient votre monde.",
+      "result": "Vous soupçonnez que le dedans façonne le dehors. Ces pièces prennent cette idée au sérieux."
+    },
+    "balance": {
+      "name": "Équilibre",
+      "body": "Deux contraires qui ont besoin l'un de l'autre pour tenir debout.",
+      "result": "Vous ne vous pressez pas de choisir un camp. Ces pièces tiennent deux choses à la fois."
+    }
   }
 }

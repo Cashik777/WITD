@@ -294,6 +294,33 @@ describe('POST /api/checkout/resume/:orderNumber — never double-charges', () =
     expect(stripeSessionsCreate).not.toHaveBeenCalled()
   })
 
+  it('refuses a second session when the very first status check fails', async () => {
+    const app = buildApp()
+    orderRepository.findByOrderNumber.mockResolvedValue(fakeOrder())
+    orderRepository.findById.mockResolvedValue(fakeOrder())
+    stripeSessionsRetrieve.mockReset().mockRejectedValue(new Error('Stripe API unavailable'))
+    stripeSessionsCreate.mockResolvedValue({ id: 'cs_live_new', url: 'https://checkout.stripe.com/new' })
+
+    const res = await request(app).post('/api/checkout/resume/WITD-TEST01').set('Cookie', 'witd_customer_session=token')
+
+    expect(res.status).toBe(503)
+    expect(stripeSessionsCreate).not.toHaveBeenCalled()
+  })
+
+  it('refuses a second session while the old one is still open because expire() failed', async () => {
+    const app = buildApp()
+    orderRepository.findByOrderNumber.mockResolvedValue(fakeOrder())
+    orderRepository.findById.mockResolvedValue(fakeOrder())
+    stripeSessionsRetrieve.mockReset().mockResolvedValue({ payment_status: 'unpaid', status: 'open' })
+    stripeSessionsExpire.mockReset().mockRejectedValue(new Error('network'))
+    stripeSessionsCreate.mockResolvedValue({ id: 'cs_live_new', url: 'https://checkout.stripe.com/new' })
+
+    const res = await request(app).post('/api/checkout/resume/WITD-TEST01').set('Cookie', 'witd_customer_session=token')
+
+    expect(res.status).toBe(503)
+    expect(stripeSessionsCreate).not.toHaveBeenCalled()
+  })
+
   it('coalesces two concurrent resume requests for the same order into a single Stripe session', async () => {
     const app = buildApp()
     const order = fakeOrder()
@@ -348,6 +375,26 @@ describe('POST /api/checkout/resume/:orderNumber — coupon re-claim', () => {
       'order-1',
       expect.objectContaining({ couponCode: null }),
     )
+  })
+
+  it('withdraws the new session if the coupon was released and taken by someone else before the session id was stored', async () => {
+    const app = buildApp()
+    const order = fakeOrder({ couponCode: 'GAME9', discount: 10, total: 70 })
+    orderRepository.findByOrderNumber.mockResolvedValue(order)
+    orderRepository.findById.mockResolvedValue(order)
+    stripeSessionsRetrieve.mockReset().mockResolvedValue({ payment_status: 'unpaid', status: 'open' })
+    stripeSessionsExpire.mockReset().mockResolvedValue({ status: 'expired' })
+    stripeSessionsCreate.mockResolvedValue({ id: 'cs_live_new', url: 'https://checkout.stripe.com/new' })
+    couponRepository.findByCode
+      .mockReset()
+      .mockResolvedValueOnce(fakeCoupon({ code: 'GAME9', used: true, usedByEmail: 'buyer@example.com' }))
+      .mockResolvedValueOnce(fakeCoupon({ code: 'GAME9', used: true, usedByEmail: 'someone-else@example.com' }))
+    couponRepository.markUsed.mockReset().mockResolvedValue(null)
+
+    const res = await request(app).post('/api/checkout/resume/WITD-TEST01').set('Cookie', 'witd_customer_session=token')
+
+    expect(res.status).toBe(409)
+    expect(stripeSessionsExpire).toHaveBeenLastCalledWith('cs_live_new')
   })
 
   it('does not re-call markUsed for a coupon still correctly marked used by this same customer', async () => {

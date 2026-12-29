@@ -4,7 +4,7 @@ export interface ProductVariantMapping {
   // Maps a human-readable "color-size" key (e.g. "black-m") to the
   // fulfillment provider's internal variant id. Filled in when the
   // real POD catalog is connected — left as placeholders for now.
-  [colorSizeKey: string]: string
+  [colorSizeKey: string]: string | number
 }
 
 export interface Product {
@@ -49,20 +49,27 @@ export interface Product {
   // resolves one of these.
   visibility: 'public' | 'unlisted'
 
+  createdAt?: string
+  // Set by the storefront itself (see applyMerchandising), never stored: the
+  // piece's artwork is on the back, so cards open on that photo.
+  leadsWithBack?: boolean
+
   // Fulfillment / POD mapping — never shown to the customer directly.
   fulfillmentProvider: FulfillmentProviderName
   providerProductId: string | null
   providerVariantMappings: ProductVariantMapping
 }
 
+// Every group is a list of accepted values; see src/lib/filters.ts for what
+// each one is compared with. `color` holds color families, not supplier names.
 export interface ProductFilters {
   category: string[]
-  size: string[]
+  theme: string[]
   color: string[]
+  size: string[]
+  price: string[]
   collection: string[]
   availability: string[]
-  priceMin?: number
-  priceMax?: number
 }
 
-export type SortOption = 'featured' | 'newest' | 'price-asc' | 'price-desc'
+export type SortOption = 'featured' | 'newest' | 'price-asc' | 'price-desc' | 'bestselling'

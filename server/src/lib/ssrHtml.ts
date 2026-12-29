@@ -1,16 +1,15 @@
 import { readFileSync } from 'fs'
 import path from 'path'
 import type { Product } from '../models/Product.js'
+import { SEO_LOCALES, SITE_URL, localizedUrl, type Locale } from './seo.js'
 
-export const SITE_URL = 'https://wakeinthedream.com'
-const LOCALES = ['fr', 'de', 'es'] as const
-export type Locale = (typeof LOCALES)[number] | 'en'
+export { SITE_URL, type Locale }
 
 // Same fallback-to-English logic as src/lib/productText.ts on the frontend —
 // duplicated rather than shared, since the two projects aren't built
 // together, but must stay in sync if that file's behavior changes.
 function localizedProductText(product: Product, locale: Locale) {
-  const tr = locale !== 'en' ? product.translations?.[locale as (typeof LOCALES)[number]] : undefined
+  const tr = locale !== 'en' ? product.translations?.[locale] : undefined
   return {
     name: tr?.name || product.name,
     description: tr?.description || product.description,
@@ -43,8 +42,11 @@ function escapeForJsonLd(value: unknown): string {
 const OG_IMAGE_WIDTH = 1400
 const OG_IMAGE_HEIGHT = 1750
 
-function productImageUrl(base: string): string {
-  return `${SITE_URL}${base}-${OG_IMAGE_WIDTH}x${OG_IMAGE_HEIGHT}.jpg`
+// `base` is either a path on this site or, for photos uploaded through the
+// admin panel, already a full address on the image host.
+export function productImageUrl(base: string): string {
+  const origin = /^https?:\/\//.test(base) ? '' : SITE_URL
+  return `${origin}${base}-${OG_IMAGE_WIDTH}x${OG_IMAGE_HEIGHT}.jpg`
 }
 
 function availabilitySchema(availability: Product['availability']): string {
@@ -88,17 +90,143 @@ function replaceTag(html: string, pattern: RegExp, replacement: string): string 
   return html.replace(pattern, () => replacement)
 }
 
-// Covers every storefront page that isn't a product: the static template's
-// title/description/og/twitter tags describe WITD generically well enough
-// for all of them (home, shop, about, cart, etc.) — the one thing worth
-// adding per-page is a self-referencing canonical, so each locale/path
-// combination points at itself instead of every URL defaulting to
-// whatever the raw template happened to say.
-export function renderGenericPageMeta(distPath: string, canonicalUrl: string): string {
-  let html = loadTemplate(distPath)
-  const insertion = `    <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />\n  </head>`
-  html = html.replace('</head>', () => insertion)
-  return html
+export interface PageMeta {
+  title?: string
+  description?: string
+  locale?: Locale
+  noindex?: boolean
+  // The page's path without a language prefix. When given, the page declares
+  // its versions in the other languages.
+  barePath?: string
+  jsonLd?: unknown[]
+  // For a link that is made to be shared: its own address, which networks open
+  // instead of the canonical one, and its picture (1200x630).
+  share?: { url: string; image?: string }
+  // Ready-made markup for <head>. Never built from request data.
+  headHtml?: string
+}
+
+function headTags(canonicalUrl: string, page: PageMeta): string {
+  const tags = [`<link rel="canonical" href="${escapeHtml(canonicalUrl)}" />`]
+  if (page.noindex) tags.push('<meta name="robots" content="noindex, follow" />')
+  if (page.barePath && !page.noindex) {
+    for (const l of SEO_LOCALES) {
+      tags.push(`<link rel="alternate" hreflang="${l}" href="${escapeHtml(localizedUrl(page.barePath, l))}" />`)
+    }
+    tags.push(`<link rel="alternate" hreflang="x-default" href="${escapeHtml(localizedUrl(page.barePath, 'en'))}" />`)
+  }
+  if (page.headHtml) tags.push(page.headHtml)
+  for (const block of page.jsonLd ?? []) {
+    tags.push(`<script type="application/ld+json">${escapeForJsonLd(block)}</script>`)
+  }
+  return tags.map((tag) => `    ${tag}\n`).join('') + '  </head>'
+}
+
+function applyLocale(html: string, locale: Locale | undefined): string {
+  return locale && locale !== 'en' ? html.replace(/<html lang="[^"]*"/, () => `<html lang="${locale}"`) : html
+}
+
+// Every storefront page that isn't a product. With no page details it only
+// adds the self-referencing canonical link and leaves the template's generic
+// WITD title and description alone.
+export function renderGenericPageMeta(distPath: string, canonicalUrl: string, page: PageMeta = {}): string {
+  let html = applyLocale(loadTemplate(distPath), page.locale)
+  if (page.title) {
+    html = replaceTag(html, /<title>[^<]*<\/title>/, `<title>${escapeHtml(page.title)}</title>`)
+    html = replaceMetaContent(html, 'property="og:title"', page.title)
+    html = replaceMetaContent(html, 'name="twitter:title"', page.title)
+  }
+  if (page.description) {
+    html = replaceMetaContent(html, 'name="description"', page.description)
+    html = replaceMetaContent(html, 'property="og:description"', page.description)
+    html = replaceMetaContent(html, 'name="twitter:description"', page.description)
+  }
+  if (page.barePath) html = replaceMetaContent(html, 'property="og:url"', page.share?.url ?? canonicalUrl)
+  if (page.share?.image) {
+    html = replaceMetaContent(html, 'property="og:image"', page.share.image)
+    html = replaceMetaContent(html, 'name="twitter:image"', page.share.image)
+  }
+  return html.replace('</head>', () => headTags(canonicalUrl, page))
+}
+
+export function breadcrumbJsonLd(trail: { name: string; url: string }[]) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: trail.map((step, i) => ({
+      '@type': 'ListItem',
+      position: i + 1,
+      name: step.name,
+      item: step.url,
+    })),
+  }
+}
+
+export function websiteJsonLd() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: 'WITD — Wake In The Dream',
+    url: `${SITE_URL}/`,
+    inLanguage: SEO_LOCALES,
+    potentialAction: {
+      '@type': 'SearchAction',
+      target: { '@type': 'EntryPoint', urlTemplate: `${SITE_URL}/search?q={search_term_string}` },
+      'query-input': 'required name=search_term_string',
+    },
+  }
+}
+
+function offer(product: Product, url: string) {
+  return {
+    '@type': 'Offer',
+    url,
+    priceCurrency: 'CAD',
+    price: product.price.toFixed(2),
+    availability: availabilitySchema(product.availability),
+    itemCondition: 'https://schema.org/NewCondition',
+  }
+}
+
+// A piece in one colour is a plain Product. In several colours it is a
+// ProductGroup whose variants are the colours, each with its own photo and
+// its own ?color= link that opens the page on exactly that colour.
+function productJsonLd(product: Product, name: string, description: string, canonicalUrl: string, images: string[]) {
+  const base = {
+    '@context': 'https://schema.org',
+    name,
+    description,
+    url: canonicalUrl,
+    brand: { '@type': 'Brand', name: 'WITD' },
+  }
+  if (product.colors.length < 2) {
+    return {
+      ...base,
+      '@type': 'Product',
+      image: images,
+      sku: product.sku,
+      ...(product.colors[0] ? { color: product.colors[0] } : {}),
+      offers: offer(product, canonicalUrl),
+    }
+  }
+  return {
+    ...base,
+    '@type': 'ProductGroup',
+    image: images,
+    productGroupID: product.sku,
+    variesBy: 'https://schema.org/color',
+    hasVariant: product.colors.map((color) => {
+      const url = `${canonicalUrl}?color=${encodeURIComponent(color)}`
+      return {
+        '@type': 'Product',
+        name: `${name} — ${color}`,
+        sku: `${product.sku}-${color.replace(/[^A-Za-z0-9]+/g, '-').toUpperCase()}`,
+        color,
+        image: (product.imagesByColor[color] ?? product.images).map(productImageUrl),
+        offers: offer(product, url),
+      }
+    }),
+  }
 }
 
 export function renderProductMeta(
@@ -106,53 +234,31 @@ export function renderProductMeta(
   product: Product,
   locale: Locale,
   canonicalUrl: string,
+  page: PageMeta = {},
 ): string {
-  let html = loadTemplate(distPath)
   const { name, description } = localizedProductText(product, locale)
   const title = `${name} — WITD`
   // Truncated the way search snippets get truncated anyway — keeps the
   // meta description from running on for the longest product descriptions
   // in the catalog.
   const metaDescription = description.length > 160 ? `${description.slice(0, 157)}...` : description
-  const firstColorImages = product.colors[0] ? product.imagesByColor[product.colors[0]] : undefined
-  const imageBase = firstColorImages?.[0] ?? product.images[0]
-  const imageUrl = imageBase ? productImageUrl(imageBase) : `${SITE_URL}/assets/og/og-image.png`
+  const photos = (product.colors[0] && product.imagesByColor[product.colors[0]]) || product.images
+  const images = photos.length > 0 ? photos.map(productImageUrl) : [`${SITE_URL}/assets/og/og-image.png`]
 
-  html = replaceTag(html, /<title>[^<]*<\/title>/, `<title>${escapeHtml(title)}</title>`)
-  html = replaceMetaContent(html, 'name="description"', metaDescription)
-  html = replaceMetaContent(html, 'property="og:title"', title)
-  html = replaceMetaContent(html, 'property="og:description"', metaDescription)
+  let html = renderGenericPageMeta(distPath, canonicalUrl, {
+    ...page,
+    title,
+    description: metaDescription,
+    locale,
+    // Early-access pieces are for people who were given the link.
+    noindex: page.noindex || product.visibility === 'unlisted',
+    jsonLd: [productJsonLd(product, name, description, canonicalUrl, images), ...(page.jsonLd ?? [])],
+  })
   html = replaceMetaContent(html, 'property="og:type"', 'product')
   html = replaceMetaContent(html, 'property="og:url"', canonicalUrl)
-  html = replaceMetaContent(html, 'property="og:image"', imageUrl)
+  html = replaceMetaContent(html, 'property="og:image"', images[0])
   html = replaceMetaContent(html, 'property="og:image:width"', String(OG_IMAGE_WIDTH))
   html = replaceMetaContent(html, 'property="og:image:height"', String(OG_IMAGE_HEIGHT))
-  html = replaceMetaContent(html, 'name="twitter:title"', title)
-  html = replaceMetaContent(html, 'name="twitter:description"', metaDescription)
-  html = replaceMetaContent(html, 'name="twitter:image"', imageUrl)
-
-  const jsonLd = {
-    '@context': 'https://schema.org',
-    '@type': 'Product',
-    name,
-    description,
-    image: [imageUrl],
-    sku: product.sku,
-    url: canonicalUrl,
-    offers: {
-      '@type': 'Offer',
-      url: canonicalUrl,
-      priceCurrency: 'CAD',
-      price: product.price.toFixed(2),
-      availability: availabilitySchema(product.availability),
-      itemCondition: 'https://schema.org/NewCondition',
-    },
-  }
-
-  const headInsertion =
-    `    <link rel="canonical" href="${escapeHtml(canonicalUrl)}" />\n` +
-    `    <script type="application/ld+json">${escapeForJsonLd(jsonLd)}</script>\n  </head>`
-  html = html.replace('</head>', () => headInsertion)
-
+  html = replaceMetaContent(html, 'name="twitter:image"', images[0])
   return html
 }

@@ -263,6 +263,19 @@ describe('POST /api/webhooks/stripe — checkout.session.completed idempotency',
     expect(orderRepository.update).toHaveBeenCalledWith('order-dup', { duplicatePaymentIntentIds: ['pi_second_charge'] })
   })
 
+  it('never revives a refunded order when its original payment event is redelivered', async () => {
+    const app = buildApp()
+    const order = fakeOrder({ id: 'order-refunded', paymentStatus: 'refunded', stripePaymentIntentId: 'pi_1' })
+    orderRepository.findByStripeSessionId.mockResolvedValue(order)
+
+    const event = completedSessionEvent('evt_refunded_1', 'cs_live_current')
+    const res = await request(app).post('/api/webhooks/stripe').set('Content-Type', 'application/json').send(JSON.stringify(event))
+
+    expect(res.status).toBe(200)
+    expect(orderRepository.update).not.toHaveBeenCalled()
+    expect(fulfillmentProvider.createOrder).not.toHaveBeenCalled()
+  })
+
   it('does not flag a redelivery of the same payment_intent as a duplicate payment', async () => {
     const app = buildApp()
     const order = fakeOrder({

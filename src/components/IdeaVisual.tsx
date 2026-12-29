@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { copyText } from '@/lib/copyText'
 import { CursorTrail } from './CursorTrail'
 import { useLocale } from '@/hooks/useLocale'
 
@@ -40,37 +41,6 @@ const QUEST_COUPON_EXPIRES_KEY = 'witd_quest_coupon_expires'
 function formatCountdown(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000))
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
-}
-
-// navigator.clipboard?.writeText(...).then(...) throws when
-// navigator.clipboard is undefined — optional chaining just makes the whole
-// call resolve to undefined, and undefined has no .then. That's a real dead
-// end on browsers/contexts without the Clipboard API (some mobile in-app
-// webviews), so this falls back to the old execCommand('copy') trick via a
-// hidden textarea, and never throws either way.
-async function copyText(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text)
-      return true
-    }
-  } catch {
-    // fall through to the legacy path below
-  }
-  try {
-    const textarea = document.createElement('textarea')
-    textarea.value = text
-    textarea.style.position = 'fixed'
-    textarea.style.opacity = '0'
-    document.body.appendChild(textarea)
-    textarea.focus()
-    textarea.select()
-    const ok = document.execCommand('copy')
-    document.body.removeChild(textarea)
-    return ok
-  } catch {
-    return false
-  }
 }
 
 // Every shape is reduced to a dense vertex path, then resampled down to
@@ -539,21 +509,14 @@ export function IdeaVisual() {
             </p>
           </div>
         ) : (
-          <p className="text-lg font-display italic tracking-wide text-paper animate-pulse">
+          <p className="text-lg font-display italic tracking-wide text-paper">
             {t('ideaQuest.connectAllDots')}
           </p>
         )}
       </div>
 
-      <div className="relative flex-1 min-h-0">
+      <div className="relative flex-1 min-h-0 bg-[radial-gradient(circle_at_50%_47%,#1C1B17,#0B0B0A_75%)]">
         <svg ref={svgRef} viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="w-full h-full" aria-hidden="true">
-          <defs>
-            <radialGradient id="idea-glow" cx="50%" cy="47%" r="65%">
-              <stop offset="0%" stopColor="#1C1B17" />
-              <stop offset="100%" stopColor="#0B0B0A" />
-            </radialGradient>
-          </defs>
-          <rect width={VIEW_W} height={VIEW_H} fill="url(#idea-glow)" />
           <g ref={groupRef} style={{ transition: 'opacity 400ms ease', opacity: 1 }}>
             <polyline ref={ghostRef} fill="none" stroke="#F4F2EC" strokeOpacity="0.15" strokeWidth="1" />
             {Array.from({ length: N }).map((_, i) => (

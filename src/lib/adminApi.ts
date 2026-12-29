@@ -27,6 +27,8 @@ export const adminApi = {
     request(`/admin/traffic?period=${encodeURIComponent(period)}&excludeInternal=${excludeInternal}`),
   updateOrder: (id: string, body: { fulfillmentStatus?: string; trackingNumber?: string; trackingUrl?: string }) =>
     request(`/admin/orders/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  getMerchandising: () => request('/admin/merchandising'),
+  saveMerchandising: (body: unknown) => request('/admin/merchandising', { method: 'PUT', body: JSON.stringify(body) }),
   listCategories: () => request('/admin/categories'),
   createCategory: (body: { name: string; parentId?: string | null }) =>
     request('/admin/categories', { method: 'POST', body: JSON.stringify(body) }),

@@ -7,6 +7,7 @@ import { hashPassword, verifyPassword, signSession, verifySession, isAuthConfigu
 import { requireCustomer, CUSTOMER_SESSION_COOKIE, type CustomerRequest } from '../lib/requireCustomer.js'
 import { sendVerificationEmail } from '../lib/email.js'
 import { rateLimitKey } from '../lib/rateLimit.js'
+import { mergeWishlists, normalizeWishlist } from '../lib/wishlist.js'
 import {
   generateCode,
   hashCode,
@@ -237,6 +238,27 @@ accountRouter.patch('/account/profile', requireCustomer, async (req: CustomerReq
     age,
   })
   res.json(profileResponse(customer))
+})
+
+accountRouter.get('/account/wishlist', requireCustomer, async (req: CustomerRequest, res) => {
+  res.json({ items: await customerRepository.getWishlist(req.customer!.id) })
+})
+
+// Replaces the saved list (the page sends the whole list after each change).
+accountRouter.put('/account/wishlist', requireCustomer, async (req: CustomerRequest, res) => {
+  const items = normalizeWishlist(req.body?.items)
+  await customerRepository.setWishlist(req.customer!.id, items)
+  res.json({ items })
+})
+
+// Called once right after signing in, with whatever was saved as a guest.
+accountRouter.post('/account/wishlist/merge', requireCustomer, async (req: CustomerRequest, res) => {
+  const items = mergeWishlists(
+    await customerRepository.getWishlist(req.customer!.id),
+    normalizeWishlist(req.body?.items)
+  )
+  await customerRepository.setWishlist(req.customer!.id, items)
+  res.json({ items })
 })
 
 // Matches by email rather than a strict customer-id foreign key on Order —

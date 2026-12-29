@@ -20,6 +20,8 @@ export function SearchBar({ initialQuery = '', autoFocus = false }: { initialQue
         autoFocus={autoFocus}
         value={value}
         onChange={(e) => setValue(e.target.value)}
+        type="search"
+        aria-label={t('nav.search')}
         placeholder={t('search.placeholder')}
         className="w-full bg-transparent border-b border-mist/50 focus:border-paper pl-8 pr-2 py-3 text-lg md:text-2xl text-paper placeholder:text-mist outline-none transition-colors font-display"
       />

@@ -1,7 +1,9 @@
 import { LL } from './LL'
 import { useCart } from '@/hooks/useCart'
 import { formatPrice } from '@/lib/format'
-import { calculateShipping, amountToFreeShipping, shippingPolicy } from '@/lib/store'
+import { calculateShipping } from '@/lib/store'
+import { useDialog } from '@/hooks/useDialog'
+import { ShippingProgress } from './ShippingProgress'
 import { useLocale } from '@/hooks/useLocale'
 import { useFilterLabels } from '@/hooks/useFilterLabels'
 import { useProducts } from '@/hooks/useProducts'
@@ -12,7 +14,7 @@ import { PairsWellWith } from './PairsWellWith'
 import { CloseIcon, BagIcon } from './icons'
 
 export function CartDrawer() {
-  const { lines, isOpen, closeCart, subtotal, lastAdded } = useCart()
+  const { lines, itemCount, isOpen, closeCart, subtotal, lastAdded } = useCart()
   const { t, locale } = useLocale()
   const { colorLabel } = useFilterLabels()
   const { getProductById } = useProducts()
@@ -21,9 +23,7 @@ export function CartDrawer() {
   // server/src/routes/checkout.ts) — not the browsing-currency estimate.
   const shipping = calculateShipping(subtotal)
   const total = subtotal + shipping
-  const remaining = amountToFreeShipping(subtotal)
-  const policy = shippingPolicy()
-  const progressPct = Math.min(100, (subtotal / policy.freeShippingThreshold) * 100)
+  const ref = useDialog<HTMLDivElement>(isOpen, closeCart)
   const lastAddedProduct = lastAdded ? getProductById(lastAdded.productId) : undefined
   const lastAddedName = lastAdded
     ? lastAddedProduct
@@ -33,10 +33,7 @@ export function CartDrawer() {
 
   return (
     <div
-      className={`fixed inset-0 z-50 ${isOpen ? '' : 'pointer-events-none'}`}
-      role="dialog"
-      aria-modal="true"
-      aria-hidden={!isOpen}
+      className={`fixed inset-0 z-[60] overflow-hidden ${isOpen ? '' : 'pointer-events-none'}`}
     >
       <div
         className={`absolute inset-0 bg-black/70 transition-opacity duration-300 ease-witd ${
@@ -45,15 +42,19 @@ export function CartDrawer() {
         onClick={closeCart}
       />
       <div
+        ref={ref}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('cart.title')}
         className={`absolute inset-y-0 right-0 w-full sm:w-[420px] bg-black border-l border-line flex flex-col transition-transform duration-300 ease-witd ${
           isOpen ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         <div className="flex items-center justify-between px-6 h-16 border-b border-line shrink-0">
           <h2 className="text-xs tracking-widest uppercase text-paper">
-            {lines.length > 0 ? t('cart.titleWithCount', { count: lines.length }) : t('cart.title')}
+            {lines.length > 0 ? t('cart.titleWithCount', { count: itemCount }) : t('cart.title')}
           </h2>
-          <button onClick={closeCart} aria-label={t('cart.closeCart')} className="text-paper">
+          <button onClick={closeCart} type="button" aria-label={t('cart.closeCart')} className="p-3 -mr-3 text-paper">
             <CloseIcon />
           </button>
         </div>
@@ -72,25 +73,15 @@ export function CartDrawer() {
           </div>
         ) : (
           <>
-            <div className="flex-1 overflow-y-auto">
+            <div data-cart-scroll className="flex-1 overflow-y-auto overscroll-contain">
               {lastAdded && (
-                <p className="px-6 py-3 bg-paper/10 border-b border-line text-xs text-paper">
+                <p role="status" className="px-6 py-3 bg-paper/10 border-b border-line text-xs text-paper">
                   {t('cart.added', { name: lastAddedName, color: colorLabel(lastAdded.color), size: sizeLabel(lastAdded.size, t) })}
                 </p>
               )}
 
               <div className="px-6 py-4 border-b border-line">
-                <p className="text-xs text-paper mb-2">
-                  {remaining > 0
-                    ? t('cart.shippingProgress', {
-                        flatRate: formatPrice(policy.shippingFlatRate, 'CAD'),
-                        remaining: formatPrice(remaining, 'CAD'),
-                      })
-                    : t('cart.freeShippingUnlocked')}
-                </p>
-                <div className="h-1 bg-line overflow-hidden">
-                  <div className="h-full bg-paper transition-all duration-300" style={{ width: `${progressPct}%` }} />
-                </div>
+                <ShippingProgress subtotal={subtotal} />
               </div>
 
               <div className="px-6">
@@ -99,7 +90,9 @@ export function CartDrawer() {
                 ))}
               </div>
 
-              <PairsWellWith lines={lines} />
+              <div className="px-6 py-5">
+                <PairsWellWith lines={lines} />
+              </div>
             </div>
 
             <div className="shrink-0 px-6 py-5 border-t border-line space-y-4">
@@ -118,10 +111,10 @@ export function CartDrawer() {
                 {t('cart.checkoutWithTotal', { total: formatPrice(total, 'CAD') })}
               </LL>
               <div className="flex items-center justify-between text-xs">
-                <button onClick={closeCart} className="text-mist hover:text-paper underline underline-offset-4">
+                <button onClick={closeCart} type="button" className="py-2 text-mist hover:text-paper underline underline-offset-4">
                   {t('cart.continueShopping')}
                 </button>
-                <LL to="/cart" onClick={closeCart} className="text-mist hover:text-paper underline underline-offset-4">
+                <LL to="/cart" onClick={closeCart} className="py-2 text-mist hover:text-paper underline underline-offset-4">
                   {t('cart.viewFullCart')}
                 </LL>
               </div>

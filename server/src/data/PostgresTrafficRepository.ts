@@ -1,6 +1,6 @@
 import type pg from 'pg'
 import { getPool } from '../lib/pgPool.js'
-import type { TrafficRepository, TrafficEventType, SourceRow, ProductRow } from './trafficDb.js'
+import type { TrafficRepository, TrafficEventType, SourceRow, ProductRow, StoreEvent, EventRow } from './trafficDb.js'
 import type { TrafficSource } from '../lib/traffic.js'
 import type { OrderItem } from '../models/Order.js'
 
@@ -47,6 +47,17 @@ const MIGRATE_SQL = `
   ALTER TABLE traffic_product_daily ADD PRIMARY KEY (date, source, product_id, is_internal);
 `
 
+const CREATE_EVENTS_TABLE_SQL = `
+  CREATE TABLE IF NOT EXISTS traffic_event_daily (
+    date DATE NOT NULL,
+    event TEXT NOT NULL,
+    detail TEXT NOT NULL DEFAULT '',
+    is_internal BOOLEAN NOT NULL DEFAULT false,
+    count INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (date, event, detail, is_internal)
+  );
+`
+
 // Only ever stores aggregate counters keyed by (date, source[, product]) —
 // never a per-visit/per-visitor row, never an IP address, never any kind of
 // visitor identifier. See lib/traffic.ts and the Privacy page for the full
@@ -61,7 +72,29 @@ export class PostgresTrafficRepository implements TrafficRepository {
     this.ready = this.pool
       .query(CREATE_TABLE_SQL)
       .then(() => this.pool.query(MIGRATE_SQL))
+      .then(() => this.pool.query(CREATE_EVENTS_TABLE_SQL))
       .then(() => undefined)
+  }
+
+  async recordStoreEvent(input: { date: string; event: StoreEvent; detail: string; internal?: boolean }): Promise<void> {
+    await this.ready
+    await this.pool.query(
+      `INSERT INTO traffic_event_daily (date, event, detail, is_internal, count)
+       VALUES ($1, $2, $3, $4, 1)
+       ON CONFLICT (date, event, detail, is_internal) DO UPDATE SET count = traffic_event_daily.count + 1`,
+      [input.date, input.event, input.detail, input.internal ?? false]
+    )
+  }
+
+  async getEventSummary(since: string | null, excludeInternal = true): Promise<EventRow[]> {
+    await this.ready
+    const { rows } = await this.pool.query(
+      `SELECT event, detail, SUM(count)::int AS count FROM traffic_event_daily
+       WHERE ($1::date IS NULL OR date >= $1::date) AND ($2::boolean = false OR is_internal = false)
+       GROUP BY event, detail ORDER BY count DESC`,
+      [since, excludeInternal]
+    )
+    return rows.map((r) => ({ event: r.event as string, detail: r.detail as string, count: r.count as number }))
   }
 
   async ping(): Promise<boolean> {

@@ -2,146 +2,173 @@ import { useEffect, useRef, useState } from 'react'
 import { LL } from './LL'
 import { ShopDropButton } from './ShopDropButton'
 import { useLocale } from '@/hooks/useLocale'
+import { useProducts } from '@/hooks/useProducts'
+import { HERO_MEDIA, HERO_SIZES, type HeroMedia } from '@/data/hero'
+import { productImage } from '@/lib/productImage'
+import { localizedProductText } from '@/lib/productText'
+import { formatPrice } from '@/lib/format'
 
-// The two rings, three perception arcs, and center "pupil" are inlined
-// (rather than the static /assets/hero/witd-hero.svg <img>) so scrolling can
-// drive them directly — each ring/arc spins at its own rate/direction for a
-// layered parallax feel, and the pupil "blinks" every so often as you scroll
-// past it, echoing the WitdSymbol eye motif instead of sitting static.
-const CENTER = { x: 1160, y: 420 }
-const originStyle = { transformBox: 'view-box' as const, transformOrigin: `${CENTER.x}px ${CENTER.y}px` }
+const spin = { transformBox: 'view-box' as const, transformOrigin: '400px 400px' }
 
-// The full 1600x1000 artwork puts the eye off-center (toward the right,
-// balancing the headline on the left on desktop) — preserveAspectRatio=
-// "xMidYMid slice" crops that box around its own geometric center (x=800),
-// not around the eye (x=1160). On a narrow/tall phone viewport, width is
-// the dimension that gets cropped to cover the screen, and the crop window
-// was landing mostly to the LEFT of the eye — it barely showed, off-
-// balance compared to the desktop composition. A separate viewBox, cropped
-// tight and centered directly on the eye, fixes that: any further
-// slice-cropping to fit a narrow screen stays symmetric around it instead.
-const DESKTOP_VIEWBOX = '0 0 1600 1000'
-const MOBILE_VIEWBOX = `${CENTER.x - 400} ${CENTER.y - 400} 800 800`
-
-// Lags behind the page scroll instead of moving 1:1 with it — scrolling
-// down still sends it up and off, just more slowly, so it doesn't vanish as
-// abruptly as plain in-flow content would. Desktop needs a much stronger lag
-// than mobile: a mouse wheel or Page Down covers far more scroll distance
-// per input than a touch swipe does, so the same lag value that reads as
-// "lingers nicely" on a phone blew past the hero on a desktop in a couple of
-// wheel notches.
-const PARALLAX_LAG_MOBILE = 0.35
-const PARALLAX_LAG_DESKTOP = 0.62
-
-export function Hero() {
-  const { t } = useLocale()
-  const ring1Ref = useRef<SVGCircleElement>(null)
-  const ring2Ref = useRef<SVGCircleElement>(null)
-  const arc1Ref = useRef<SVGPathElement>(null)
-  const arc2Ref = useRef<SVGPathElement>(null)
-  const arc3Ref = useRef<SVGPathElement>(null)
-  const pupilRef = useRef<SVGCircleElement>(null)
-  const parallaxRef = useRef<HTMLDivElement>(null)
-  const [isMobile, setIsMobile] = useState(false)
-  // The scroll handler below is set up once (empty dep array, so it isn't
-  // re-attached on every breakpoint change) and needs the current
-  // mobile/desktop value inside a long-lived closure — a ref, not the state
-  // variable itself, is what stays fresh there.
-  const isMobileRef = useRef(false)
+// The orbits the garment sits inside. Scrolling drives them, each ring and
+// arc at its own rate and direction, and the pupil at the centre (hidden
+// behind the garment until it moves) echoes the eye in the WITD mark.
+function Orbits() {
+  const parts = useRef<(SVGElement | null)[]>([])
 
   useEffect(() => {
-    const mq = window.matchMedia('(max-width: 767px)')
-    setIsMobile(mq.matches)
-    isMobileRef.current = mq.matches
-    const onChange = (e: MediaQueryListEvent) => {
-      setIsMobile(e.matches)
-      isMobileRef.current = e.matches
-    }
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
-
-  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const rates = [0.04, -0.07, 0.1, -0.13, 0.16]
     let ticking = false
-    let lastBlinkY = window.scrollY
-    let blinkTimeout: number | undefined
-
-    const blink = () => {
-      const p = pupilRef.current
-      if (!p) return
-      p.style.transition = 'transform 110ms ease'
-      p.style.transform = 'scaleY(0.15)'
-      blinkTimeout = window.setTimeout(() => {
-        p.style.transform = 'scaleY(1)'
-      }, 120)
-    }
-
     const apply = () => {
-      const y = window.scrollY
-      const lag = isMobileRef.current ? PARALLAX_LAG_MOBILE : PARALLAX_LAG_DESKTOP
-      if (parallaxRef.current) parallaxRef.current.style.transform = `translateY(${y * lag}px)`
-      if (ring1Ref.current) ring1Ref.current.style.transform = `rotate(${y * 0.04}deg)`
-      if (ring2Ref.current) ring2Ref.current.style.transform = `rotate(${-y * 0.07}deg)`
-      if (arc1Ref.current) arc1Ref.current.style.transform = `rotate(${y * 0.1}deg)`
-      if (arc2Ref.current) arc2Ref.current.style.transform = `rotate(${-y * 0.13}deg)`
-      if (arc3Ref.current) arc3Ref.current.style.transform = `rotate(${y * 0.16}deg)`
-
-      if (Math.abs(y - lastBlinkY) > 140) {
-        lastBlinkY = y
-        blink()
-      }
+      parts.current.forEach((el, i) => {
+        if (el) el.style.transform = `rotate(${window.scrollY * rates[i]}deg)`
+      })
       ticking = false
     }
-
     const onScroll = () => {
-      if (!ticking) {
-        ticking = true
-        requestAnimationFrame(apply)
-      }
+      if (ticking || window.scrollY > window.innerHeight * 1.2) return
+      ticking = true
+      requestAnimationFrame(apply)
     }
     window.addEventListener('scroll', onScroll, { passive: true })
-    return () => {
-      window.removeEventListener('scroll', onScroll)
-      if (blinkTimeout) window.clearTimeout(blinkTimeout)
-    }
+    return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
+  const part = (i: number) => (el: SVGElement | null) => {
+    parts.current[i] = el
+  }
   return (
-    <section id="hero-section" className="relative h-[92vh] min-h-[560px] w-full overflow-hidden bg-black">
-      <div ref={parallaxRef} className="absolute inset-0">
-        <svg
-          viewBox={isMobile ? MOBILE_VIEWBOX : DESKTOP_VIEWBOX}
-          preserveAspectRatio="xMidYMid slice"
-          className="absolute inset-0 w-full h-full opacity-70"
-          aria-hidden="true"
-        >
-          <rect width="1600" height="1000" fill="#0B0B0A" />
-          <g style={{ transform: 'rotate(180deg)', ...originStyle }}>
-            <circle ref={ring1Ref} cx={CENTER.x} cy={CENTER.y} r="340" fill="none" stroke="#26251F" strokeWidth="1.5" style={originStyle} />
-            <circle ref={ring2Ref} cx={CENTER.x} cy={CENTER.y} r="230" fill="none" stroke="#26251F" strokeWidth="1.5" style={originStyle} />
-            <path ref={arc1Ref} d="M 900 420 A 260 260 0 0 1 1420 420" fill="none" stroke="#8FA98F" strokeWidth="2.5" opacity="0.35" style={originStyle} />
-            <path ref={arc2Ref} d="M 940 340 A 260 300 0 0 1 1400 500" fill="none" stroke="#7E93B0" strokeWidth="2.5" opacity="0.3" style={originStyle} />
-            <path ref={arc3Ref} d="M 960 520 A 260 260 0 0 1 1360 320" fill="none" stroke="#AD7B6E" strokeWidth="2.5" opacity="0.3" style={originStyle} />
-            <circle ref={pupilRef} cx={CENTER.x} cy={CENTER.y} r="26" fill="#0B0B0A" stroke="#F4F2EC" strokeWidth="2" opacity="0.55" style={originStyle} />
-          </g>
-        </svg>
-      </div>
-      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/10 to-black/30" />
+    <svg viewBox="0 0 800 800" fill="none" aria-hidden="true" className="absolute left-1/2 top-1/2 w-[128%] max-w-none -translate-x-1/2 -translate-y-1/2">
+      <circle cx="400" cy="400" r="390" stroke="#26251F" strokeWidth="1.5" />
+      <circle ref={part(0)} cx="400" cy="400" r="352" stroke="#3A382F" strokeWidth="1.5" strokeDasharray="2 14" style={spin} />
+      <circle ref={part(1)} cx="400" cy="400" r="300" stroke="#26251F" strokeWidth="1.5" strokeDasharray="640 60" style={spin} />
+      <path ref={part(2)} d="M 60 400 A 340 340 0 0 1 740 400" stroke="#8FA98F" strokeWidth="2" opacity=".45" style={spin} />
+      <path ref={part(3)} d="M 118 268 A 312 312 0 0 1 690 520" stroke="#7E93B0" strokeWidth="2" opacity=".4" style={spin} />
+      <path ref={part(4)} d="M 150 586 A 312 312 0 0 1 586 150" stroke="#AD7B6E" strokeWidth="2" opacity=".4" style={spin} />
+    </svg>
+  )
+}
 
-      <div className="relative h-full max-w-content mx-auto px-5 md:px-8 flex flex-col justify-end pb-16 md:pb-20">
-        <h1 className="font-display text-[13vw] md:text-[6.5vw] leading-[0.95] text-paper max-w-4xl">
-          {t('hero.title')}
-        </h1>
-        <p className="mt-5 text-sm md:text-base tracking-widest uppercase text-paper/80">{t('hero.subtitle')}</p>
+function useAllowsVideo(): boolean {
+  const [allowed, setAllowed] = useState(false)
+  useEffect(() => {
+    const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData
+    setAllowed(!saveData && !window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  }, [])
+  return allowed
+}
 
-        <div className="mt-9 flex flex-wrap items-center gap-4">
-          <ShopDropButton className="px-7 py-3.5 bg-paper text-black text-xs tracking-widest uppercase hover:bg-white transition-colors duration-200" />
-          <LL
-            to="/about"
-            className="px-7 py-3.5 border border-paper/50 text-paper text-xs tracking-widest uppercase hover:border-paper transition-colors duration-200"
-          >
-            {t('hero.enterWitd')}
-          </LL>
+function Garment({ media, alt, backAlt, showBack }: { media: HeroMedia; alt: string; backAlt: string; showBack: boolean }) {
+  const allowsVideo = useAllowsVideo()
+  const src = (pattern: string, w: number) => pattern.replace('{w}', String(w))
+  const srcSet = (pattern: string) => media.widths.map((w) => `${src(pattern, w)} ${w}w`).join(', ')
+  // The back is fetched after the first screen has settled, so turning the
+  // garment is instant but never delays what people see first.
+  const [backWanted, setBackWanted] = useState(false)
+  useEffect(() => {
+    const id = window.setTimeout(() => setBackWanted(true), 2500)
+    return () => window.clearTimeout(id)
+  }, [])
+
+  if (media.video && allowsVideo) {
+    return (
+      <video autoPlay muted loop playsInline poster={src(media.front, media.widths[1])} className="relative w-full h-full object-contain">
+        {media.video.mobile && <source src={media.video.mobile} media="(max-width: 767px)" />}
+        <source src={media.video.desktop} />
+      </video>
+    )
+  }
+
+  const side = (pattern: string, label: string, visible: boolean, first: boolean) => (
+    <img
+      src={src(pattern, media.widths[1])}
+      srcSet={srcSet(pattern)}
+      sizes={HERO_SIZES}
+      width={media.width}
+      height={media.height}
+      alt={visible ? label : ''}
+      aria-hidden={!visible}
+      {...(first ? { fetchPriority: 'high' as const } : {})}
+      className={`w-full h-full object-contain transition-[opacity,transform] duration-700 ease-witd ${first ? 'relative' : 'absolute inset-0'}`}
+      style={{
+        opacity: visible ? 1 : 0,
+        transform: `perspective(1400px) rotateY(${visible ? 0 : first ? 55 : -55}deg)`,
+      }}
+    />
+  )
+  return (
+    <>
+      {side(media.front, alt, !showBack, true)}
+      {media.back && (backWanted || showBack) && side(media.back, backAlt, showBack, false)}
+    </>
+  )
+}
+
+export function Hero() {
+  const { t, locale } = useLocale()
+  const { products, merchandising } = useProducts()
+  const [showBack, setShowBack] = useState(false)
+
+  const product = products.find((p) => p.slug === merchandising.heroSlug)
+  const media = HERO_MEDIA[merchandising.heroSlug]
+  const name = product ? localizedProductText(product, locale).name : ''
+  const photo = product && !media ? (showBack && product.images[1]) || product.images[0] : null
+  const hasBack = Boolean(media ? media.back && !media.video : product?.images[1])
+
+  return (
+    <section id="hero-section" className="relative overflow-hidden bg-black">
+      <div className="max-w-content mx-auto px-5 md:px-8 flex flex-col md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1.02fr)] md:items-center md:gap-6 min-h-[calc(100svh-101px)] md:min-h-[min(calc(100svh-117px),820px)] pb-7 md:py-10">
+        <div className="relative z-10 order-2 md:order-1">
+          <h1 className="font-display text-[clamp(2.9rem,13.5vw,4.4rem)] md:text-[clamp(3.8rem,6.9vw,6.6rem)] leading-[0.94] tracking-[-0.02em] text-paper text-balance">
+            {t('hero.title')}
+          </h1>
+          <p className="mt-3 md:mt-6 text-base md:text-xl text-paper/80">{t('hero.subtitle')}</p>
+          <div className="mt-6 md:mt-10 flex flex-col sm:flex-row sm:flex-wrap gap-3">
+            <ShopDropButton className="px-8 h-[52px] bg-paper text-black text-xs tracking-widest uppercase hover:bg-white transition-colors duration-200" />
+            <LL
+              to="/about"
+              className="px-8 h-[52px] inline-flex items-center justify-center border border-paper/50 text-paper text-xs tracking-widest uppercase hover:border-paper transition-colors duration-200"
+            >
+              {t('hero.explorePhilosophy')}
+            </LL>
+          </div>
+        </div>
+
+        <div className="relative order-1 md:order-2 flex-1 min-h-0 flex flex-col items-center justify-center pt-4 pb-5 md:py-0">
+          <div className="relative w-[min(86vw,35svh)] md:w-[min(46vw,640px,calc((100svh-260px)*0.93))] aspect-[1400/1506]">
+            <Orbits />
+            {/* One soft light behind the garment, so black cloth reads as
+                cloth against a black page. */}
+            <div
+              aria-hidden="true"
+              className="absolute -inset-[14%]"
+              style={{ background: 'radial-gradient(closest-side, rgba(150,144,128,.34), rgba(150,144,128,.12) 55%, transparent)' }}
+            />
+            {media ? (
+              <Garment media={media} alt={t('hero.frontAlt', { name })} backAlt={t('hero.backAlt', { name })} showBack={showBack} />
+            ) : photo ? (
+              <img
+                src={productImage(photo, 900, 1200)}
+                alt={t(showBack ? 'hero.backAlt' : 'hero.frontAlt', { name })}
+                className="relative w-full h-full object-contain"
+                style={{ maskImage: 'radial-gradient(closest-side, #000 72%, transparent)', WebkitMaskImage: 'radial-gradient(closest-side, #000 72%, transparent)' }}
+              />
+            ) : null}
+          </div>
+
+          <div className="relative mt-2 md:mt-5 min-h-11 flex flex-wrap items-center justify-center gap-x-6 text-sm text-paper/80">
+            {product && (
+              <LL to={`/product/${product.slug}`} className="py-2.5 hover:text-paper underline-offset-4 hover:underline">
+                {name}, {formatPrice(product.price, 'CAD')}
+              </LL>
+            )}
+            {product && hasBack && (
+              <button type="button" onClick={() => setShowBack((b) => !b)} className="py-2.5 text-paper underline underline-offset-4">
+                {t(showBack ? 'hero.seeFront' : 'hero.seeBack')}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </section>

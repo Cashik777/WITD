@@ -20,10 +20,10 @@ export function WideScreenAtmosphere() {
   return (
     <div className="fixed inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
       <div className="relative mx-auto h-full max-w-content">
-        <div className="absolute right-full top-0 h-full w-[640px]">
+        <div className="absolute right-full top-0 h-full w-[640px] atmosphere">
           <Rings />
         </div>
-        <div className="absolute left-full top-0 h-full w-[640px] scale-x-[-1]">
+        <div className="absolute left-full top-0 h-full w-[640px] scale-x-[-1] atmosphere">
           <Rings />
         </div>
       </div>

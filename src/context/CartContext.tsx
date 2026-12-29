@@ -4,7 +4,13 @@ import type { Product } from '@/types/product'
 import { useLocale } from '@/hooks/useLocale'
 import { localizedProductText } from '@/lib/productText'
 import { useProducts } from '@/hooks/useProducts'
-import { track } from '@/lib/track'
+import { track, trackEvent } from '@/lib/track'
+
+// Only tells cart lines apart. randomUUID is missing on iPhones before iOS 15.4
+// and on any page opened without https.
+function newLineId(): string {
+  return crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
 
 const STORAGE_KEY = 'witd:cart'
 
@@ -14,7 +20,9 @@ interface CartContextValue {
   lastAdded: CartLine | null
   openCart: () => void
   closeCart: () => void
-  addItem: (product: Product, size: string, color: string, quantity?: number) => void
+  // Opens the cart drawer unless `open` is false (Buy Now goes straight on to
+  // checkout, where a drawer on top would only be in the way).
+  addItem: (product: Product, size: string, color: string, quantity?: number, open?: boolean) => void
   removeItem: (productId: string, size: string, color: string) => void
   updateQuantity: (productId: string, size: string, color: string, quantity: number) => void
   updateVariant: (
@@ -41,7 +49,7 @@ function loadInitial(): CartLine[] {
     // Backfills `id` for a cart saved before that field existed — every line
     // needs a stable key (see CartLine's own comment) even on a first load
     // right after this shipped.
-    return lines.map((l) => ({ ...l, id: l.id ?? crypto.randomUUID() }))
+    return lines.map((l) => ({ ...l, id: l.id ?? newLineId() }))
   } catch {
     // Cart persistence is a convenience only — corrupt/blocked storage should
     // never crash the storefront, just start from an empty cart.
@@ -64,9 +72,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [lines])
 
-  const addItem = useCallback((product: Product, size: string, color: string, quantity = 1) => {
+  const addItem = useCallback((product: Product, size: string, color: string, quantity = 1, open = true) => {
     const addedLine: CartLine = {
-      id: crypto.randomUUID(),
+      id: newLineId(),
       productId: product.id,
       slug: product.slug,
       name: localizedProductText(product, locale).name,
@@ -88,13 +96,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
       }
       return [...prev, addedLine]
     })
-    setLastAdded(addedLine)
-    setIsOpen(true)
+    if (open) {
+      setLastAdded(addedLine)
+      setIsOpen(true)
+    }
     track('add_to_cart', product.id)
   }, [locale])
 
   const removeItem = useCallback((productId: string, size: string, color: string) => {
     setLines((prev) => prev.filter((l) => !(l.productId === productId && l.size === size && l.color === color)))
+    trackEvent('remove_from_cart')
   }, [])
 
   const updateQuantity = useCallback((productId: string, size: string, color: string, quantity: number) => {
@@ -121,6 +132,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const updateVariant = useCallback(
     (productId: string, oldSize: string, oldColor: string, newSize: string, newColor: string, newImage?: string) => {
       if (oldSize === newSize && oldColor === newColor) return
+      // Keeps the drawer's "Added: ..." note in step with the edited line.
+      setLastAdded((a) =>
+        a && a.productId === productId && a.size === oldSize && a.color === oldColor
+          ? { ...a, size: newSize, color: newColor }
+          : a
+      )
       setLines((prev) => {
         const target = prev.find((l) => l.productId === productId && l.size === oldSize && l.color === oldColor)
         if (!target) return prev
@@ -137,7 +154,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
   )
 
   const clearCart = useCallback(() => setLines([]), [])
-  const openCart = useCallback(() => setIsOpen(true), [])
+  const openCart = useCallback(() => {
+    setIsOpen(true)
+    trackEvent('view_cart', 'drawer')
+  }, [])
   const closeCart = useCallback(() => {
     setIsOpen(false)
     setLastAdded(null)

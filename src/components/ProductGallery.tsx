@@ -1,6 +1,13 @@
-import { useEffect, useRef, useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { productImage } from '@/lib/productImage'
+import { photoCut } from '@/lib/photoCut'
+import type { ProductPhoto } from '@/lib/productPhotos'
 import { useLocale } from '@/hooks/useLocale'
+import { useDialog } from '@/hooks/useDialog'
+import { useFractal } from '@/hooks/useFractal'
+import { useFilterLabels } from '@/hooks/useFilterLabels'
+import type { Product } from '@/types/product'
+import { ArrowIcon, CloseIcon, ExpandIcon } from './icons'
 
 // Larger than other image contexts on the site — both the desktop hover
 // zoom and the mobile pinch zoom scale this same loaded image up to ~2.2x,
@@ -26,17 +33,34 @@ const SWIPE_COMMIT_RATIO = 0.18
 // place — see the gesture-commit comment on the track's touch handlers.
 const AXIS_COMMIT_PX = 8
 
+// The hidden one of the two layouts (phone, desktop) asks for the same file as
+// the visible one, so nothing is downloaded twice. The server preloads by this
+// too: see GALLERY_PHOTO in server/src/lib/ssrRouteHandler.ts.
+const PHOTO_SIZES = '(min-width: 768px) 560px, 100vw'
+
+// Photos on a model fill their frame; a garment on its own needs room around it.
+const needsAir = (photo: ProductPhoto) => photo.view !== 'worn' && photo.view !== 'wornBack'
+
+function srcSet(base: string) {
+  return [
+    [400, 500],
+    [600, 750],
+    [GALLERY_WIDTH, GALLERY_HEIGHT],
+  ]
+    .map(([w, h]) => `${productImage(base, w, h)} ${w}w`)
+    .join(', ')
+}
+
 // Desktop-only hover zoom: follows the cursor instead of just scaling from
 // the center, so whatever part of the garment you're pointing at is what
 // gets magnified — a flat center-zoom would usually magnify the wrong spot.
-// onClick advances to the next photo — a second, more discoverable way to
-// page through besides the small arrow buttons, since clicking the photo
-// itself is what most people try first.
-function ZoomableImage({ src, alt, onClick }: { src: string; alt: string; onClick?: () => void }) {
+// Clicking opens the full-screen viewer.
+function ZoomableImage({ base, alt, air, onClick }: { base: string; alt: string; air: boolean; onClick: () => void }) {
+  const { t } = useLocale()
   const [zoomed, setZoomed] = useState(false)
   const [origin, setOrigin] = useState('50% 50%')
 
-  const onMouseMove = (e: MouseEvent<HTMLDivElement>) => {
+  const onMouseMove = (e: MouseEvent<HTMLElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
     const x = ((e.clientX - rect.left) / rect.width) * 100
     const y = ((e.clientY - rect.top) / rect.height) * 100
@@ -44,20 +68,30 @@ function ZoomableImage({ src, alt, onClick }: { src: string; alt: string; onClic
   }
 
   return (
-    <div
-      className="aspect-[4/5] bg-[#151412] overflow-hidden cursor-pointer"
+    <button
+      type="button"
+      aria-label={t('gallery.openNamed', { name: alt })}
+      className={`block w-full aspect-[4/5] ${photoCut(base).tile} overflow-hidden cursor-zoom-in`}
       onMouseEnter={() => setZoomed(true)}
       onMouseLeave={() => setZoomed(false)}
       onMouseMove={onMouseMove}
       onClick={onClick}
     >
-      <img
-        src={src}
-        alt={alt}
-        className="w-full h-full object-cover transition-transform duration-300 ease-out"
-        style={{ transform: zoomed ? 'scale(2.2)' : 'scale(1)', transformOrigin: origin }}
-      />
-    </div>
+      <span className="cut-light">
+        <img
+          src={productImage(base, GALLERY_WIDTH, GALLERY_HEIGHT)}
+          srcSet={srcSet(base)}
+          // Magnified, it needs every pixel the file has.
+          sizes={zoomed ? '1400px' : PHOTO_SIZES}
+          width={GALLERY_WIDTH}
+          height={GALLERY_HEIGHT}
+          alt={alt}
+          fetchPriority="high"
+          className={`w-full h-full object-cover ${air ? 'photo-air' : ''} transition-transform duration-300 ease-out`}
+          style={{ ...photoCut(base).style, transform: zoomed ? 'scale(2.2)' : 'scale(1)', transformOrigin: origin }}
+        />
+      </span>
+    </button>
   )
 }
 
@@ -67,15 +101,24 @@ function ZoomableImage({ src, alt, onClick }: { src: string; alt: string; onClic
 // preventDefault for a gesture that's actually zooming or panning a zoomed
 // photo, so it never competes with that.
 function MobileZoomableImage({
-  src,
+  base,
   alt,
   isActive,
   onZoomChange,
+  hidden = false,
+  priority = false,
+  fit = 'cover',
+  air = false,
 }: {
-  src: string
+  base: string
   alt: string
   isActive: boolean
   onZoomChange: (zoomed: boolean) => void
+  // A loop clone or an off-screen slide: not there for a screen reader.
+  hidden?: boolean
+  priority?: boolean
+  fit?: 'cover' | 'contain'
+  air?: boolean
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const imgRef = useRef<HTMLImageElement>(null)
@@ -209,29 +252,195 @@ function MobileZoomableImage({
   }, [])
 
   return (
-    <div ref={containerRef} className="w-full h-full shrink-0 overflow-hidden">
-      <img ref={imgRef} src={src} alt={alt} className="w-full h-full object-cover" draggable={false} />
+    <div ref={containerRef} className={`w-full h-full shrink-0 overflow-hidden ${fit === 'cover' ? photoCut(base).tile : ''}`}>
+      <span className="cut-light">
+        <img
+          ref={imgRef}
+          src={productImage(base, GALLERY_WIDTH, GALLERY_HEIGHT)}
+          srcSet={srcSet(base)}
+          // Full screen can be magnified, so there it asks for the largest file.
+          sizes={fit === 'contain' ? '1400px' : PHOTO_SIZES}
+          alt={hidden ? '' : alt}
+          aria-hidden={hidden || undefined}
+          fetchPriority={priority ? 'high' : 'low'}
+          className={`w-full h-full ${fit === 'cover' ? 'object-cover' : 'object-contain'} ${air ? 'photo-air' : 'photo-cut'}`}
+          style={photoCut(base).style}
+          draggable={false}
+        />
+      </span>
     </div>
   )
 }
 
-// Left/right chevron for the desktop carousel's prev/next buttons.
-function Arrow({ direction }: { direction: 'left' | 'right' }) {
+// A piece photographed on somebody in another color than the chosen one.
+function OtherColor({ photo }: { photo: ProductPhoto }) {
+  const { t } = useLocale()
+  const { colorLabel } = useFilterLabels()
+  if (!photo.otherColor) return null
   return (
-    <svg viewBox="0 0 24 24" fill="none" className="w-5 h-5">
-      <path
-        d={direction === 'left' ? 'M15 18l-6-6 6-6' : 'M9 18l6-6-6-6'}
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <span className="absolute left-2 bottom-2 z-[1] bg-ink/80 px-2 py-1 text-xs text-paper pointer-events-none">
+      {t('gallery.otherColor', { color: colorLabel(photo.otherColor) })}
+    </span>
   )
 }
 
-export function ProductGallery({ images, name }: { images: string[]; name: string }) {
+// Which photo is on screen, in words. Most pieces carry their artwork on the
+// back, and a row of dots never told anybody that there was a back to see.
+function ViewTabs({ photos, active, onSelect }: { photos: ProductPhoto[]; active: number; onSelect: (i: number) => void }) {
   const { t } = useLocale()
+  if (photos.length < 2) return null
+  // Words stop working once several photos show the same thing.
+  if (photos.length > 3) {
+    return (
+      <div className="flex justify-center gap-2 pt-3 min-w-0" role="group" aria-label={t('gallery.views')}>
+        {photos.map((photo, i) => (
+          <button
+            key={photo.base}
+            type="button"
+            onClick={() => onSelect(i)}
+            aria-pressed={active === i}
+            aria-label={`${t(`product.view.${photo.view}`)} (${i + 1}/${photos.length})`}
+            className={`w-14 min-w-0 shrink aspect-[4/5] ${photoCut(photo.base).tile} backdrop-plain border transition-colors ${
+              active === i ? 'border-paper' : 'border-line hover:border-mist'
+            }`}
+          >
+            <span className="cut-light">
+              <img src={productImage(photo.base, 96, 120)} alt="" style={photoCut(photo.base).style} className={`w-full h-full object-cover ${needsAir(photo) ? 'photo-air' : ''}`} />
+            </span>
+          </button>
+        ))}
+      </div>
+    )
+  }
+  return (
+    <div className="flex justify-center" role="group" aria-label={t('gallery.views')}>
+      {photos.map((photo, i) => (
+        <button
+          key={photo.base}
+          type="button"
+          onClick={() => onSelect(i)}
+          aria-pressed={active === i}
+          className={`h-11 px-5 text-sm border-b transition-colors ${
+            active === i ? 'border-paper text-paper' : 'border-line text-mist hover:text-paper'
+          }`}
+        >
+          {t(`product.view.${photo.view}`)}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function FullScreenViewer({
+  photos,
+  altFor,
+  active,
+  onSelect,
+  onClose,
+}: {
+  photos: ProductPhoto[]
+  altFor: (photo: ProductPhoto) => string
+  active: number
+  onSelect: (i: number) => void
+  onClose: () => void
+}) {
+  const { t } = useLocale()
+  const ref = useDialog<HTMLDivElement>(true, onClose)
+  const [magnified, setMagnified] = useState(false)
+  const [origin, setOrigin] = useState('50% 50%')
+  const pinched = useRef(false)
+  const touchStart = useRef<{ x: number; y: number } | null>(null)
+  const photo = photos[active]
+  const step = (delta: number) => onSelect((active + delta + photos.length) % photos.length)
+
+  useEffect(() => setMagnified(false), [active])
+
+  const aim = (e: MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect()
+    setOrigin(`${((e.clientX - rect.left) / rect.width) * 100}% ${((e.clientY - rect.top) / rect.height) * 100}%`)
+  }
+
+  return (
+    <div
+      ref={ref}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t('gallery.viewer')}
+      tabIndex={-1}
+      className={`fixed inset-0 z-[70] ${photoCut(photo.base).tile} backdrop-tall flex flex-col outline-none`}
+      onKeyDown={(e) => {
+        if (e.key === 'ArrowRight') step(1)
+        if (e.key === 'ArrowLeft') step(-1)
+      }}
+    >
+      <button type="button" onClick={onClose} aria-label={t('common.close')} className="absolute top-2 right-2 z-10 p-3 text-paper">
+        <CloseIcon />
+      </button>
+      <div className="absolute left-2 top-10">
+        <OtherColor photo={photo} />
+      </div>
+      <div
+        className={`flex-1 min-h-0 overflow-hidden ${magnified ? 'cursor-zoom-out' : 'cursor-zoom-in'}`}
+        onClick={(e) => {
+          aim(e)
+          setMagnified((m) => !m)
+        }}
+        onMouseMove={aim}
+        onTouchStart={(e) => {
+          touchStart.current = e.touches.length === 1 && !pinched.current ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null
+        }}
+        onTouchEnd={(e) => {
+          // A tap must not also count as the mouse's click-to-magnify; fingers
+          // have pinch and double-tap for that.
+          if (e.cancelable) e.preventDefault()
+          const from = touchStart.current
+          if (!from || pinched.current || photos.length < 2) return
+          const dx = e.changedTouches[0].clientX - from.x
+          if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(e.changedTouches[0].clientY - from.y)) step(dx < 0 ? 1 : -1)
+        }}
+      >
+        <div
+          className="w-full h-full transition-transform duration-300 ease-out"
+          style={{ transform: magnified ? 'scale(2.2)' : 'none', transformOrigin: origin }}
+        >
+          <MobileZoomableImage
+            key={photo.base}
+            base={photo.base}
+            alt={altFor(photo)}
+            isActive
+            fit="contain"
+            onZoomChange={(z) => {
+              pinched.current = z
+            }}
+          />
+        </div>
+      </div>
+      {photos.length > 1 && (
+        <div className="shrink-0 flex items-center justify-center gap-2 bg-black py-2">
+          <button type="button" onClick={() => step(-1)} aria-label={t('common.previousPhoto')} className="p-3 text-paper">
+            <ArrowIcon direction="left" />
+          </button>
+          <ViewTabs photos={photos} active={active} onSelect={onSelect} />
+          <button type="button" onClick={() => step(1)} aria-label={t('common.nextPhoto')} className="p-3 text-paper">
+            <ArrowIcon direction="right" />
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// `art` is the piece whose drawing goes behind the photos (hooks/useFractal.ts);
+// every photo box below picks it up from the outer element.
+export function ProductGallery({ photos, name, colorName, art }: { photos: ProductPhoto[]; name: string; colorName: string; art: Pick<Product, 'slug' | 'tags'> }) {
+  const { t } = useLocale()
+  const artRef = useFractal<HTMLDivElement>(art)
+  const images = photos.map((p) => p.base)
+  const imagesKey = images.join('|')
+  const { colorLabel } = useFilterLabels()
+  const altFor = (photo: ProductPhoto) =>
+    t('gallery.alt', { name, color: photo.otherColor ? colorLabel(photo.otherColor) : colorName, view: t(`product.view.${photo.view}`) })
+  const [viewerOpen, setViewerOpen] = useState(false)
   const [active, setActive] = useState(0)
   const viewportRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
@@ -246,7 +455,6 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
   // track silently snaps (no transition) to the matching real slide, which
   // looks pixel-identical, so the loop is invisible.
   const hasLoop = images.length > 1
-  const loopImages = hasLoop ? [images[images.length - 1], ...images, images[0]] : images
   const [trackPos, setTrackPos] = useState(hasLoop ? 1 : 0)
   const trackPosRef = useRef(trackPos)
   trackPosRef.current = trackPos
@@ -276,7 +484,7 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
     setTrackPos(startPos)
     setTrackTransform(startPos, 0, false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [images])
+  }, [imagesKey])
 
   // Plays the slide to wherever trackPos now points (a real slide, or —
   // mid-loop — a clone), then, only for a clone position, silently rebases
@@ -404,84 +612,123 @@ export function ProductGallery({ images, name }: { images: string[]; name: strin
     setTrackTransform(nextPos, 0, false)
   }
 
-  return (
-    <div>
-      {/* Mobile: swipeable track with dots. aspect-[4/5] matches the photos'
-          own ratio (GALLERY_WIDTH/HEIGHT below) — this used to be
-          aspect-square, which made object-cover crop a meaningful strip off
-          the top and bottom of every photo on a phone. */}
-      <div ref={viewportRef} className="md:hidden w-full overflow-hidden aspect-[4/5] bg-[#151412]">
-        <div ref={trackRef} className="flex w-full h-full">
-          {loopImages.map((img, i) => (
-            <MobileZoomableImage
-              key={`${img}-${i}`}
-              src={productImage(img, GALLERY_WIDTH, GALLERY_HEIGHT)}
-              alt={name}
-              isActive={trackPos === i}
-              onZoomChange={(z) => {
-                zoomedRef.current = z
-              }}
-            />
-          ))}
-        </div>
-      </div>
-      {images.length > 1 && (
-        <div className="mt-3 flex md:hidden justify-center gap-1.5">
-          {images.map((img, i) => (
-            <span
-              key={img + i}
-              className={`w-1.5 h-1.5 rounded-full transition-colors ${active === i ? 'bg-paper' : 'bg-mist/40'}`}
-            />
-          ))}
-        </div>
-      )}
+  const show = (index: number) => {
+    setActive(index)
+    const pos = hasLoop ? index + 1 : index
+    setTrackPos(pos)
+  }
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (viewerOpen || images.length < 2) return
+    if (e.key === 'ArrowRight') goTo(1)
+    if (e.key === 'ArrowLeft') goTo(-1)
+  }
+  // A color change renders once with the new photos before the effect above
+  // resets `active`, and the new color may have fewer of them.
+  const current = photos[active] ?? photos[0]
+  if (!current) return <div className="aspect-[4/5] bg-ink" />
 
-      {/* Desktop: one photo at a time with prev/next arrows, not a static
-          grid of every angle at once — a 2-column grid of 4 photos read as
-          four small squares instead of one photo worth looking closely at.
-          Capped at max-w-md and centered rather than filling (and hugging
-          the left edge of) the whole half-width column — at a normal
-          desktop window that column is wide enough to blow the photo up to
-          an uncomfortable, hard-to-take-in size.
-          A thumbnail row here was the first fix for the empty space that
-          leaves next to the info column's longer idea/size/material/
-          shipping text, but low-res thumbnails that "show nothing useful"
-          were worse than the gap they covered (reported directly). Sticky
-          positioning instead: the photo stays in view while the (often
-          taller) info column scrolls past it, so there's never a visible
-          gap to begin with — it only unsticks once this whole grid row
-          itself has scrolled by, right as the full-width details section
-          below takes over. 116px = the sticky announcement bar (36px) +
-          header (80px) stacked on top of it (Header.tsx). */}
-      <div className="hidden md:block md:sticky md:top-[116px] max-w-md mx-auto">
+  const beside = [1, 2].slice(0, photos.length - 1).map((step) => (active + step) % photos.length)
+
+  return (
+    <div ref={artRef} onKeyDown={onKeyDown}>
+      {/* Mobile: swipeable track. aspect-[4/5] matches the photos' own ratio
+          (GALLERY_WIDTH/HEIGHT above), so nothing is cropped off. */}
+      <div className="md:hidden">
         <div className="relative">
-          <ZoomableImage
-            src={productImage(images[active], GALLERY_WIDTH, GALLERY_HEIGHT)}
-            alt={name}
-            onClick={() => goTo(1)}
-          />
-          {images.length > 1 && (
-            <>
-              <button
-                type="button"
-                onClick={() => goTo(-1)}
-                aria-label={t('common.previousPhoto')}
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center bg-black/50 text-paper hover:bg-black/70 transition-colors"
-              >
-                <Arrow direction="left" />
-              </button>
-              <button
-                type="button"
-                onClick={() => goTo(1)}
-                aria-label={t('common.nextPhoto')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center bg-black/50 text-paper hover:bg-black/70 transition-colors"
-              >
-                <Arrow direction="right" />
-              </button>
-            </>
-          )}
+          <div ref={viewportRef} className="w-full overflow-hidden aspect-[4/5] bg-ink">
+            <div ref={trackRef} className="flex w-full h-full">
+              {(hasLoop ? [photos[photos.length - 1], ...photos, photos[0]] : photos).map((photo, i) => (
+                <MobileZoomableImage
+                  key={`${photo.base}-${i}`}
+                  base={photo.base}
+                  alt={altFor(photo)}
+                  air={needsAir(photo)}
+                  isActive={trackPos === i}
+                  hidden={trackPos !== i}
+                  priority={i === (hasLoop ? 1 : 0)}
+                  onZoomChange={(z) => {
+                    zoomedRef.current = z
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+          <OtherColor photo={current} />
+          <button
+            type="button"
+            onClick={() => setViewerOpen(true)}
+            aria-label={t('gallery.open')}
+            className="absolute right-0 bottom-0 w-11 h-11 flex items-center justify-center text-paper"
+          >
+            <ExpandIcon className="w-5 h-5" />
+          </button>
+        </div>
+        <ViewTabs photos={photos} active={active} onSelect={show} />
+      </div>
+
+      {/* Desktop: one photo at a time. Sticky, so the photo stays in view
+          while the taller info column scrolls past it. 116px = the
+          announcement bar (36px) + header (80px) above it (Header.tsx). The
+          width is also held back by the window's height, so photo and view
+          tabs always fit on screen together. On a wide screen the next photos
+          stand beside it (.gallery-* in styles/index.css). */}
+      <div className="gallery-desk hidden md:flex gap-4 items-start md:sticky md:top-[132px]">
+        <div className="gallery-main">
+          <div className="relative">
+            <OtherColor photo={current} />
+            <ZoomableImage base={current.base} air={needsAir(current)} alt={altFor(current)} onClick={() => setViewerOpen(true)} />
+            {images.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => goTo(-1)}
+                  aria-label={t('common.previousPhoto')}
+                  className="absolute left-0 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center text-paper/80 hover:text-paper"
+                >
+                  <ArrowIcon direction="left" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => goTo(1)}
+                  aria-label={t('common.nextPhoto')}
+                  className="absolute right-0 top-1/2 -translate-y-1/2 w-12 h-12 flex items-center justify-center text-paper/80 hover:text-paper"
+                >
+                  <ArrowIcon direction="right" />
+                </button>
+              </>
+            )}
+          </div>
+          <ViewTabs photos={photos} active={active} onSelect={show} />
+        </div>
+        <div className={`gallery-side ${beside.length === 1 ? 'gallery-side-one' : ''} hidden min-[1400px]:flex flex-1 min-w-0 flex-col gap-4`}>
+          {beside.map((i) => (
+            <button
+              key={i}
+              type="button"
+              onClick={() => show(i)}
+              aria-label={altFor(photos[i])}
+              className={`relative block w-full aspect-[4/5] overflow-hidden ${photoCut(photos[i].base).tile}`}
+            >
+              <span className="cut-light">
+                <img
+                  src={productImage(photos[i].base, 600, 750)}
+                  srcSet={srcSet(photos[i].base)}
+                  sizes="320px"
+                  loading="lazy"
+                  alt=""
+                  style={photoCut(photos[i].base).style}
+                  className={`w-full h-full object-cover ${needsAir(photos[i]) ? 'photo-air' : ''}`}
+                />
+              </span>
+              <OtherColor photo={photos[i]} />
+            </button>
+          ))}
         </div>
       </div>
+
+      {viewerOpen && (
+        <FullScreenViewer photos={photos} altFor={altFor} active={active} onSelect={show} onClose={() => setViewerOpen(false)} />
+      )}
     </div>
   )
 }

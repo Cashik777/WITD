@@ -384,6 +384,8 @@ async function buildSessionParams(args: {
   }
 }
 
+const STATUS_UNKNOWN_MESSAGE = "Could not verify this order's payment status. Please try again in a moment."
+
 type ResumeResult = { status: number; body: Record<string, unknown> }
 
 // Coalesces concurrent resume requests for the same order (a double-click,
@@ -480,10 +482,9 @@ async function resumeCheckoutOrder(orderNumber: string, customerEmail: string): 
           // this resume is just about to reuse that exact coupon. Rather
           // than chase that timing (stripeSessionId is NOT NULL + UNIQUE in
           // Postgres, so there's no safe placeholder to point it at in the
-          // meantime), the coupon re-claim below (reclaimCouponForResume)
-          // is what actually closes this: it always re-validates and
-          // re-marks the coupon used from scratch, so it doesn't matter
-          // whether — or why — it was released in the gap.
+          // meantime), the coupon is claimed twice below: once to price the
+          // new session, and once more after the new session id is stored,
+          // when the webhook can no longer match this order and release it.
           try {
             await stripe.checkout.sessions.expire(order.stripeSessionId)
           } catch (expireErr) {
@@ -502,17 +503,25 @@ async function resumeCheckoutOrder(orderNumber: string, customerEmail: string): 
               if (recheck.payment_status === 'paid' || recheck.status === 'complete') {
                 return { status: 409, body: { error: 'This order has already been paid — refresh your order history in a moment.' } }
               }
+              // Still open means the old link can still be paid, so a second
+              // one would put two payable sessions on the same order.
+              if (recheck.status === 'open') {
+                return { status: 503, body: { error: STATUS_UNKNOWN_MESSAGE } }
+              }
             } catch (recheckErr) {
               // Genuinely unknown status now — refuse to issue a second
               // payable session rather than risk a double charge on an order
               // that may have just been paid.
               console.error(`Could not re-check old Stripe session status for order ${order.id}`, recheckErr)
-              return { status: 503, body: { error: "Could not verify this order's payment status. Please try again in a moment." } }
+              return { status: 503, body: { error: STATUS_UNKNOWN_MESSAGE } }
             }
           }
         }
       } catch (err) {
+        // Not knowing whether the old session was paid is exactly the case
+        // where opening another one risks charging the customer twice.
         console.error(`Could not check old Stripe session for order ${order.id}`, err)
+        return { status: 503, body: { error: STATUS_UNKNOWN_MESSAGE } }
       }
     }
 
@@ -545,7 +554,7 @@ async function resumeCheckoutOrder(orderNumber: string, customerEmail: string): 
     // If a coupon dropped out (someone else claimed it in the gap), the
     // order's own recorded discount/total must reflect what will actually
     // be charged — same formula used at original order creation.
-    if (primaryCoupon?.code !== freshOrder.couponCode || secondaryCoupon?.code !== freshOrder.secondaryCouponCode) {
+    if ((primaryCoupon?.code ?? null) !== freshOrder.couponCode || (secondaryCoupon?.code ?? null) !== freshOrder.secondaryCouponCode) {
       const discount = combinedPercentOff > 0 ? Math.round(freshOrder.subtotal * (combinedPercentOff / 100) * 100) / 100 : 0
       await orderRepository.update(freshOrder.id, {
         couponCode: primaryCoupon?.code ?? null,
@@ -571,6 +580,19 @@ async function resumeCheckoutOrder(orderNumber: string, customerEmail: string): 
     )
 
     await orderRepository.update(freshOrder.id, { stripeSessionId: session.id })
+
+    // The old session's expired webhook may have released a coupon after it
+    // was claimed above but before the line above stored the new session id.
+    // From here on it can't, so this second claim is final. Losing it means
+    // someone else took the code in between: withdraw the discounted session
+    // rather than let one single-use code pay for two orders.
+    const stillHeld = await Promise.all(
+      [primaryCoupon, secondaryCoupon].map((c) => (c ? reclaimCouponForResume(c.code, freshOrder.customer.email) : true)),
+    )
+    if (stillHeld.some((held) => !held)) {
+      await stripe.checkout.sessions.expire(session.id)
+      return { status: 409, body: { error: 'Your discount code is no longer available. Please try again to continue without it.' } }
+    }
 
     return { status: 200, body: { url: session.url } }
   } catch (err) {

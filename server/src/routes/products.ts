@@ -1,16 +1,40 @@
 import { asyncRouter } from '../lib/asyncRouter.js'
 import { productRepository } from '../data/productsDb.js'
 import { getLiveAvailability } from '../lib/printfulStock.js'
+import type { Product } from '../models/Product.js'
 
 export const productsRouter = asyncRouter()
 
-productsRouter.get('/products', async (_req, res) => {
+// The storefront only needs to know WHICH color/size pairs exist, never the
+// supplier's own variant ids behind them. Those ids are a quarter of the
+// whole payload and don't compress, so ?view=storefront sends each one as 1.
+function forStorefront(product: Product) {
+  const { providerProductId: _id, providerVariantMappings, ...rest } = product
+  return {
+    ...rest,
+    providerProductId: null,
+    providerVariantMappings: Object.fromEntries(
+      Object.entries(providerVariantMappings)
+        .filter(([, id]) => Boolean(id))
+        .map(([key]) => [key, 1])
+    ),
+  }
+}
+
+productsRouter.get('/products', async (req, res) => {
   const products = await productRepository.findAll()
   // 'unlisted' products (early-access drops — see models/Product.ts) never
   // appear in this bulk payload, so they can't be discovered via the shop
   // grid, search, or "related products" — only by their direct /product/:slug
   // URL, served below regardless of visibility.
-  res.json({ products: products.filter((p) => p.visibility !== 'unlisted') })
+  const listed = products.filter((p) => p.visibility !== 'unlisted')
+  if (req.query.view === 'storefront') {
+    // Checkout re-reads price and stock from the database, so a listing that
+    // is a minute old can never charge a wrong amount.
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=600')
+    return res.json({ products: listed.map(forStorefront) })
+  }
+  res.json({ products: listed })
 })
 
 // Deliberately separate from the bulk list above: a direct link to an

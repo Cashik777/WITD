@@ -4,7 +4,7 @@ import { track } from '@/lib/track'
 import { useCart } from '@/hooks/useCart'
 import { useCustomerAuth } from '@/hooks/useCustomerAuth'
 import { formatPrice } from '@/lib/format'
-import { calculateShipping } from '@/lib/store'
+import { CONTACT_EMAIL, calculateShipping } from '@/lib/store'
 import { useLocale } from '@/hooks/useLocale'
 import { useFilterLabels } from '@/hooks/useFilterLabels'
 import { useProducts } from '@/hooks/useProducts'
@@ -209,7 +209,7 @@ export default function Checkout() {
   if (lines.length === 0) {
     return (
       <div className="max-w-content mx-auto px-5 md:px-8 py-24 text-center">
-        <p className="text-paper/70 mb-6">{t('cart.empty')}</p>
+        <h1 className="font-display text-3xl text-paper mb-6">{t('cart.empty')}</h1>
         <LL to="/shop" className="inline-block px-7 py-3.5 bg-paper text-black text-xs tracking-widest uppercase">
           {t('hero.shopDrop')}
         </LL>
@@ -310,7 +310,7 @@ export default function Checkout() {
             <div className="mt-6 border border-line px-4 py-3 text-sm text-paper/80">
               <p>{error}</p>
               {error !== PAYMENTS_NOT_OPEN_MESSAGE && (
-                <p className="mt-1 text-xs text-mist">{t('checkout.testModeNote')}</p>
+                <p className="mt-1 text-xs text-mist">{t('checkout.errorHelp', { email: CONTACT_EMAIL })}</p>
               )}
             </div>
           )}

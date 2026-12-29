@@ -10,12 +10,16 @@ import type { Locale } from './locale'
 export function searchProducts(products: Product[], query: string, locale: Locale = 'en'): Product[] {
   const q = query.trim().toLowerCase()
   if (!q) return []
+  const words = q.split(/\s+/)
   return products.filter((p) => {
     const translated = locale !== 'en' ? p.translations?.[locale] : undefined
     const haystack = [
       p.name,
       p.category,
       p.collection,
+      p.description,
+      p.idea,
+      ...p.colors,
       ...p.tags,
       translated?.name,
       translated?.description,
@@ -24,6 +28,6 @@ export function searchProducts(products: Product[], query: string, locale: Local
       .filter(Boolean)
       .join(' ')
       .toLowerCase()
-    return haystack.includes(q)
+    return words.every((word) => haystack.includes(word))
   })
 }

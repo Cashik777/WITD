@@ -1,14 +1,38 @@
+import path from 'path'
+import { fileURLToPath } from 'url'
 import { asyncRouter } from '../lib/asyncRouter.js'
 import { productRepository } from '../data/productsDb.js'
+import { SEO_LOCALES, STATIC_PAGE_SEO, categorySlug, localizedUrl, seoStrings } from '../lib/seo.js'
+import { productImageUrl } from '../lib/ssrHtml.js'
 
 export const sitemapRouter = asyncRouter()
 
-const SITE = 'https://wakeinthedream.com'
+const DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../dist')
 
-const STATIC_PATHS = ['/', '/shop', '/about', '/community', '/search', '/privacy', '/terms']
+function escapeXml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+}
 
-function urlEntry(loc: string, changefreq: string, priority: string): string {
-  return `  <url>\n    <loc>${loc}</loc>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n  </url>`
+// One entry per page and language, each listing all its translations, which
+// is how search engines learn that /fr/shop is the French /shop and not a
+// duplicate of it.
+function entries(barePath: string, extra: { lastmod?: string; image?: string } = {}): string[] {
+  const alternates = [
+    ...SEO_LOCALES.map((l) => ({ lang: l as string, url: localizedUrl(barePath, l) })),
+    { lang: 'x-default', url: localizedUrl(barePath, 'en') },
+  ]
+    .map((a) => `    <xhtml:link rel="alternate" hreflang="${a.lang}" href="${escapeXml(a.url)}"/>`)
+    .join('\n')
+  return SEO_LOCALES.map((l) =>
+    [
+      '  <url>',
+      `    <loc>${escapeXml(localizedUrl(barePath, l))}</loc>`,
+      ...(extra.lastmod ? [`    <lastmod>${extra.lastmod}</lastmod>`] : []),
+      alternates,
+      ...(extra.image ? [`    <image:image><image:loc>${escapeXml(extra.image)}</image:loc></image:image>`] : []),
+      '  </url>',
+    ].join('\n')
+  )
 }
 
 // Generated on every request rather than written to a static file — the
@@ -16,11 +40,27 @@ function urlEntry(loc: string, changefreq: string, priority: string): string {
 // (missing new products, still listing removed ones) is worse than no
 // sitemap at all for how crawlers trust it going forward.
 sitemapRouter.get('/sitemap.xml', async (_req, res) => {
-  const products = await productRepository.findAll()
-  const entries = [
-    ...STATIC_PATHS.map((p) => urlEntry(`${SITE}${p}`, p === '/' ? 'daily' : 'weekly', p === '/' ? '1.0' : '0.6')),
-    ...products.map((p) => urlEntry(`${SITE}/product/${p.slug}`, 'weekly', '0.8')),
+  // Early-access pieces are only for people who were sent the link: they
+  // must never be announced here.
+  const products = (await productRepository.findAll()).filter((p) => p.visibility !== 'unlisted')
+  const pages = Object.entries(STATIC_PAGE_SEO)
+    .filter(([, page]) => !page.noindex)
+    .map(([segment]) => `/${segment}`)
+  const categories = [...new Set(products.map((p) => `/shop/${categorySlug(p.category)}`))]
+  const themes = Object.keys(seoStrings(DIST, 'en')?.themes ?? {}).map((id) => `/meaning/${id}`)
+
+  const body = [
+    ...[...pages, ...categories, ...themes].flatMap((p) => entries(p)),
+    ...products.flatMap((p) =>
+      entries(`/product/${p.slug}`, {
+        lastmod: p.updatedAt?.slice(0, 10),
+        image: p.images[0] ? productImageUrl(p.images[0]) : undefined,
+      })
+    ),
   ]
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries.join('\n')}\n</urlset>`
-  res.set('Content-Type', 'application/xml').send(xml)
+  res
+    .set('Content-Type', 'application/xml')
+    .send(
+      `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${body.join('\n')}\n</urlset>`
+    )
 })

@@ -4,6 +4,8 @@ import { formatPrice } from '@/lib/format'
 import { useLocale } from '@/hooks/useLocale'
 import type { useProductPurchase } from '@/hooks/useProductPurchase'
 import { localizedProductText } from '@/lib/productText'
+import { useFilterLabels } from '@/hooks/useFilterLabels'
+import { sizeLabel } from '@/lib/sizeLabel'
 
 interface StickyMobileBuyBarProps {
   product: Product
@@ -16,7 +18,8 @@ interface StickyMobileBuyBarProps {
 // scroll settles. A direct getBoundingClientRect() check on scroll has no
 // such lag.
 export function StickyMobileBuyBar({ product, purchase }: StickyMobileBuyBarProps) {
-  const { size, addToCart, soldOut } = purchase
+  const { size, color, addToCart, soldOut } = purchase
+  const { colorLabel } = useFilterLabels()
   const [visible, setVisible] = useState(false)
   const { t, locale } = useLocale()
   const { name } = localizedProductText(product, locale)
@@ -44,27 +47,20 @@ export function StickyMobileBuyBar({ product, purchase }: StickyMobileBuyBarProp
 
   if (soldOut || !visible) return null
 
-  // Unlike the primary buy button up top, this one must never be a dead tap
-  // target — a customer who scrolled past the size selector and taps
-  // "Select a Size" down here should land back on it, not hit a disabled
-  // button that does nothing.
-  const handleClick = () => {
-    if (size) {
-      addToCart()
-      return
-    }
-    document.getElementById('size-selector')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-  }
-
+  // With no size chosen yet, addToCart takes the shopper back up to the size
+  // selector (see useProductPurchase), so this is never a dead button.
   return (
-    <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-black border-t border-line px-5 py-3 flex items-center gap-3">
+    <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-black border-t border-line px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center gap-3">
       <div className="min-w-0 flex-1">
-        <p className="text-xs text-paper truncate">{name}</p>
-        <p className="text-xs text-mist">{formatPrice(product.price, 'CAD')}</p>
+        <p className="text-sm text-paper truncate">{name}</p>
+        <p className="text-xs text-paper/70 truncate">
+          {[formatPrice(product.price, 'CAD'), color && colorLabel(color), size && sizeLabel(size, t)].filter(Boolean).join(' / ')}
+        </p>
       </div>
       <button
-        onClick={handleClick}
-        className="shrink-0 px-6 py-3 bg-paper text-black text-xs tracking-widest uppercase"
+        type="button"
+        onClick={addToCart}
+        className="shrink-0 px-6 h-12 bg-paper text-black text-xs tracking-widest uppercase"
       >
         {size ? t('cart.addToCart') : t('product.selectSize')}
       </button>

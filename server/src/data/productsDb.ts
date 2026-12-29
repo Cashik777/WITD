@@ -1,4 +1,5 @@
 import { randomUUID } from 'crypto'
+import { readFileSync } from 'fs'
 import type { Product } from '../models/Product.js'
 import { PostgresProductRepository } from './PostgresProductRepository.js'
 
@@ -296,8 +297,17 @@ export function seedProducts(): Product[] {
   ]
 }
 
+// Local QA only: point SEED_PRODUCTS_FILE at a saved GET /api/products
+// response to browse the real catalog without a database. Never read when
+// DATABASE_URL is set, since only the in-memory repository calls this.
+function inMemorySeed(): Product[] {
+  const file = process.env.SEED_PRODUCTS_FILE
+  if (!file) return seedProducts()
+  return (JSON.parse(readFileSync(file, 'utf8')) as { products: Product[] }).products
+}
+
 class InMemoryProductRepository implements ProductRepository {
-  private products = new Map<string, Product>(seedProducts().map((p) => [p.id, p]))
+  private products = new Map<string, Product>(inMemorySeed().map((p) => [p.id, p]))
 
   async ping(): Promise<boolean> {
     return true

@@ -1,112 +1,168 @@
-import { useState, type MouseEvent } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LL } from './LL'
 import { useLocale } from '@/hooks/useLocale'
 import type { Product } from '@/types/product'
 import { formatPrice } from '@/lib/format'
 import { useCart } from '@/hooks/useCart'
 import { SwatchDot } from './SwatchDot'
-import { productImage } from '@/lib/productImage'
+import { WishlistButton } from './WishlistButton'
+import { CloseIcon, FlipIcon, PlusIcon } from './icons'
+import { cardImage } from '@/lib/cardImage'
+import { photoCut } from '@/lib/photoCut'
+import { Backdrop } from '@/components/Backdrop'
+import { cardPhotos } from '@/lib/productPhotos'
 import { localizedProductText } from '@/lib/productText'
 import { useFilterLabels } from '@/hooks/useFilterLabels'
 import { sizeLabel } from '@/lib/sizeLabel'
 import { sizesAvailableForColor } from '@/lib/variantAvailability'
 
-export function ProductCard({ product }: { product: Product }) {
-  const [hovered, setHovered] = useState(false)
+// More colors than this don't fit one line on a phone; the rest are one tap
+// away on the product page.
+const MAX_SWATCHES = 5
+
+export interface ProductCardProps {
+  product: Product
+  // Opens on this color, e.g. when the shopper filtered by it.
+  color?: string
+  // First row on the page: load now, not when scrolled to.
+  priority?: boolean
+  onSelect?: () => void
+}
+
+export function ProductCard({ product, color: requestedColor, priority = false, onSelect }: ProductCardProps) {
+  const [pickedColor, setPickedColor] = useState<string | null>(null)
+  const [flipped, setFlipped] = useState(false)
+  // The second photo is only fetched once someone shows interest in it.
+  const [wantsSecond, setWantsSecond] = useState(false)
+  const [secondReady, setSecondReady] = useState(false)
   const [pickingSize, setPickingSize] = useState(false)
-  const { addItem, openCart } = useCart()
+  const sizePanel = useRef<HTMLDivElement>(null)
+  const quickAddRef = useRef<HTMLButtonElement>(null)
+  const { addItem } = useCart()
   const { t, locale } = useLocale()
   const { colorLabel } = useFilterLabels()
+
   const { name } = localizedProductText(product, locale)
   const soldOut = product.availability === 'sold_out'
+  const color = pickedColor ?? requestedColor ?? product.colors[0] ?? null
+  const [lead, second] = cardPhotos(product, color)
+  const sizes = sizesAvailableForColor(product, color)
+  const href =
+    color && color !== product.colors[0]
+      ? `/product/${product.slug}?color=${encodeURIComponent(color)}`
+      : `/product/${product.slug}`
 
-  const openSizePicker = (e: MouseEvent) => {
-    e.preventDefault()
-    e.stopPropagation()
-    if (soldOut || product.availableSizes.length === 0) return
-    setPickingSize(true)
+  // The color being shown always gets a dot, even if it is far down the list.
+  const swatches = product.colors.slice(0, MAX_SWATCHES)
+  if (color && !swatches.includes(color)) swatches[swatches.length - 1] = color
+  const hiddenColors = product.colors.length - swatches.length
+
+  useEffect(() => setSecondReady(false), [second?.base])
+  useEffect(() => {
+    if (pickingSize) sizePanel.current?.querySelector('button')?.focus({ preventScroll: true })
+  }, [pickingSize])
+
+  const show = (on: boolean) => {
+    if (on) setWantsSecond(true)
+    setFlipped(on)
   }
-
-  // Quick add always requires an explicit size choice — never assume the
-  // first available size on the customer's behalf.
-  const pickSize = (e: MouseEvent, size: string) => {
-    e.preventDefault()
-    e.stopPropagation()
-    addItem(product, size, product.colors[0], 1)
+  const closeSizes = () => {
     setPickingSize(false)
-    openCart()
+    quickAddRef.current?.focus({ preventScroll: true })
   }
+
+  const photo = (base: string, className: string, eager: boolean, onLoad?: () => void) => (
+    <img
+      {...cardImage(base)}
+      width={600}
+      height={750}
+      alt=""
+      loading={eager ? 'eager' : 'lazy'}
+      decoding="async"
+      {...(eager && priority ? { fetchPriority: 'high' as const } : {})}
+      onLoad={onLoad}
+      style={photoCut(base).style}
+      className={`absolute inset-0 w-full h-full object-cover photo-air transition-opacity duration-500 ease-witd ${className}`}
+    />
+  )
 
   return (
-    <LL
-      to={`/product/${product.slug}`}
-      className="group block"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onTouchStart={() => setHovered(true)}
-      onTouchEnd={() => setHovered(false)}
-      onTouchCancel={() => setHovered(false)}
+    <article
+      className="group relative"
+      onPointerEnter={(e) => e.pointerType === 'mouse' && show(true)}
+      onPointerLeave={(e) => e.pointerType === 'mouse' && show(false)}
+      onKeyDown={(e) => e.key === 'Escape' && pickingSize && closeSizes()}
     >
-      <div className="relative aspect-[4/5] bg-[#151412] overflow-hidden">
-        <img
-          src={productImage(product.images[0], 600, 750)}
-          srcSet={`${productImage(product.images[0], 400, 500)} 400w, ${productImage(product.images[0], 600, 750)} 600w`}
-          sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
-          alt={name}
-          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ease-witd ${
-            hovered && product.hoverImage ? 'opacity-0' : 'opacity-100'
-          }`}
-          loading="lazy"
-        />
-        {product.hoverImage && (
-          <img
-            src={productImage(product.hoverImage, 600, 750)}
-            srcSet={`${productImage(product.hoverImage, 400, 500)} 400w, ${productImage(product.hoverImage, 600, 750)} 600w`}
-            sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
-            alt=""
-            className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-500 ease-witd ${
-              hovered ? 'opacity-100' : 'opacity-0'
-            }`}
-            loading="lazy"
-          />
-        )}
+      <Backdrop art={product} photo={lead?.base} className="relative aspect-[4/5] overflow-hidden">
+        {/* The name below is the real link; this one just makes the photo
+            clickable, so it stays out of the tab order. */}
+        <LL to={href} tabIndex={-1} aria-hidden="true" onClick={onSelect} className="absolute inset-0">
+          <span className="cut-light">
+            {lead && photo(lead.base, flipped && secondReady ? 'opacity-0' : 'opacity-100', priority)}
+            {second &&
+              wantsSecond &&
+              photo(second.base, flipped && secondReady ? 'opacity-100' : 'opacity-0', true, () => setSecondReady(true))}
+          </span>
+        </LL>
 
         {(product.new || soldOut || product.availability === 'low_stock') && (
-          <div className="absolute top-3 left-3 flex gap-2">
-            {product.new && !soldOut && (
-              <span className="text-[10px] tracking-widest uppercase bg-paper text-black px-2 py-1">{t('product.new')}</span>
-            )}
-            {soldOut && (
-              <span className="text-[10px] tracking-widest uppercase bg-black/70 text-paper px-2 py-1 border border-line">
-                {t('product.soldOut')}
-              </span>
-            )}
-            {!soldOut && product.availability === 'low_stock' && (
-              <span className="text-[10px] tracking-widest uppercase bg-black/70 text-paper px-2 py-1 border border-line">
-                {t('product.lowStock')}
-              </span>
-            )}
-          </div>
+          <p className="absolute top-3 left-3 text-[11px] tracking-widest uppercase text-paper pointer-events-none">
+            {soldOut ? t('product.soldOut') : product.availability === 'low_stock' ? t('product.lowStock') : t('product.new')}
+          </p>
         )}
 
-        {!soldOut && !pickingSize && (
+        <WishlistButton product={product} color={color} className="absolute top-0 right-0 w-11 h-11 [filter:drop-shadow(0_0_1.5px_rgba(0,0,0,0.9))]" />
+
+        {second && !pickingSize && (
           <button
-            onClick={openSizePicker}
-            className="absolute bottom-0 left-0 right-0 py-3 bg-paper text-black text-[11px] tracking-widest uppercase opacity-0 group-hover:opacity-100 translate-y-2 group-hover:translate-y-0 transition-all duration-200 ease-witd hidden md:block"
+            type="button"
+            onClick={() => show(!flipped)}
+            aria-label={t(flipped ? 'product.showLeadPhoto' : 'product.showOtherPhoto', { name })}
+            className="absolute bottom-0 left-0 min-w-11 h-11 md:pl-2.5 md:pr-3 flex items-center justify-center gap-1.5 bg-ink/80 text-[11px] tracking-widest uppercase text-paper opacity-0 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
           >
-            {t('product.quickAdd')}
+            <FlipIcon className="w-5 h-5 md:w-4 md:h-4" />
+            {/* On a phone the word would cover the hem of the garment. */}
+            <span className="hidden md:inline">{t(`product.view.${(flipped ? lead : second).view}`)}</span>
           </button>
         )}
 
+        {!soldOut && color && sizes.length > 0 && !pickingSize && (
+          <button
+            ref={quickAddRef}
+            type="button"
+            onClick={() => setPickingSize(true)}
+            aria-label={t('product.quickAddNamed', { name })}
+            className="absolute right-0 bottom-0 w-11 h-11 flex items-center justify-center bg-paper text-black [@media(hover:hover)]:md:w-full [@media(hover:hover)]:md:opacity-0 [@media(hover:hover)]:md:group-hover:opacity-100 focus-visible:!opacity-100 transition-opacity duration-200"
+          >
+            <PlusIcon className="w-5 h-5 [@media(hover:hover)]:md:hidden" />
+            <span className="hidden [@media(hover:hover)]:md:inline text-[11px] tracking-widest uppercase">
+              {t('product.quickAdd')}
+            </span>
+          </button>
+        )}
+
+        {/* Nothing is added until a size is chosen, and the color it will be
+            added in is written right above the sizes. */}
         {pickingSize && (
-          <div className="absolute bottom-0 left-0 right-0 bg-paper p-2.5">
-            <p className="text-[10px] tracking-widest uppercase text-black/60 mb-1.5 px-0.5">{t('product.selectSize')}</p>
+          <div ref={sizePanel} role="group" aria-label={t('product.selectSize')} className="absolute inset-x-0 bottom-0 bg-paper text-black p-3">
+            <div className="flex items-start justify-between gap-2 mb-2">
+              <p className="text-xs leading-snug">
+                {t('product.sizeForColor', { color: color ? colorLabel(color) : '' })}
+              </p>
+              <button type="button" onClick={closeSizes} aria-label={t('common.close')} className="order-last -m-2 p-2">
+                <CloseIcon className="w-4 h-4" />
+              </button>
+            </div>
             <div className="flex flex-wrap gap-1.5">
-              {sizesAvailableForColor(product, product.colors[0] ?? null).map((s) => (
+              {sizes.map((s) => (
                 <button
                   key={s}
-                  onClick={(e) => pickSize(e, s)}
-                  className="px-2.5 py-1.5 text-[11px] bg-black text-paper hover:bg-black/80 transition-colors"
+                  type="button"
+                  onClick={() => {
+                    if (color) addItem(product, s, color, 1)
+                    setPickingSize(false)
+                  }}
+                  className="min-w-9 h-9 px-2 text-xs border border-black/30 hover:bg-black hover:text-paper transition-colors"
                 >
                   {sizeLabel(s, t)}
                 </button>
@@ -114,22 +170,45 @@ export function ProductCard({ product }: { product: Product }) {
             </div>
           </div>
         )}
-      </div>
+      </Backdrop>
 
-      <div className="mt-3.5 flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          {product.bestseller && (
-            <p className="text-[10px] tracking-widest uppercase text-paper/50 mb-1">{t('product.bestseller')}</p>
-          )}
-          <h3 className="text-sm text-paper">{name}</h3>
-          <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {product.colors.map((c) => (
-              <SwatchDot key={c} color={c} className="w-3 h-3 shrink-0 rounded-full border border-paper/20" title={colorLabel(c)} />
-            ))}
-          </div>
-        </div>
-        <span className="text-sm text-paper/80 whitespace-nowrap">{formatPrice(product.price, 'CAD')}</span>
+      <div className="mt-3 md:flex md:items-start md:justify-between md:gap-3">
+        <h3 className="text-sm leading-snug">
+          <LL to={href} onClick={onSelect} className="text-paper hover:underline underline-offset-4">
+            {name}
+          </LL>
+        </h3>
+        <p className="mt-1 md:mt-0 text-sm text-paper/80 whitespace-nowrap">{formatPrice(product.price, 'CAD')}</p>
       </div>
-    </LL>
+      {product.bestseller && <p className="mt-1 text-xs text-mist">{t('product.bestseller')}</p>}
+
+      {product.colors.length > 1 && (
+        <div className="mt-1 -ml-1.5 flex flex-wrap items-center" role="group" aria-label={t('product.color')}>
+          {swatches.map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => setPickedColor(c)}
+              aria-label={colorLabel(c)}
+              aria-pressed={c === color}
+              title={colorLabel(c)}
+              className="w-7 h-7 shrink-0 flex items-center justify-center"
+            >
+              <SwatchDot
+                color={c}
+                className={`block w-3.5 h-3.5 rounded-full border border-paper/25 ${
+                  c === color ? 'ring-1 ring-paper ring-offset-2 ring-offset-black' : ''
+                }`}
+              />
+            </button>
+          ))}
+          {hiddenColors > 0 && (
+            <span className="ml-1 text-xs text-mist" aria-label={t('product.moreColors', { count: hiddenColors })}>
+              +{hiddenColors}
+            </span>
+          )}
+        </div>
+      )}
+    </article>
   )
 }

@@ -2,6 +2,7 @@ import { useLocation } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useEffect } from 'react'
 import { getLocaleFromPathname, localizePath, type Locale } from '@/lib/locale'
+import { loadLocale } from '@/i18n/config'
 
 // Single source of truth for "what language is this page in" — read from
 // the URL (not from i18next's own state, which only tracks the last call to
@@ -14,7 +15,7 @@ export function useLocale() {
   const { t, i18n } = useTranslation()
 
   useEffect(() => {
-    if (i18n.language !== locale) i18n.changeLanguage(locale)
+    if (i18n.language !== locale) loadLocale(locale)
   }, [locale, i18n])
 
   return { locale, t, path: (p: string) => localizePath(p, locale) }

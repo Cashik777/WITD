@@ -18,8 +18,8 @@ import { useLocale } from '@/hooks/useLocale'
 // makes iOS Safari treat the first tap as a hover and eat it, requiring a
 // second tap to actually navigate. The CTA firing on the first tap, every
 // time, matters more than it playing a touch-triggered replay.
-const FIRST_PLAY_DELAY_MS = 1400
-const IDLE_INTERVAL_MS = 6000
+const FIRST_PLAY_DELAY_MS = 3000
+const IDLE_INTERVAL_MS = 9000
 const MORPH_MS = 220
 const LOOK_TRANSITION_MS = 160
 const BLINK_MS = 120

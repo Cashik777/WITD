@@ -17,7 +17,10 @@ export function StickyMobileShopBar() {
       const { bottom } = el.getBoundingClientRect()
       const footer = document.getElementById('site-footer')
       const footerVisible = footer ? footer.getBoundingClientRect().top < window.innerHeight : false
-      setVisible(bottom < 0 && !footerVisible)
+      // It would lie on top of the quiz's answers.
+      const quiz = document.getElementById('quiz')?.getBoundingClientRect()
+      const quizVisible = !!quiz && quiz.top < window.innerHeight * 0.75 && quiz.bottom > window.innerHeight * 0.4
+      setVisible(bottom < 0 && !footerVisible && !quizVisible)
     }
 
     checkPosition()
@@ -32,10 +35,10 @@ export function StickyMobileShopBar() {
   if (!visible) return null
 
   return (
-    <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-black border-t border-line px-5 py-3">
+    <div className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-black border-t border-line px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
       <ShopDropButton
         lookPath={LOOK_UP_SWEEP}
-        className="w-full py-3 bg-paper text-black text-xs tracking-widest uppercase"
+        className="w-full h-12 bg-paper text-black text-xs tracking-widest uppercase"
       />
     </div>
   )

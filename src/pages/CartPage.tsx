@@ -1,4 +1,8 @@
+import { useEffect } from 'react'
 import { LL } from '@/components/LL'
+import { PairsWellWith } from '@/components/PairsWellWith'
+import { ShippingProgress } from '@/components/ShippingProgress'
+import { trackEvent } from '@/lib/track'
 import { useCart } from '@/hooks/useCart'
 import { formatPrice } from '@/lib/format'
 import { calculateShipping } from '@/lib/store'
@@ -14,6 +18,7 @@ export default function CartPage() {
   // the browsing-currency estimate.
   const shipping = calculateShipping(subtotal)
   const total = subtotal + shipping
+  useEffect(() => trackEvent('view_cart', 'page'), [])
 
   return (
     <div className="max-w-content mx-auto px-5 md:px-8 py-12 md:py-16">
@@ -32,10 +37,16 @@ export default function CartPage() {
             {lines.map((line) => (
               <CartItem key={line.id} line={line} />
             ))}
+            <div className="mt-10 max-w-md">
+              <PairsWellWith lines={lines} />
+            </div>
           </div>
 
-          <div className="border border-line p-6 h-fit space-y-4">
+          <div className="border border-line p-6 h-fit space-y-4 md:sticky md:top-36">
             <h2 className="text-xs tracking-widest uppercase text-paper">{t('cart.orderSummary')}</h2>
+            <div className="pb-3 border-b border-line">
+              <ShippingProgress subtotal={subtotal} />
+            </div>
             <div className="flex justify-between text-sm">
               <span className="text-mist">{t('cart.subtotal')}</span>
               <span className="text-paper">{formatPrice(subtotal, 'CAD')}</span>
@@ -54,6 +65,8 @@ export default function CartPage() {
             >
               {t('cart.checkout')}
             </LL>
+            <p className="text-xs text-mist leading-relaxed">{t('cart.noTaxNote')}</p>
+            <p className="text-xs text-mist leading-relaxed">{t('product.securePayment')}</p>
           </div>
         </div>
       )}

@@ -1,42 +1,44 @@
 import type { Product, ProductFilters, SortOption } from '@/types/product'
+import { COLOR_FAMILIES, colorFamilies, type ColorFamily } from './colorFamilies'
+import { THEMES, productThemes } from './themes'
+import { sizesAvailableForColor } from './variantAvailability'
 
-// Category and color are admin-managed (see AdminCategories, and the
-// growing set of real garment colorways from Printful) so neither is a
-// fixed list here — options are derived from whatever's actually in the
-// catalog, see categoryOptions()/colorOptions() below.
-export const filterOptions = {
-  size: ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'],
-  collection: ['New Drop', 'Bestsellers', 'Limited'],
-  availability: ['in_stock', 'low_stock'],
-} as const
+export type FilterGroup = keyof ProductFilters
+export const FILTER_GROUPS: FilterGroup[] = [
+  'category',
+  'theme',
+  'color',
+  'size',
+  'price',
+  'collection',
+  'availability',
+]
 
-export function categoryOptions(products: Product[]): string[] {
-  return [...new Set(products.map((p) => p.category))].sort()
-}
+const SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL']
+const COLLECTIONS = ['New Drop', 'Bestsellers', 'Limited']
+const AVAILABILITY = ['in_stock', 'low_stock']
 
-export function colorOptions(products: Product[]): string[] {
-  return [...new Set(products.flatMap((p) => p.colors))].sort()
-}
-
-export const availabilityLabels: Record<string, string> = {
-  in_stock: 'In Stock',
-  low_stock: 'Low Stock',
-  sold_out: 'Sold Out',
-  coming_soon: 'Coming Soon',
+// CAD, lower bound included, upper bound not.
+export const PRICE_BANDS: Record<string, [number, number]> = {
+  '0-50': [0, 50],
+  '50-100': [50, 100],
+  '100-150': [100, 150],
+  '150-up': [150, Infinity],
 }
 
 export const emptyFilters: ProductFilters = {
   category: [],
-  size: [],
+  theme: [],
   color: [],
+  size: [],
+  price: [],
   collection: [],
   availability: [],
 }
 
 // A product can belong to more than its static `collection` field once
 // "smart" collections (New Drop, Bestsellers, Limited) are taken into
-// account — those are derived from flags rather than being their own field,
-// so the filter and the top Shop-page tabs both read through this helper.
+// account. Those are derived from flags rather than being their own field.
 export function productCollections(p: Product): string[] {
   const list = [p.collection]
   if (p.new) list.push('New Drop')
@@ -45,81 +47,105 @@ export function productCollections(p: Product): string[] {
   return list
 }
 
-export function applyFilters(products: Product[], filters: ProductFilters): Product[] {
-  return products.filter((p) => {
-    if (filters.category.length && !filters.category.includes(p.category)) return false
-    if (filters.size.length && !filters.size.some((s) => p.availableSizes.includes(s))) return false
-    if (filters.color.length && !filters.color.some((c) => p.colors.includes(c))) return false
-    if (filters.collection.length && !filters.collection.some((c) => productCollections(p).includes(c))) return false
-    if (filters.availability.length && !filters.availability.includes(p.availability)) return false
-    if (filters.priceMin != null && p.price < filters.priceMin) return false
-    if (filters.priceMax != null && p.price > filters.priceMax) return false
-    return true
+// Black + M must mean "a black one that exists in M", not "comes in black,
+// and some other color comes in M", so color and size are checked together.
+function hasVariant(p: Product, families: string[], sizes: string[]): boolean {
+  if (families.length === 0 && sizes.length === 0) return true
+  const colors: (string | null)[] = p.colors.length > 0 ? p.colors : [null]
+  return colors.some((color) => {
+    if (families.length > 0 && !(color && colorFamilies(color).some((f) => families.includes(f)))) return false
+    return sizes.length === 0 || sizesAvailableForColor(p, color).some((s) => sizes.includes(s))
   })
 }
 
-export type FilterGroup = 'category' | 'size' | 'color' | 'collection' | 'availability'
+function matches(p: Product, f: ProductFilters): boolean {
+  if (f.category.length && !f.category.includes(p.category)) return false
+  if (f.theme.length && !productThemes(p).some((id) => f.theme.includes(id))) return false
+  if (f.price.length) {
+    const inBand = f.price.some((band) => {
+      const range = PRICE_BANDS[band]
+      return range && p.price >= range[0] && p.price < range[1]
+    })
+    if (!inBand) return false
+  }
+  if (f.collection.length && !productCollections(p).some((c) => f.collection.includes(c))) return false
+  if (f.availability.length && !f.availability.includes(p.availability)) return false
+  return hasVariant(p, f.color, f.size)
+}
 
-function matchesGroupOption(p: Product, group: FilterGroup, value: string): boolean {
+export function applyFilters(products: Product[], filters: ProductFilters): Product[] {
+  return products.filter((p) => matches(p, filters))
+}
+
+function allOptions(products: Product[], group: FilterGroup): readonly string[] {
   switch (group) {
     case 'category':
-      return p.category === value
-    case 'size':
-      return p.availableSizes.includes(value)
+      return [...new Set(products.map((p) => p.category))]
+    case 'theme':
+      return THEMES
     case 'color':
-      return p.colors.includes(value)
+      return COLOR_FAMILIES
+    case 'size': {
+      const extra = products.flatMap((p) => p.availableSizes).filter((s) => !SIZES.includes(s))
+      return [...SIZES, ...new Set(extra)]
+    }
+    case 'price':
+      return Object.keys(PRICE_BANDS)
     case 'collection':
-      return productCollections(p).includes(value)
+      return COLLECTIONS
     case 'availability':
-      return p.availability === value
-    default:
-      return false
+      return AVAILABILITY
   }
 }
 
-// Counts each option against the catalog as filtered by every *other*
-// active group — so picking "M" doesn't zero out every other size, but
-// colors/categories with genuinely zero matching stock still show 0 and
-// are disabled (Baymard: never let shoppers select into an empty result).
-export function countByOption(
-  products: Product[],
-  filters: ProductFilters,
-  group: FilterGroup
-): Record<string, number> {
-  const otherFilters: ProductFilters = { ...filters, [group]: [] }
-  const base = applyFilters(products, otherFilters)
-  const options =
-    group === 'category' ? categoryOptions(products) : group === 'color' ? colorOptions(products) : filterOptions[group]
-  const counts: Record<string, number> = {}
-  for (const opt of options) {
-    counts[opt] = base.filter((p) => matchesGroupOption(p, group, opt)).length
-  }
-  return counts
+export interface FilterOption {
+  value: string
+  // How many pieces choosing it would show, given every OTHER active group:
+  // picking "M" must not make every other size read 0.
+  count: number
 }
 
-export function applySort(products: Product[], sort: SortOption): Product[] {
+// Only options that exist somewhere in this catalog are offered at all, so
+// there is never a color or theme that leads nowhere from the start.
+export function filterOptions(products: Product[], filters: ProductFilters, group: FilterGroup): FilterOption[] {
+  const none = { ...emptyFilters }
+  return allOptions(products, group)
+    .filter((value) => products.some((p) => matches(p, { ...none, [group]: [value] })))
+    .map((value) => ({
+      value,
+      count: products.filter((p) => matches(p, { ...filters, [group]: [value] })).length,
+    }))
+}
+
+export function categoryOptions(products: Product[]): string[] {
+  return [...new Set(products.map((p) => p.category))].sort()
+}
+
+// `products` already arrives in the store's own order (see
+// lib/merchandising.ts), so "featured" keeps it as is.
+export function applySort(products: Product[], sort: SortOption, bestsellers: string[] = []): Product[] {
   const sorted = [...products]
   switch (sort) {
     case 'newest':
-      return sorted.sort((a, b) => Number(b.new) - Number(a.new))
+      return sorted.sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''))
     case 'price-asc':
       return sorted.sort((a, b) => a.price - b.price)
     case 'price-desc':
       return sorted.sort((a, b) => b.price - a.price)
-    case 'featured':
+    case 'bestselling': {
+      const rank = (p: Product) => {
+        const i = bestsellers.indexOf(p.slug)
+        return i === -1 ? Infinity : i
+      }
+      return sorted.sort((a, b) => (rank(a) === rank(b) ? 0 : rank(a) - rank(b)))
+    }
     default:
-      return sorted.sort((a, b) => Number(b.featured) - Number(a.featured))
+      return sorted
   }
 }
 
-export function activeFilterChips(filters: ProductFilters): { key: string; label: string }[] {
-  const chips: { key: string; label: string }[] = []
-  const push = (group: keyof ProductFilters, values: string[]) =>
-    values.forEach((v) => chips.push({ key: `${group}:${v}`, label: v }))
-  push('category', filters.category)
-  push('size', filters.size)
-  push('color', filters.color)
-  push('collection', filters.collection)
-  push('availability', filters.availability)
-  return chips
+// The color a card should open on when the shopper filtered by color.
+export function colorForFamilies(product: Product, families: string[]): string | undefined {
+  if (families.length === 0) return undefined
+  return product.colors.find((c) => colorFamilies(c).some((f: ColorFamily) => families.includes(f)))
 }

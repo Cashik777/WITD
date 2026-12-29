@@ -26,6 +26,12 @@ interface ProductRow {
   revenueEur: number
 }
 
+interface EventRow {
+  event: string
+  detail: string
+  count: number
+}
+
 // Matches server/src/lib/traffic.ts's KNOWN_SOURCES.
 const SOURCE_LABELS: Record<string, string> = {
   ig: 'Instagram',
@@ -81,6 +87,7 @@ export default function AdminTraffic() {
   const [period, setPeriod] = useState('7d')
   const [bySource, setBySource] = useState<SourceRow[]>([])
   const [byProduct, setByProduct] = useState<ProductRow[]>([])
+  const [events, setEvents] = useState<EventRow[]>([])
   const [productNames, setProductNames] = useState<Record<string, string>>({})
   const [sourceFilter, setSourceFilter] = useState('all')
   const [loading, setLoading] = useState(true)
@@ -97,6 +104,7 @@ export default function AdminTraffic() {
       .then(([traffic, products]) => {
         setBySource(traffic.bySource)
         setByProduct(traffic.byProduct)
+        setEvents(traffic.events ?? [])
         setProductNames(Object.fromEntries(products.products.map((p: { id: string; name: string }) => [p.id, p.name])))
       })
       .catch((err) => setError(err.message))
@@ -255,6 +263,34 @@ export default function AdminTraffic() {
                         <td className={td}>
                           <RevenueCell cad={row.revenueCad} usd={row.revenueUsd} eur={row.revenueEur} />
                         </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <section className="mt-10">
+            <h2 className="text-xs tracking-widest uppercase text-mist mb-3">What people do on the site</h2>
+            {events.length === 0 ? (
+              <p className="text-sm text-mist">Nothing recorded yet for this period.</p>
+            ) : (
+              <div className="overflow-x-auto border border-line max-w-2xl">
+                <table className="w-full border-collapse">
+                  <thead>
+                    <tr className="border-b border-line">
+                      <th className={th}>Action</th>
+                      <th className={th}>Detail</th>
+                      <th className={th}>Times</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {events.map((row) => (
+                      <tr key={`${row.event}:${row.detail}`}>
+                        <td className={td}>{row.event.replace(/_/g, ' ')}</td>
+                        <td className={td}>{row.detail || '—'}</td>
+                        <td className={td}>{row.count}</td>
                       </tr>
                     ))}
                   </tbody>

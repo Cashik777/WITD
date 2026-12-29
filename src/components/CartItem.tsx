@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { CartLine } from '@/types/cart'
 import { formatPrice } from '@/lib/format'
 import { useCart } from '@/hooks/useCart'
@@ -10,11 +10,13 @@ import { localizedProductText } from '@/lib/productText'
 import { sizesAvailableForColor } from '@/lib/variantAvailability'
 import { MinusIcon, PlusIcon, CloseIcon, PencilIcon } from './icons'
 import { SwatchDot } from './SwatchDot'
+import { LL } from './LL'
 import { productImage } from '@/lib/productImage'
+import { photoCut } from '@/lib/photoCut'
 import type { Product } from '@/types/product'
 
 export function CartItem({ line }: { line: CartLine }) {
-  const { updateQuantity, removeItem, updateVariant } = useCart()
+  const { updateQuantity, removeItem, updateVariant, closeCart } = useCart()
   const { t, locale } = useLocale()
   const { colorLabel } = useFilterLabels()
   const { getProductById, fetchProductBySlugDirect } = useProducts()
@@ -52,6 +54,21 @@ export function CartItem({ line }: { line: CartLine }) {
   const [draftColor, setDraftColor] = useState(line.color)
   const availableSizes = product ? sizesAvailableForColor(product, draftColor) : []
 
+  // The editor opens downwards, and in the drawer that is often underneath the
+  // total. Bring the whole line into view, or just the editor on a screen too
+  // short for both. Runs again on a color change: the list of sizes can grow.
+  const rowRef = useRef<HTMLDivElement>(null)
+  const editorRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const row = rowRef.current
+    const editor = editorRef.current
+    if (!editing || !row || !editor) return
+    const room = row.closest('[data-cart-scroll]')?.clientHeight ?? window.innerHeight - 160
+    const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const target = row.offsetHeight <= room ? row : editor
+    target.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' })
+  }, [editing, draftColor])
+
   // Toggles: the pencil button itself also closes the popover on a second
   // tap, same as the explicit "Close" link inside it — tapping the thing
   // that opened it is the instinctive way to close it back up.
@@ -83,15 +100,21 @@ export function CartItem({ line }: { line: CartLine }) {
   }
 
   return (
-    <div className="flex gap-4 py-5 border-b border-line">
-      <div className="w-20 h-24 bg-[#151412] shrink-0 overflow-hidden">
-        <img src={productImage(line.image, 200, 240)} alt={name} className="w-full h-full object-cover" />
+    <div ref={rowRef} className="flex gap-4 py-5 border-b border-line scroll-mt-32 scroll-mb-4 [[data-cart-scroll]_&]:scroll-m-0">
+      <div className={`w-20 h-24 ${photoCut(line.image).tile} backdrop-plain shrink-0 overflow-hidden`}>
+        <span className="cut-light">
+          <img src={productImage(line.image, 200, 240)} alt={name} style={photoCut(line.image).style} className="w-full h-full object-contain photo-air" />
+        </span>
       </div>
 
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 className="text-sm text-paper">{name}</h3>
+            <h3 className="text-sm">
+              <LL to={`/product/${line.slug}?color=${encodeURIComponent(line.color)}`} onClick={closeCart} className="text-paper hover:underline underline-offset-4">
+                {name}
+              </LL>
+            </h3>
             {/* Sits right after the color/size line itself — inline content
                 of that line (not a flex sibling), so it never floats off to
                 the far right of the row regardless of title length. A
@@ -114,7 +137,7 @@ export function CartItem({ line }: { line: CartLine }) {
             <button
               onClick={() => removeItem(line.productId, line.size, line.color)}
               aria-label={t('cart.removeItem')}
-              className="text-mist hover:text-paper"
+              className="p-2.5 -m-2.5 text-mist hover:text-paper"
             >
               <CloseIcon className="w-4 h-4" />
             </button>
@@ -122,7 +145,7 @@ export function CartItem({ line }: { line: CartLine }) {
         </div>
 
         {editing && product && (
-          <div className="mt-3 p-3 bg-[#151412] border border-line">
+          <div ref={editorRef} className="mt-3 p-3 bg-[#151412] border border-line scroll-mt-32 scroll-mb-4 [[data-cart-scroll]_&]:scroll-m-2">
             <p className="text-[10px] tracking-widest uppercase text-mist mb-2.5">{t('cart.editVariant')}</p>
             <div className="flex flex-wrap gap-2">
               {product.colors.map((c) => (
@@ -166,15 +189,15 @@ export function CartItem({ line }: { line: CartLine }) {
           <div className="flex items-center border border-line">
             <button
               onClick={() => updateQuantity(line.productId, line.size, line.color, line.quantity - 1)}
-              className="w-7 h-7 flex items-center justify-center text-paper/80 hover:text-paper"
+              className="w-9 h-9 flex items-center justify-center text-paper/80 hover:text-paper"
               aria-label={t('cart.decreaseQuantity')}
             >
               <MinusIcon className="w-3.5 h-3.5" />
             </button>
-            <span className="w-7 text-center text-xs text-paper">{line.quantity}</span>
+            <span className="w-7 text-center text-sm text-paper" aria-live="polite">{line.quantity}</span>
             <button
               onClick={() => updateQuantity(line.productId, line.size, line.color, line.quantity + 1)}
-              className="w-7 h-7 flex items-center justify-center text-paper/80 hover:text-paper"
+              className="w-9 h-9 flex items-center justify-center text-paper/80 hover:text-paper"
               aria-label={t('cart.increaseQuantity')}
             >
               <PlusIcon className="w-3.5 h-3.5" />

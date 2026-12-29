@@ -1,18 +1,19 @@
-import { createContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { Product } from '@/types/product'
 import type { Category } from '@/types/category'
-
-export const collections = ['New Drop', 'Bestsellers', 'Limited'] as const
+import { FALLBACK_MERCHANDISING, applyMerchandising, type Merchandising } from '@/lib/merchandising'
+import { relatedProducts } from '@/lib/recommendations'
 
 interface ProductsContextValue {
   products: Product[]
   categories: Category[]
+  merchandising: Merchandising
   // Top-level category names, "All" first — the same shape the storefront
   // nav/filters used back when this was a static array, so most call sites
   // didn't need to change when categories became admin-managed.
   categoryNames: string[]
   loading: boolean
-  error: string | null
+  error: boolean
   getProductBySlug: (slug: string) => Product | undefined
   getProductById: (id: string) => Product | undefined
   // Falls back to a direct server fetch when the slug isn't in the (already
@@ -26,52 +27,75 @@ interface ProductsContextValue {
 
 export const ProductsContext = createContext<ProductsContextValue | null>(null)
 
+async function getJson(url: string) {
+  const res = await fetch(url)
+  if (!res.ok) throw new Error(`${url} answered ${res.status}`)
+  return res.json()
+}
+
 export function ProductsProvider({ children }: { children: ReactNode }) {
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
+  const [merchandising, setMerchandising] = useState<Merchandising>(FALLBACK_MERCHANDISING)
   const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
+    let cancelled = false
     setLoading(true)
-    setError(null)
+    setError(false)
     Promise.all([
-      fetch('/api/products').then((res) => {
-        if (!res.ok) throw new Error('Could not load products.')
-        return res.json()
-      }),
-      fetch('/api/categories').then((res) => (res.ok ? res.json() : { categories: [] })),
+      // This exact address is preloaded in index.html: change both together.
+      getJson('/api/products?view=storefront'),
+      // The shop still works without its tabs or its preferred order, so
+      // neither of these two may take the page down with it.
+      getJson('/api/categories').catch(() => ({ categories: [] })),
+      getJson('/api/merchandising').catch(() => ({ merchandising: FALLBACK_MERCHANDISING })),
     ])
-      .then(([productsData, categoriesData]) => {
-        setProducts(productsData.products ?? [])
+      .then(([productsData, categoriesData, merchandisingData]) => {
+        if (cancelled) return
+        const settings: Merchandising = { ...FALLBACK_MERCHANDISING, ...merchandisingData.merchandising }
+        setMerchandising(settings)
+        setProducts(applyMerchandising(productsData.products ?? [], settings))
         setCategories(categoriesData.categories ?? [])
       })
-      .catch(() => setError('Could not load products. Please refresh the page.'))
-      .finally(() => setLoading(false))
+      .catch(() => {
+        if (!cancelled) setError(true)
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [reloadKey])
 
-  const categoryNames = ['All', ...categories.filter((c) => !c.parentId).map((c) => c.name)]
-
-  const value: ProductsContextValue = {
-    products,
-    categories,
-    categoryNames,
-    loading,
-    error,
-    getProductBySlug: (slug) => products.find((p) => p.slug === slug),
-    getProductById: (id) => products.find((p) => p.id === id),
-    fetchProductBySlugDirect: (slug) =>
+  const fetchProductBySlugDirect = useCallback(
+    (slug: string): Promise<Product | null> =>
       fetch(`/api/products/by-slug/${encodeURIComponent(slug)}`)
         .then((res) => (res.ok ? res.json() : null))
-        .then((data) => data?.product ?? null)
+        .then((data) => (data?.product ? applyMerchandising([data.product], merchandising)[0] : null))
         .catch(() => null),
-    getRelatedProducts: (product, limit = 4) =>
-      products
-        .filter((p) => p.id !== product.id && (p.category === product.category || p.collection === product.collection))
-        .slice(0, limit),
-    refresh: () => setReloadKey((k) => k + 1),
-  }
+    [merchandising]
+  )
+
+  const value = useMemo<ProductsContextValue>(
+    () => ({
+      products,
+      categories,
+      merchandising,
+      categoryNames: ['All', ...categories.filter((c) => !c.parentId).map((c) => c.name)],
+      loading,
+      error,
+      getProductBySlug: (slug) => products.find((p) => p.slug === slug),
+      getProductById: (id) => products.find((p) => p.id === id),
+      fetchProductBySlugDirect,
+      getRelatedProducts: (product, limit = 4) => relatedProducts(products, product, limit),
+      refresh: () => setReloadKey((k) => k + 1),
+    }),
+    [products, categories, merchandising, loading, error, fetchProductBySlugDirect]
+  )
 
   return <ProductsContext.Provider value={value}>{children}</ProductsContext.Provider>
 }

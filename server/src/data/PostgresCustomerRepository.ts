@@ -3,6 +3,7 @@ import { randomUUID } from 'crypto'
 import { getPool } from '../lib/pgPool.js'
 import type { Customer, CustomerProfile, EmailVerification, VerificationEmailStatus } from '../models/Customer.js'
 import type { CustomerRepository } from './customersDb.js'
+import { normalizeWishlist, type WishlistItem } from '../lib/wishlist.js'
 
 const CREATE_TABLE_SQL = `
   CREATE TABLE IF NOT EXISTS customers (
@@ -39,6 +40,11 @@ const ADD_ADMIN_VISIBILITY_COLUMNS_SQL = `
   ALTER TABLE customers ADD COLUMN IF NOT EXISTS verification_email_status_at TIMESTAMPTZ;
 `
 
+// Saved pieces, synced from the wishlist page. NULL for every existing account.
+const ADD_WISHLIST_COLUMN_SQL = `
+  ALTER TABLE customers ADD COLUMN IF NOT EXISTS wishlist JSONB;
+`
+
 function rowToCustomer(row: Record<string, unknown>): Customer {
   return {
     id: row.id as string,
@@ -67,7 +73,19 @@ export class PostgresCustomerRepository implements CustomerRepository {
       .then(() => this.pool.query(ADD_VERIFICATION_COLUMNS_SQL))
       .then(() => this.pool.query(ADD_PROFILE_COLUMNS_SQL))
       .then(() => this.pool.query(ADD_ADMIN_VISIBILITY_COLUMNS_SQL))
+      .then(() => this.pool.query(ADD_WISHLIST_COLUMN_SQL))
       .then(() => undefined)
+  }
+
+  async getWishlist(customerId: string): Promise<WishlistItem[]> {
+    await this.ready
+    const { rows } = await this.pool.query('SELECT wishlist FROM customers WHERE id = $1', [customerId])
+    return normalizeWishlist(rows[0]?.wishlist)
+  }
+
+  async setWishlist(customerId: string, items: WishlistItem[]): Promise<void> {
+    await this.ready
+    await this.pool.query('UPDATE customers SET wishlist = $1 WHERE id = $2', [JSON.stringify(items), customerId])
   }
 
   async ping(): Promise<boolean> {

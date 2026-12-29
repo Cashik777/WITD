@@ -27,6 +27,9 @@ export default function AdminLayout() {
             <NavLink to="/admin/traffic" className={linkClass}>
               Traffic
             </NavLink>
+            <NavLink to="/admin/homepage" className={linkClass}>
+              Homepage
+            </NavLink>
             <NavLink to="/admin/categories" className={linkClass}>
               Categories
             </NavLink>
