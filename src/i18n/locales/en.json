@@ -275,7 +275,8 @@
       "back": "Back",
       "detail": "Detail",
       "worn": "Worn",
-      "wornBack": "Worn, from the back"
+      "wornBack": "Worn, from the back",
+      "closeup": "Close-up"
     },
     "breadcrumb": "You are here",
     "materialsAndSpecs": "Materials & Care",

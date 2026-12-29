@@ -3,7 +3,7 @@ import { slugify } from '@/lib/catalogUrl'
 import { colorSwatch } from '@/lib/colorSwatch'
 import WORN from '@/data/wornPhotos.json'
 
-export type PhotoView = 'front' | 'back' | 'detail' | 'worn' | 'wornBack'
+export type PhotoView = 'front' | 'back' | 'detail' | 'worn' | 'wornBack' | 'closeup'
 
 export interface ProductPhoto {
   base: string
@@ -31,8 +31,8 @@ const rgb = (color: string) => {
 }
 const difference = (a: string, b: string) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]))
 
-// Photos on a model, made by scripts/build_worn_photos.py. Only a few pieces
-// have them, so this is never part of a card. A color without any borrows those
+// Photos on a model (scripts/build_worn_photos.py), or close-ups for the few
+// pieces without any (scripts/build_closeups.py). Never part of a card. A color without any borrows those
 // of the color closest to it.
 function wornPhotos({ slug, colors }: Product, color?: string | null): ProductPhoto[] {
   const byColor = (WORN as Record<string, Record<string, { n: number; view: string }[]>>)[slug]
@@ -41,8 +41,8 @@ function wornPhotos({ slug, colors }: Product, color?: string | null): ProductPh
   const from = shown.includes(color) ? color : shown[0]
   if (!from) return []
   return byColor[slugify(from)].map(({ n, view }) => ({
-    base: `/products/${slug}/${slugify(from)}-worn-${n}`,
-    view: view === 'back' ? 'wornBack' : 'worn',
+    base: `/products/${slug}/${slugify(from)}-${view === 'closeup' ? 'closeup' : 'worn'}-${n}`,
+    view: view === 'closeup' ? 'closeup' : view === 'back' ? 'wornBack' : 'worn',
     ...(from !== color && { otherColor: from }),
   }))
 }

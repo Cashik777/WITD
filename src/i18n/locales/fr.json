@@ -275,7 +275,8 @@
       "back": "Dos",
       "detail": "Détail",
       "worn": "Porté",
-      "wornBack": "Porté, de dos"
+      "wornBack": "Porté, de dos",
+      "closeup": "Gros plan"
     },
     "breadcrumb": "Vous êtes ici",
     "materialsAndSpecs": "Matière & Entretien",

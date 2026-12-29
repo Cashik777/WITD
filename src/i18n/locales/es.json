@@ -275,7 +275,8 @@
       "back": "Espalda",
       "detail": "Detalle",
       "worn": "Puesta",
-      "wornBack": "Puesta, por detrás"
+      "wornBack": "Puesta, por detrás",
+      "closeup": "Primer plano"
     },
     "breadcrumb": "Estás aquí",
     "materialsAndSpecs": "Material y cuidado",

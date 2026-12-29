@@ -38,8 +38,8 @@ const AXIS_COMMIT_PX = 8
 // too: see GALLERY_PHOTO in server/src/lib/ssrRouteHandler.ts.
 const PHOTO_SIZES = '(min-width: 768px) 560px, 100vw'
 
-// Photos on a model fill their frame; a garment on its own needs room around it.
-const needsAir = (photo: ProductPhoto) => photo.view !== 'worn' && photo.view !== 'wornBack'
+// Photos on a model and close-ups fill their frame; a garment on its own needs room around it.
+const needsAir = (photo: ProductPhoto) => !['worn', 'wornBack', 'closeup'].includes(photo.view)
 
 function srcSet(base: string) {
   return [

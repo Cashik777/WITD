@@ -1882,5 +1882,131 @@
         "view": "front"
       }
     ]
+  },
+  "sunwashed-trucker-cap": {
+    "bay-tan": [
+      {
+        "n": 1,
+        "view": "closeup"
+      }
+    ],
+    "black-tan": [
+      {
+        "n": 1,
+        "view": "closeup"
+      }
+    ],
+    "blossom-tan": [
+      {
+        "n": 1,
+        "view": "closeup"
+      }
+    ],
+    "butter-tan": [
+      {
+        "n": 1,
+        "view": "closeup"
+      }
+    ],
+    "crimson-tan": [
+      {
+        "n": 1,
+        "view": "closeup"
+      }
+    ],
+    "denim-tan": [
+      {
+        "n": 1,
+        "view": "closeup"
+      }
+    ],
+    "espresso-tan": [
+      {
+        "n": 1,
+        "view": "closeup"
+      }
+    ],
+    "granite-tan": [
+      {
+        "n": 1,
+        "view": "closeup"
+      }
+    ],
+    "hydrangea-tan": [
+      {
+        "n": 1,
+        "view": "closeup"
+      }
+    ],
+    "ivory-ivory": [
+      {
+        "n": 1,
+        "view": "closeup"
+      }
+    ]
+  },
+  "ancient-dream": {
+    "black": [
+      {
+        "n": 1,
+        "view": "closeup"
+      },
+      {
+        "n": 2,
+        "view": "closeup"
+      }
+    ],
+    "stone": [
+      {
+        "n": 1,
+        "view": "closeup"
+      },
+      {
+        "n": 2,
+        "view": "closeup"
+      }
+    ]
+  },
+  "the-freedom-to-choose": {
+    "g-dyed-black-rock": [
+      {
+        "n": 1,
+        "view": "closeup"
+      },
+      {
+        "n": 2,
+        "view": "closeup"
+      }
+    ],
+    "g-dyed-blue-grey": [
+      {
+        "n": 1,
+        "view": "closeup"
+      },
+      {
+        "n": 2,
+        "view": "closeup"
+      }
+    ],
+    "g-dyed-blush": [
+      {
+        "n": 1,
+        "view": "closeup"
+      },
+      {
+        "n": 2,
+        "view": "closeup"
+      }
+    ],
+    "g-dyed-misty-grey": [
+      {
+        "n": 1,
+        "view": "closeup"
+      },
+      {
+        "n": 2,
+        "view": "closeup"
+      }
+    ]
   }
 }

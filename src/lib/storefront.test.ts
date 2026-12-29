@@ -165,6 +165,12 @@ describe('product photos', () => {
     expect(galleryPhotos(product('ancient-dream', { colors }), 'Black').some((p) => p.view === 'worn')).toBe(false)
   })
 
+  it('ends with a close-up where there is no photo on a model', () => {
+    const views = (slug: string, color: string) => galleryPhotos(product(slug, { colors: [color] }), color).map((p) => p.view)
+    expect(views('ancient-dream', 'Black').slice(-2)).toEqual(['closeup', 'closeup'])
+    expect(views('sunwashed-trucker-cap', 'Bay/Tan').slice(-1)).toEqual(['closeup'])
+  })
+
   it('shows two photos on a card', () => {
     expect(cardPhotos(product('witd-hoodie'), 'Black')).toHaveLength(2)
   })
@@ -172,9 +178,9 @@ describe('product photos', () => {
   it('has a file behind every listed photo', () => {
     for (const [slug, colors] of Object.entries(WORN))
       for (const [color, shots] of Object.entries(colors))
-        for (const { n } of shots)
+        for (const { n, view } of shots)
           for (const size of ['96x120', '400x500', '600x750', '1400x1750'])
-            expect(existsSync(`public/products/${slug}/${color}-worn-${n}-${size}.jpg`), `${slug} ${color} ${n}`).toBe(true)
+            expect(existsSync(`public/products/${slug}/${color}-${view === 'closeup' ? 'closeup' : 'worn'}-${n}-${size}.jpg`), `${slug} ${color} ${n}`).toBe(true)
   })
 })
 

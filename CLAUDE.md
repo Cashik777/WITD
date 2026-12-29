@@ -150,6 +150,7 @@ in from user-reported issues, all pushed and confirmed live:
   sit exactly where the shop's flat photo shows it, so its place is measured, never guessed. Hoodie prints are wider
   than the area Printful draws on a model (it cuts them off), so those are laid onto photos of the blank hoodie.
   Printful has no model photos for Ancient Dream, The Freedom to Choose and Sunwashed Trucker Cap.
+  Those three show close-ups of the artwork instead (`scripts/build_closeups.py`).
 - **Garment photos are cut tight**, so anything that shows one uses the `photo-air` class (src/styles/index.css) for
   an even margin. Photos on a model don't get it. A color without its own photo on a model borrows the closest color's,
   with "Shown in …" on it (`otherColor`, src/lib/productPhotos.ts).

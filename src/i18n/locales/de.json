@@ -275,7 +275,8 @@
       "back": "Rückseite",
       "detail": "Detail",
       "worn": "Getragen",
-      "wornBack": "Getragen, von hinten"
+      "wornBack": "Getragen, von hinten",
+      "closeup": "Nahaufnahme"
     },
     "breadcrumb": "Sie sind hier",
     "materialsAndSpecs": "Material & Pflege",
