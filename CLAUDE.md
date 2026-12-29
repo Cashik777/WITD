@@ -174,6 +174,7 @@ in from user-reported issues, all pushed and confirmed live:
   scripts of theirs. Instagram and TikTok take no links, so they get a 9:16 picture drawn in the browser. A shared link
   carries `&piece=<slug>`; the server gives it its own title and picture (`server/src/lib/sharePicture.ts`, served as
   `/api/share/<slug>/card.jpg` and `garment.webp`). Links always point to the live address, also from a local copy.
+  Whoever opens an address with `piece` sees it as someone else's result, with the test as the main button.
 - **Filters live in the address** (`src/lib/catalogUrl.ts`). `BrowserRouter` runs with `useTransitions={false}` on
   purpose; see the note in `src/main.tsx`.
 - Every UI string goes in all four `src/i18n/locales/*.json`; a test fails if one is missing. Only English is

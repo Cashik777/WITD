@@ -225,7 +225,7 @@ export default function Checkout() {
       <div className="md:hidden mb-8 border border-line">
         <button
           onClick={() => setSummaryOpen((o) => !o)}
-          className="w-full flex items-center justify-between px-4 py-3.5 text-xs tracking-widest uppercase text-paper"
+          className="w-full flex items-center justify-between gap-4 text-left px-4 py-3.5 text-xs tracking-widest uppercase text-paper"
         >
           <span>
             {t(
@@ -233,7 +233,7 @@ export default function Checkout() {
               { count: lines.length }
             )}
           </span>
-          <span className="flex items-center gap-2">
+          <span className="flex items-center gap-2 whitespace-nowrap">
             {formatPrice(total, 'CAD')}
             <ChevronDown className={`w-3.5 h-3.5 transition-transform ${summaryOpen ? 'rotate-180' : ''}`} />
           </span>

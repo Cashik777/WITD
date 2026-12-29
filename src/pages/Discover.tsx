@@ -24,9 +24,14 @@ import { trackEvent } from '@/lib/track'
 const SHELF_TITLE = 'mb-6 md:mb-8 font-display text-2xl md:text-3xl text-paper'
 const LINK = 'py-3 text-base text-paper underline underline-offset-4'
 
+const BUTTON = 'h-[52px] px-8 inline-flex items-center justify-center text-xs tracking-widest uppercase transition-colors duration-200'
+const MAIN_BUTTON = `${BUTTON} bg-paper text-black hover:bg-white`
+const SIDE_BUTTON = `${BUTTON} border border-paper/50 text-paper hover:border-paper`
+
 const NO_ART = { slug: '', tags: [] }
 
-// The answer, and right under it the shelf it opens.
+// The answer, and right under it the shelf it opens. Only a shared link names a
+// piece, so whoever opens one sees someone else's answer and is offered the test.
 function Result({ theme, wear, piece, onRetake }: { theme: ThemeId; wear: WearId | null; piece: string | null; onRetake: () => void }) {
   const { t, locale } = useLocale()
   const { products, loading, error } = useProducts()
@@ -42,6 +47,7 @@ function Result({ theme, wear, piece, onRetake }: { theme: ThemeId; wear: WearId
   const { more } = shelves
   const photo = lead && cardPhotos(lead)[0]
   const category = products.find((p) => slugify(p.category) === wear)?.category
+  const shared = Boolean(piece)
   const picked = () => trackEvent('quiz_product_selected', theme)
 
   useEffect(() => {
@@ -64,7 +70,7 @@ function Result({ theme, wear, piece, onRetake }: { theme: ThemeId; wear: WearId
         </LL>
         <div className="mt-6 lg:mt-0">
           <div className="flex items-center justify-between gap-6">
-            <p className="text-base text-paper/75">{t('quiz.resultLead')}</p>
+            <p className="text-base text-paper/75">{t(shared ? 'quiz.sharedLead' : 'quiz.resultLead')}</p>
             <ThemeSymbol theme={theme} className="w-16 h-16 lg:w-24 lg:h-24 -my-3 shrink-0 text-paper/80" />
           </div>
           <h1 ref={heading} tabIndex={-1} className="mt-2 font-display text-paper outline-none">
@@ -72,7 +78,7 @@ function Result({ theme, wear, piece, onRetake }: { theme: ThemeId; wear: WearId
             {wear && <span className="block mt-2 text-2xl md:text-4xl text-paper/75">{t(`quiz.wear.${wear}.as`)}</span>}
           </h1>
           <p className="mt-4 md:mt-6 text-base md:text-lg text-paper/80 max-w-xl leading-relaxed">
-            {t(`themes.${theme}.result`)} {wear && t(`quiz.wear.${wear}.why`)}
+            {shared ? t(`themes.${theme}.body`) : t(`themes.${theme}.result`)} {!shared && wear && t(`quiz.wear.${wear}.why`)}
           </p>
           {lead && (
             <p className="mt-6 md:mt-8 text-base text-paper/80">
@@ -81,20 +87,19 @@ function Result({ theme, wear, piece, onRetake }: { theme: ThemeId; wear: WearId
           )}
           {lead && (
             <div className="mt-4 flex flex-col sm:flex-row gap-3">
-              <LL
-                to={`/product/${lead.slug}`}
-                onClick={picked}
-                className="h-[52px] px-8 inline-flex items-center justify-center bg-paper text-black text-xs tracking-widest uppercase hover:bg-white transition-colors duration-200"
-              >
+              {shared && (
+                <button type="button" onClick={onRetake} className={MAIN_BUTTON}>
+                  {t('quiz.start')}
+                </button>
+              )}
+              <LL to={`/product/${lead.slug}`} onClick={picked} className={shared ? SIDE_BUTTON : MAIN_BUTTON}>
                 {t('quiz.viewPiece')}
               </LL>
-              <button
-                type="button"
-                onClick={() => setSharing(true)}
-                className="h-[52px] px-8 inline-flex items-center justify-center border border-paper/50 text-paper text-xs tracking-widest uppercase hover:border-paper transition-colors duration-200"
-              >
-                {t('quiz.share')}
-              </button>
+              {!shared && (
+                <button type="button" onClick={() => setSharing(true)} className={SIDE_BUTTON}>
+                  {t('quiz.share')}
+                </button>
+              )}
             </div>
           )}
           {lead && sharing && <ShareResult theme={theme} wear={wear} product={lead} onClose={() => setSharing(false)} />}

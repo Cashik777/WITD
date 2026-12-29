@@ -50,7 +50,8 @@ function outlineAddress(base: string, distPath: string): string | undefined {
 // The garment alone, on nothing.
 export async function garmentPicture(base: string, distPath: string, width = 1000): Promise<Buffer> {
   const height = width * 1.25
-  const photo = sharp(await load(`${base}-1400x1750.jpg`, distPath)).resize(width, height)
+  // The smallest photo that is large enough: a link's picture has to be quick.
+  const photo = sharp(await load(`${base}-${width > 600 ? '1400x1750' : '600x750'}.jpg`, distPath)).resize(width, height)
   const address = outlineAddress(base, distPath)
   const outline = address && (await load(address, distPath).catch(() => null))
   if (!outline) return photo.webp({ quality: 82 }).toBuffer()

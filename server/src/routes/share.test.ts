@@ -33,6 +33,7 @@ beforeAll(async () => {
   const photo = (background: string) => sharp({ create: { width: 140, height: 175, channels: 3, background } }).jpeg().toBuffer()
   writeFileSync(path.join(dist, 'products/tee/front-1400x1750.jpg'), await photo('#ff0000'))
   writeFileSync(path.join(dist, 'products/tee/back-1400x1750.jpg'), await photo('#0000ff'))
+  writeFileSync(path.join(dist, 'products/tee/front-600x750.jpg'), await photo('#ff0000'))
   // An outline that keeps the middle and drops the corners.
   const outline = await sharp({ create: { width: 100, height: 125, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
     .composite([{ input: { create: { width: 50, height: 60, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 1 } } } }])

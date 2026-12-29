@@ -524,6 +524,7 @@
     "progress": "Question {{current}} sur {{total}}",
     "back": "Question précédente",
     "resultLead": "Vos réponses mènent à",
+    "sharedLead": "Un proche a partagé ce résultat avec vous",
     "viewPiece": "Voir cette pièce",
     "resultPieces": "Aussi pour vous",
     "seeAll": "Tout voir : {{name}}",

@@ -38,7 +38,7 @@ function FocusSection({ children, className = '' }: { children: ReactNode; class
       ref={ref}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className={`transition-all duration-500 ease-witd ${focused ? 'opacity-100 scale-100' : 'opacity-60 scale-[0.98]'} ${className}`}
+      className={`transition-all duration-500 ease-witd ${focused ? 'opacity-100 scale-100' : 'opacity-90 scale-[0.98]'} ${className}`}
     >
       {children}
     </div>

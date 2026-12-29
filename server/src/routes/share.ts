@@ -7,8 +7,8 @@ const MAKERS = {
   'card.jpg': { make: linkCard, type: 'image/jpeg' },
   'garment.webp': { make: (base: string, distPath: string) => garmentPicture(base, distPath), type: 'image/webp' },
 }
-// Enough for what is being shared at the moment; the rest is made again.
-const KEEP = 30
+// Room for both files of every piece; each is well under 300 KB.
+const KEEP = 160
 
 export function createShareRouter(distPath: string) {
   const router = asyncRouter()

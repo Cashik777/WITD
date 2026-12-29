@@ -17,7 +17,7 @@ const POST_PAGES: [Network, string, (url: string, text: string, image: string) =
   ['telegram', 'Telegram', (url, text) => `https://t.me/share/url?url=${url}&text=${text}`],
   ['facebook', 'Facebook', (url) => `https://www.facebook.com/sharer/sharer.php?u=${url}`],
   ['x', 'X', (url, text) => `https://x.com/intent/post?text=${text}&url=${url}`],
-  ['threads', 'Threads', (url, text) => `https://www.threads.net/intent/post?text=${text}%20${url}`],
+  ['threads', 'Threads', (url, text) => `https://www.threads.com/intent/post?text=${text}%20${url}`],
   ['reddit', 'Reddit', (url, text) => `https://www.reddit.com/submit?url=${url}&title=${text}`],
   ['pinterest', 'Pinterest', (url, text, image) => `https://www.pinterest.com/pin/create/button/?url=${url}&media=${image}&description=${text}`],
 ]
@@ -64,6 +64,12 @@ export function ShareResult({
   const link = `${shareOrigin}${path('/discover')}?${query}`
   const card = `${shareOrigin}/api/share/${encodeURIComponent(product.slug)}/card.jpg`
 
+  // The server draws a link's picture the first time it is asked for, and networks
+  // don't wait long. Asking now means it is ready by the time the link is posted.
+  useEffect(() => {
+    new Image().src = `/api/share/${encodeURIComponent(product.slug)}/card.jpg`
+  }, [product.slug])
+
   // Made as soon as the window opens: a phone lets a page open its share sheet
   // only right after a tap, with no time left to draw.
   useEffect(() => {
@@ -97,10 +103,10 @@ export function ShareResult({
       /* closed again without choosing an app */
     }
   }
+  // A computer's share window has no Instagram, TikTok or Facebook in it.
+  const phone = window.matchMedia('(pointer: coarse)').matches
   const sendPicture = () => {
     if (!story) return
-    // Phones only: a computer's share window has no Instagram or TikTok in it.
-    const phone = window.matchMedia('(pointer: coarse)').matches
     if (phone && navigator.canShare?.({ files: [story.file] })) void openSheet({ files: [story.file] })
     else save()
   }
@@ -126,6 +132,13 @@ export function ShareResult({
                 href={page(encodeURIComponent(link), encodeURIComponent(text), encodeURIComponent(card))}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={(e) => {
+                  // Facebook's page is a dead end for anyone not signed in to it in
+                  // the browser, and on a phone people are signed in to the app.
+                  if (network !== 'facebook' || !phone || !navigator.share) return
+                  e.preventDefault()
+                  void openSheet({ url: link })
+                }}
                 className={TILE}
               >
                 <Sign network={network} />
