@@ -146,6 +146,7 @@ export default function ProductDetail() {
         <ProductGallery
           art={product}
           photos={galleryPhotos(product, purchase.color)}
+          otherColors={product.colors.filter((c) => c !== purchase.color).map((c) => galleryPhotos(product, c))}
           artwork={artworkPhoto(product, purchase.color)?.base}
           prints={artworkFiles(product)}
           ground={purchase.color ? [colorSwatch[purchase.color]].flat()[0] : undefined}

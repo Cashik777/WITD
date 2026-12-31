@@ -4,7 +4,7 @@ import { formatPrice } from '@/lib/format'
 import { store, shippingPolicy } from '@/lib/store'
 import { useLocale } from '@/hooks/useLocale'
 import { localizedProductText } from '@/lib/productText'
-import { productImage } from '@/lib/productImage'
+import { photoSrcSet, productImage } from '@/lib/productImage'
 import { photoCut } from '@/lib/photoCut'
 import { Backdrop } from '@/components/Backdrop'
 import { cardPhotos } from '@/lib/productPhotos'
@@ -239,7 +239,9 @@ export function ProductStory({ product, color }: { product: Product; color: stri
       <Backdrop art={product} photo={photo.base} className="aspect-square md:aspect-auto md:min-h-[520px] overflow-hidden relative">
         <span className="cut-light">
           <img
-            src={productImage(photo.base, 1400, 1750)}
+            src={productImage(photo.base, 900, 1125)}
+            srcSet={photoSrcSet(photo.base, 900, 1400)}
+            sizes="(min-width: 768px) 900px, 300px"
             alt={t('gallery.artworkAlt', { name })}
             loading="lazy"
             decoding="async"

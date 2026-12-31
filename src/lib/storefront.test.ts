@@ -16,7 +16,7 @@ import { productFractal } from './fractal'
 import { cartSuggestions } from './recommendations'
 import { cardPhotos, galleryPhotos, sameShot, type PhotoView } from './productPhotos'
 import WORN from '@/data/wornPhotos.json'
-import { existsSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { THEMES, productThemes, productsForTheme } from './themes'
 
 function product(slug: string, over: Partial<Product> = {}): Product {
@@ -178,6 +178,18 @@ describe('product photos', () => {
     expect(views('ancient-dream', 'Black').slice(-4)).toEqual(['worn', 'wornBack', 'closeup', 'closeup'])
     expect(views('sunwashed-trucker-cap', 'Bay/Tan').slice(-2)).toEqual(['worn', 'closeup'])
     expect(views('time-machine', 'Black Camo').slice(-2)).toEqual(['wornBack', 'worn'])
+  })
+
+  it('has the photos ready that a phone asks for, so nobody waits for one to be made', () => {
+    const bases = Object.entries(WORN).flatMap(([slug, colors]) =>
+      Object.entries(colors).flatMap(([color, shots]) => shots.map(({ n, view }) => `${slug}/${color}-${view === 'closeup' ? 'closeup' : 'worn'}-${n}`))
+    )
+    expect(bases.filter((base) => !existsSync(`public/photo/products/${base}-900.webp`))).toEqual([])
+  })
+
+  it('announces the same photo from the server as the gallery then asks for', () => {
+    const line = (file: string) => /'(\(min-width: 768px\)[^']*100vw)'/.exec(readFileSync(file, 'utf8'))?.[1]
+    expect(line('server/src/lib/ssrRouteHandler.ts')).toBe(line('src/components/ProductGallery.tsx'))
   })
 
   it('shows two photos on a card', () => {

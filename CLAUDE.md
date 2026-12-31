@@ -157,6 +157,11 @@ in from user-reported issues, all pushed and confirmed live:
   needs the same work; the scripts are in `.claude/worn-mockups`. Those three pieces also keep close-ups of the artwork
   (`scripts/build_closeups.py`). Newer ones are stored once, as
   `<name>.webp` (1400x1750) and `<name>-96x120.jpg`; `server/src/routes/photo.ts` makes the sizes in between.
+- **Photos are ready-made** in `public/photo` (WebP, 600 and 900 px wide, 96 for uploads), made by
+  `scripts/build_ready_photos.py`. Run it after adding pieces or photos: a photo without a ready file still works, but
+  the small live server has to fetch and convert it while the shopper waits, 2-7 s when several are asked for at once
+  (measured 2026-12-31). Phones get the 900 px file, the 1400 px one comes with zooming, and the gallery fetches the
+  other colors' photos ahead of time (`useOtherColors`).
 - **Garment photos are cut tight**, so anything that shows one uses the `photo-air` class (src/styles/index.css) for
   an even margin. Photos on a model don't get it. A new color without its own photo on a model borrows the closest color's,
   with "Shown in …" on it (`otherColor`, src/lib/productPhotos.ts).

@@ -8,7 +8,7 @@ import { useCategoryLabel } from '@/hooks/useFilterLabels'
 import type { Product } from '@/types/product'
 import { slugify } from '@/lib/catalogUrl'
 import { formatPrice } from '@/lib/format'
-import { productImage } from '@/lib/productImage'
+import { photoSrcSet, productImage } from '@/lib/productImage'
 import { photoCut } from '@/lib/photoCut'
 import { Backdrop } from '@/components/Backdrop'
 import { cardPhotos, productPhotos } from '@/lib/productPhotos'
@@ -19,9 +19,7 @@ import { CATEGORY_COVERS, DETAILS } from '@/data/home'
 const WRAP = 'max-w-content mx-auto px-5 md:px-8'
 const H2 = 'font-display text-3xl md:text-4xl text-paper'
 
-function srcSet(base: string) {
-  return `${productImage(base, 400, 500)} 400w, ${productImage(base, 600, 750)} 600w, ${productImage(base, 1400, 1750)} 1400w`
-}
+const srcSet = (base: string) => photoSrcSet(base, 400, 600, 900, 1400)
 
 function coverFor(products: Product[], category: string): string | undefined {
   const cover = CATEGORY_COVERS[category]
@@ -182,7 +180,9 @@ export function TheDetails() {
             <figure key={d.id}>
               <LL to={`/product/${d.slug}`} className="block aspect-[4/3] md:aspect-square overflow-hidden bg-ink">
                 <img
-                  src={productImage(d.base, 1400, 1750)}
+                  src={productImage(d.base, 900, 1125)}
+                  srcSet={photoSrcSet(d.base, 900, 1400)}
+                  sizes="(min-width: 768px) 900px, 300px"
                   alt={t(`home.details.${d.id}.alt`)}
                   loading="lazy"
                   decoding="async"

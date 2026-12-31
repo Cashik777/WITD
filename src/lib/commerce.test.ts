@@ -8,7 +8,7 @@ import es from '@/i18n/locales/es.json'
 import { localizePath } from './locale'
 import { cartSuggestions } from './recommendations'
 import { CONTACT_EMAIL, amountToFreeShipping, calculateShipping, shippingPolicy } from './store'
-import { productImage } from './productImage'
+import { photoSrcSet, productImage } from './productImage'
 import { CONTACT_EMAIL as SERVER_CONTACT } from '../../server/src/lib/contact'
 import { photoFile } from '../../server/src/lib/photoFile'
 
@@ -81,11 +81,13 @@ describe('what the page and the server both have to know', () => {
     const id = '15252778-ee02-45ae-a8b9-660000000001'
     const bases = ['/products/we-are-one-tee/black-front', `https://pub-1.r2.dev/uploads/${id}-cut`, 'https://elsewhere.example/uploads/a', '/p/a']
     for (const base of bases) {
-      for (const [w, h] of [[96, 120], [400, 500], [600, 750], [1400, 1750]]) expect(productImage(base, w, h)).toBe(photoFile(base, `${w}x${h}`))
+      for (const [w, h] of [[96, 120], [200, 240], [400, 500], [600, 750], [900, 1125], [1400, 1750]]) expect(productImage(base, w, h)).toBe(photoFile(base, `${w}x${h}`))
     }
     expect(productImage(bases[0], 600, 750)).toBe('/api/photo/products/we-are-one-tee/black-front-600x750.webp')
     expect(productImage(bases[1], 600, 750)).toBe(`/api/photo/uploads/${id}-cut-600x750.webp`)
-    expect(productImage(bases[1], 96, 120)).toMatch(/\.jpg$/)
+    expect(productImage(bases[0], 96, 120)).toMatch(/\.jpg$/)
+    expect(productImage(bases[1], 96, 120)).toMatch(/^\/api\/photo\/.*\.webp$/)
+    expect(photoSrcSet(bases[0], 600, 900)).toBe('/api/photo/products/we-are-one-tee/black-front-600x750.webp 600w, /api/photo/products/we-are-one-tee/black-front-900x1125.webp 900w')
   })
 
   it('is one contact address', () => {

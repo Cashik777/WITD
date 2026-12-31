@@ -7,7 +7,7 @@ import { useProducts } from '@/hooks/useProducts'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { useLocale } from '@/hooks/useLocale'
 import { localText, newDropProducts, pick, type Drop } from '@/lib/merchandising'
-import { productImage } from '@/lib/productImage'
+import { photoSrcSet, productImage } from '@/lib/productImage'
 import { photoCut } from '@/lib/photoCut'
 import { cardPhotos } from '@/lib/productPhotos'
 import { localizedProductText } from '@/lib/productText'
@@ -46,8 +46,8 @@ function Lead({ product }: { product: Product }) {
       <Backdrop art={product} photo={photo.base} className="aspect-[4/5] md:aspect-square overflow-hidden">
         <span className="cut-light">
           <img
-            src={productImage(photo.base, 1400, 1750)}
-            srcSet={`${productImage(photo.base, 600, 750)} 600w, ${productImage(photo.base, 1400, 1750)} 1400w`}
+            src={productImage(photo.base, 900, 1125)}
+            srcSet={photoSrcSet(photo.base, 600, 900, 1400)}
             sizes="(min-width: 768px) 46vw, 92vw"
             alt=""
             fetchPriority="high"
@@ -105,7 +105,7 @@ function Release({ drop, others }: { drop: Drop; others: Drop[] }) {
               <li key={base} className={i === 0 ? 'col-span-2 lg:col-span-1' : ''}>
                 <img
                   src={productImage(base, 600, 750)}
-                  srcSet={`${productImage(base, 600, 750)} 600w, ${productImage(base, 1400, 1750)} 1400w`}
+                  srcSet={photoSrcSet(base, 600, 900, 1400)}
                   sizes="(min-width: 1024px) 32vw, 92vw"
                   width={600}
                   height={750}

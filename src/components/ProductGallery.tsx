@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { productImage } from '@/lib/productImage'
+import { photoSrcSet, productImage } from '@/lib/productImage'
+import { preload } from '@/lib/cardImage'
 import { photoCut } from '@/lib/photoCut'
 import { sameShot, type ProductPhoto } from '@/lib/productPhotos'
 import { useLocale } from '@/hooks/useLocale'
@@ -37,7 +38,9 @@ const AXIS_COMMIT_PX = 8
 // The hidden one of the two layouts (phone, desktop) asks for the same file as
 // the visible one, so nothing is downloaded twice. The server preloads by this
 // too: see GALLERY_PHOTO in server/src/lib/ssrRouteHandler.ts.
-const PHOTO_SIZES = '(min-width: 768px) 560px, 100vw'
+// The 900 pixel file is ready on the server and looks the same on a phone as
+// the largest one, which is twice as heavy: that one comes when somebody zooms.
+const PHOTO_SIZES = '(min-width: 768px) 450px, (min-resolution: 2.5dppx) 66vw, 100vw'
 
 // Photos on a model and close-ups fill their frame; a garment on its own needs room around it.
 const needsAir = (photo: ProductPhoto) => !['worn', 'wornBack', 'closeup', 'fabric', 'label', 'packaging'].includes(photo.view)
@@ -59,14 +62,38 @@ function GalleryVideo({ photo, label }: { photo: ProductPhoto; label: string }) 
   )
 }
 
-function srcSet(base: string) {
-  return [
-    [400, 500],
-    [600, 750],
-    [GALLERY_WIDTH, GALLERY_HEIGHT],
-  ]
-    .map(([w, h]) => `${productImage(base, w, h)} ${w}w`)
-    .join(', ')
+const srcSet = (base: string) => photoSrcSet(base, 600, 900, GALLERY_WIDTH)
+const galleryImage = (base: string) => ({ src: productImage(base, 900, 1125), srcSet: srcSet(base), sizes: PHOTO_SIZES })
+
+// The other colors' version of the photo on screen, fetched one after another
+// once the page is at rest, so a color shows the moment it is chosen. Other
+// shots than the first only for somebody who does change colors.
+function useOtherColors(shown: ProductPhoto[], active: number, others: ProductPhoto[][]) {
+  const imagesKey = shown.map((p) => p.base).join('|')
+  const first = useRef(imagesKey)
+  const changed = useRef(false)
+  if (first.current !== imagesKey) changed.current = true
+  useEffect(() => {
+    const line = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection
+    if (line?.saveData || /2g/.test(line?.effectiveType ?? '') || (active > 0 && !changed.current)) return
+    const waiting = [...new Set(others.map((photos) => photos[sameShot(shown, active, photos)]).flatMap((p) => (p && !p.video ? [p.base] : [])))]
+    let stopped = false
+    const next = async (): Promise<void> => {
+      const base = waiting.shift()
+      if (!base || stopped) return
+      await preload(galleryImage(base))
+      return next()
+    }
+    const begin = () => {
+      for (let line = 0; line < 3; line++) void next()
+    }
+    const id = window.setTimeout(begin, 500)
+    return () => {
+      stopped = true
+      window.clearTimeout(id)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [imagesKey, active])
 }
 
 // Desktop-only hover zoom: follows the cursor instead of just scaling from
@@ -97,7 +124,7 @@ function ZoomableImage({ base, alt, air, onClick }: { base: string; alt: string;
     >
       <span className="cut-light">
         <img
-          src={productImage(base, GALLERY_WIDTH, GALLERY_HEIGHT)}
+          src={productImage(base, 900, 1125)}
           srcSet={srcSet(base)}
           // Magnified, it needs every pixel the file has.
           sizes={zoomed ? '1400px' : PHOTO_SIZES}
@@ -143,6 +170,8 @@ function MobileZoomableImage({
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const imgRef = useRef<HTMLImageElement>(null)
+  // Magnified once, it gets every pixel the file has.
+  const [magnified, setMagnified] = useState(false)
   const state = useRef({ scale: 1, x: 0, y: 0 })
   const gesture = useRef({
     mode: 'none' as 'none' | 'pinch' | 'pan',
@@ -162,7 +191,9 @@ function MobileZoomableImage({
     if (!img) return
     img.style.transition = animated ? 'transform 200ms ease-out' : 'none'
     img.style.transform = `translate(${state.current.x}px, ${state.current.y}px) scale(${state.current.scale})`
-    onZoomChange(state.current.scale > 1.01)
+    const zoomed = state.current.scale > 1.01
+    if (zoomed) setMagnified(true)
+    onZoomChange(zoomed)
   }
 
   const reset = (animated: boolean) => {
@@ -277,10 +308,10 @@ function MobileZoomableImage({
       <span className={file ? 'contents' : 'cut-light'}>
         <img
           ref={imgRef}
-          src={file ?? productImage(base, GALLERY_WIDTH, GALLERY_HEIGHT)}
+          src={file ?? productImage(base, 900, 1125)}
           srcSet={file ? undefined : srcSet(base)}
           // Full screen can be magnified, so there it asks for the largest file.
-          sizes={fit === 'contain' ? '1400px' : PHOTO_SIZES}
+          sizes={fit === 'contain' || magnified ? '1400px' : PHOTO_SIZES}
           alt={hidden ? '' : alt}
           aria-hidden={hidden || undefined}
           fetchPriority={priority ? 'high' : 'low'}
@@ -477,6 +508,7 @@ function FullScreenViewer({
 // every photo box below picks it up from the outer element.
 export function ProductGallery({
   photos,
+  otherColors = [],
   name,
   colorName,
   art,
@@ -485,6 +517,8 @@ export function ProductGallery({
   ground = '#141412',
 }: {
   photos: ProductPhoto[]
+  // The photos of every other color, to have them ready.
+  otherColors?: ProductPhoto[][]
   name: string
   colorName: string
   art: Pick<Product, 'slug' | 'tags'>
@@ -508,6 +542,7 @@ export function ProductGallery({
   const viewerOpen = viewer !== null
   const [printSide, setPrintSide] = useState(0)
   const [active, setActive] = useState(0)
+  useOtherColors(photos, active, otherColors)
   const viewportRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
   const zoomedRef = useRef(false)

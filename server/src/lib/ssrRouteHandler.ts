@@ -41,7 +41,7 @@ async function heroPreload(distPath: string): Promise<string | undefined> {
 // card. File sizes and `imagesizes` must match PHOTO_SIZES in
 // src/components/ProductGallery.tsx and SIZES_ATTR in ProductCard.tsx: if they
 // drift apart the page still works, it just downloads one photo twice.
-const GALLERY_PHOTO = { files: ['400x500', '600x750', '1400x1750'], sizes: '(min-width: 768px) 560px, 100vw' }
+const GALLERY_PHOTO = { files: ['600x750', '900x1125', '1400x1750'], sizes: '(min-width: 768px) 450px, (min-resolution: 2.5dppx) 66vw, 100vw' }
 const CARD_PHOTO = {
   files: ['400x500', '600x750'],
   sizes: '(min-width: 1440px) 330px, (min-width: 1024px) 24vw, (min-width: 768px) 32vw, 48vw',
