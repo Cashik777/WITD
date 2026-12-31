@@ -4,6 +4,9 @@ import type { Product } from '@/types/product'
 import { useCart } from './useCart'
 import { useLocale } from './useLocale'
 import { sizesAvailableForColor } from '@/lib/variantAvailability'
+import { colorFamilies } from '@/lib/colorFamilies'
+import { slugify } from '@/lib/catalogUrl'
+import { trackEvent } from '@/lib/track'
 
 // Shared selection + add-to-cart/buy-now logic so the main product form and
 // the sticky mobile buy bar (which mirrors it once you've scrolled past the
@@ -17,7 +20,10 @@ export function useProductPurchase(product: Product | undefined, initialColor?: 
   const startColor =
     initialColor && product?.colors.includes(initialColor) ? initialColor : (product?.colors[0] ?? null)
   const color = pickedColor && product?.colors.includes(pickedColor) ? pickedColor : startColor
-  const [size, setSize] = useState<string | null>(null)
+  const [pickedSize, setSize] = useState<string | null>(null)
+  // A size is never picked for anybody, except when there is nothing to pick:
+  // a cap that only comes as "One size".
+  const size = pickedSize ?? (product?.sizes.length === 1 ? product.sizes[0] : null)
   const [needsSize, setNeedsSize] = useState(false)
   const [liveAvailability, setLiveAvailability] = useState<Record<string, boolean> | null>(null)
   const { addItem } = useCart()
@@ -67,6 +73,7 @@ export function useProductPurchase(product: Product | undefined, initialColor?: 
 
   const selectSize = (s: string) => {
     setSize(s)
+    trackEvent('select_size', slugify(s))
     setNeedsSize(false)
   }
 
@@ -75,6 +82,7 @@ export function useProductPurchase(product: Product | undefined, initialColor?: 
   // must drop that selection rather than leave an unorderable combo "chosen".
   const changeColor = (newColor: string) => {
     setColor(newColor)
+    trackEvent('select_color', colorFamilies(newColor)[0])
     if (product && size && !sizesAvailableForColor(product, newColor, liveAvailability).includes(size)) {
       setSize(null)
     }

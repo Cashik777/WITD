@@ -1,7 +1,5 @@
-"""Close-ups for the pieces that have no photo on a model.
-
-Printful only photographs these three lying flat, so the gallery gets a closer
-look at the artwork instead, cut from the piece's own large photo.
+"""Close-ups of the artwork for three pieces, cut from the piece's own large photo.
+The gallery shows them after the photos on a model.
 
     python scripts/build_closeups.py <folder>
 
@@ -14,7 +12,7 @@ from pathlib import Path
 
 from PIL import Image
 
-from build_worn_photos import ROOT, SIZES, write_manifest
+from build_worn_photos import ROOT, write_manifest
 
 # Which photo to cut, and the 4:5 window to cut from it.
 WINDOWS = {
@@ -33,10 +31,11 @@ def main():
             color = re.fullmatch(rf"{slug}-(.+)-\d", path.stem)[1]
             for n, (photo, window) in enumerate(windows, 1):
                 cut = Image.open(folder / f"{slug}-{color}-{photo}.jpg").convert("RGB").crop(window)
-                for w, h in SIZES:
-                    cut.resize((w, h), Image.LANCZOS).save(
-                        out / f"{color}-closeup-{n}-{w}x{h}.jpg", quality=82 if w < 1400 else 78, optimize=True, progressive=True
-                    )
+                name = f"{color}-closeup-{n}"
+                cut.resize((1400, 1750), Image.LANCZOS).save(out / f"{name}.webp", quality=78, method=5)
+                cut.resize((96, 120), Image.LANCZOS).save(out / f"{name}-96x120.jpg", quality=82, optimize=True, progressive=True)
+                for size in ("400x500", "600x750", "1400x1750"):
+                    (out / f"{name}-{size}.jpg").unlink(missing_ok=True)
                 manifest.setdefault(slug, {}).setdefault(color, []).append({"n": n, "view": "closeup"})
     write_manifest(manifest)
     print({slug: len(colors) for slug, colors in manifest.items()})

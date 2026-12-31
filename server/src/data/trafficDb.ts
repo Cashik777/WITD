@@ -31,6 +31,15 @@ export const STORE_EVENTS = [
   'quiz_product_selected',
   'community_interaction',
   'newsletter_signup',
+  'community_waitlist_signup',
+  'share_quiz_result',
+  'view_artwork',
+  'flip_product',
+  'size_guide_open',
+  'select_color',
+  'select_size',
+  'shipping_threshold_reached',
+  'payment_opened',
 ] as const
 export type StoreEvent = (typeof STORE_EVENTS)[number]
 

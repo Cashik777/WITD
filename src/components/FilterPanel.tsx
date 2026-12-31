@@ -18,6 +18,7 @@ const TITLE: Record<FilterGroup, string> = {
   theme: 'filters.meaning',
   color: 'filters.color',
   size: 'filters.size',
+  weight: 'filters.weight',
   price: 'filters.price',
   collection: 'filters.collection',
   availability: 'filters.availability',

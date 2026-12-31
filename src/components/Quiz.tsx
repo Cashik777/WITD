@@ -14,6 +14,9 @@ import { trackEvent } from '@/lib/track'
 // the mark has time to gain its line.
 const ANSWER_PAUSE = 380
 const LAST_PAUSE = 900
+// The next question fades in under the same finger. A tap this soon was meant
+// for the previous one.
+const SETTLE = 300
 
 // The quiz and its result are laid out like a product page: the garment on the
 // left, always in the same tile (Discover.tsx uses these too), words on the right.
@@ -34,6 +37,7 @@ export function Quiz({ page = false }: { page?: boolean }) {
   const [picked, setPicked] = useState<string | null>(null)
   const pause = useRef<number>()
   const moved = useRef(false)
+  const readyAt = useRef(0)
   const stage = useRef<HTMLDivElement>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const now = answers.length
@@ -53,7 +57,7 @@ export function Quiz({ page = false }: { page?: boolean }) {
   }, [now])
 
   const answer = (id: string) => {
-    if (picked) return
+    if (picked || Date.now() < readyAt.current) return
     moved.current = true
     setPicked(id)
     if (now === 0) {
@@ -65,6 +69,7 @@ export function Quiz({ page = false }: { page?: boolean }) {
       pause.current = window.setTimeout(() => {
         setPicked(null)
         setAnswers(next)
+        readyAt.current = Date.now() + SETTLE
       }, ANSWER_PAUSE)
       return
     }

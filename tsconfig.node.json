@@ -4,7 +4,12 @@
     "skipLibCheck": true,
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "allowSyntheticDefaultImports": true
+    "allowSyntheticDefaultImports": true,
+    "target": "ES2020",
+    "strict": true,
+    "outDir": "node_modules/.tmp/vite-config",
+    "baseUrl": ".",
+    "paths": { "@/*": ["src/*"] }
   },
-  "include": ["vite.config.ts"]
+  "include": ["vite.config.ts", "src/lib/garmentSpecs.ts", "src/lib/themes.ts", "src/types/product.ts"]
 }

@@ -1,3 +1,6 @@
+// What the owner may say about a piece; set in the admin panel's Content tab.
+export type Label = 'founders_choice' | 'signature' | 'featured'
+
 export type FulfillmentProviderName = 'printful' | 'printify' | 'mock'
 
 export interface ProductVariantMapping {
@@ -5,6 +8,13 @@ export interface ProductVariantMapping {
   // fulfillment provider's internal variant id. Filled in when the
   // real POD catalog is connected — left as placeholders for now.
   [colorSizeKey: string]: string | number
+}
+
+export type MediaKind = 'side' | 'fabric' | 'label' | 'packaging' | 'video'
+export interface ProductMedia {
+  product: string
+  kind: MediaKind
+  url: string
 }
 
 export interface Product {
@@ -53,6 +63,13 @@ export interface Product {
   // Set by the storefront itself (see applyMerchandising), never stored: the
   // piece's artwork is on the back, so cards open on that photo.
   leadsWithBack?: boolean
+  // Also set by applyMerchandising: the owner's own mark on this piece.
+  label?: Label
+  // Heavyweight, Embroidered and the like, see src/lib/collections.ts.
+  collections?: string[]
+
+  // Also set by applyMerchandising: views and videos added in Admin > Content.
+  media?: ProductMedia[]
 
   // Fulfillment / POD mapping — never shown to the customer directly.
   fulfillmentProvider: FulfillmentProviderName
@@ -67,6 +84,7 @@ export interface ProductFilters {
   theme: string[]
   color: string[]
   size: string[]
+  weight: string[]
   price: string[]
   collection: string[]
   availability: string[]

@@ -1,8 +1,9 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useEffect, type ReactNode } from 'react'
 import type { Product } from '@/types/product'
 import { ProductCard } from './ProductCard'
 import { useLocale } from '@/hooks/useLocale'
 import { useProducts } from '@/hooks/useProducts'
+import { clearFirstPaint } from '@/lib/firstPaint'
 
 const GRID = 'grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-4 gap-y-10 md:gap-x-6 md:gap-y-12 items-start content-start'
 
@@ -54,6 +55,7 @@ export function ProductGridSkeleton({ count = 8 }: { count?: number }) {
 }
 
 export function ProductsLoadError() {
+  useEffect(clearFirstPaint, [])
   const { t } = useLocale()
   const { refresh } = useProducts()
   return (

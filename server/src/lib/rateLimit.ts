@@ -1,4 +1,5 @@
 import type { Request } from 'express'
+import { ipKeyGenerator } from 'express-rate-limit'
 
 // Traffic reaches this app as Client -> Cloudflare -> Render -> here (the
 // live domain is proxied through Cloudflare; verify with `curl -I` against
@@ -11,8 +12,11 @@ import type { Request } from 'express'
 // hop rather than replacing the header, and that count isn't documented).
 // Falls back to req.ip for traffic that reaches the app without going
 // through Cloudflare at all (e.g. hitting the onrender.com URL directly).
+//
+// One home connection owns a whole block of IPv6 addresses and can use a new
+// one for every request, so those are counted by block (ipKeyGenerator).
 export function rateLimitKey(req: Request): string {
   const cfIp = req.headers['cf-connecting-ip']
-  if (typeof cfIp === 'string' && cfIp) return cfIp
-  return req.ip ?? 'unknown'
+  if (typeof cfIp === 'string' && cfIp) return ipKeyGenerator(cfIp)
+  return req.ip ? ipKeyGenerator(req.ip) : 'unknown'
 }

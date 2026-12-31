@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
 import { productImage } from '@/lib/productImage'
 import { photoCut } from '@/lib/photoCut'
-import type { ProductPhoto } from '@/lib/productPhotos'
+import { sameShot, type ProductPhoto } from '@/lib/productPhotos'
 import { useLocale } from '@/hooks/useLocale'
 import { useDialog } from '@/hooks/useDialog'
 import { useFractal } from '@/hooks/useFractal'
 import { useFilterLabels } from '@/hooks/useFilterLabels'
 import type { Product } from '@/types/product'
+import { trackEvent } from '@/lib/track'
 import { ArrowIcon, CloseIcon, ExpandIcon } from './icons'
 
 // Larger than other image contexts on the site — both the desktop hover
@@ -39,7 +40,24 @@ const AXIS_COMMIT_PX = 8
 const PHOTO_SIZES = '(min-width: 768px) 560px, 100vw'
 
 // Photos on a model and close-ups fill their frame; a garment on its own needs room around it.
-const needsAir = (photo: ProductPhoto) => !['worn', 'wornBack', 'closeup'].includes(photo.view)
+const needsAir = (photo: ProductPhoto) => !['worn', 'wornBack', 'closeup', 'fabric', 'label', 'packaging'].includes(photo.view)
+
+// Plays when asked to: nothing moves by itself, and nothing is downloaded before.
+function GalleryVideo({ photo, label }: { photo: ProductPhoto; label: string }) {
+  return (
+    <video
+      src={photo.video}
+      poster={productImage(photo.base, 600, 750)}
+      controls
+      muted
+      loop
+      playsInline
+      preload="none"
+      aria-label={label}
+      className="w-full h-full shrink-0 aspect-[4/5] object-contain bg-ink"
+    />
+  )
+}
 
 function srcSet(base: string) {
   return [
@@ -109,6 +127,7 @@ function MobileZoomableImage({
   priority = false,
   fit = 'cover',
   air = false,
+  file,
 }: {
   base: string
   alt: string
@@ -119,6 +138,8 @@ function MobileZoomableImage({
   priority?: boolean
   fit?: 'cover' | 'contain'
   air?: boolean
+  // Shown as it is: a print without its garment.
+  file?: string
 }) {
   const containerRef = useRef<HTMLDivElement>(null)
   const imgRef = useRef<HTMLImageElement>(null)
@@ -253,18 +274,18 @@ function MobileZoomableImage({
 
   return (
     <div ref={containerRef} className={`w-full h-full shrink-0 overflow-hidden ${fit === 'cover' ? photoCut(base).tile : ''}`}>
-      <span className="cut-light">
+      <span className={file ? 'contents' : 'cut-light'}>
         <img
           ref={imgRef}
-          src={productImage(base, GALLERY_WIDTH, GALLERY_HEIGHT)}
-          srcSet={srcSet(base)}
+          src={file ?? productImage(base, GALLERY_WIDTH, GALLERY_HEIGHT)}
+          srcSet={file ? undefined : srcSet(base)}
           // Full screen can be magnified, so there it asks for the largest file.
           sizes={fit === 'contain' ? '1400px' : PHOTO_SIZES}
           alt={hidden ? '' : alt}
           aria-hidden={hidden || undefined}
           fetchPriority={priority ? 'high' : 'low'}
-          className={`w-full h-full ${fit === 'cover' ? 'object-cover' : 'object-contain'} ${air ? 'photo-air' : 'photo-cut'}`}
-          style={photoCut(base).style}
+          className={`w-full h-full ${fit === 'cover' ? 'object-cover' : 'object-contain'} ${file ? '' : air ? 'photo-air' : 'photo-cut'}`}
+          style={file ? undefined : photoCut(base).style}
           draggable={false}
         />
       </span>
@@ -295,18 +316,23 @@ function ViewTabs({ photos, active, onSelect }: { photos: ProductPhoto[]; active
       <div className="flex justify-center gap-2 pt-3 min-w-0" role="group" aria-label={t('gallery.views')}>
         {photos.map((photo, i) => (
           <button
-            key={photo.base}
+            key={photo.video ?? photo.base}
             type="button"
             onClick={() => onSelect(i)}
             aria-pressed={active === i}
             aria-label={`${t(`product.view.${photo.view}`)} (${i + 1}/${photos.length})`}
-            className={`w-14 min-w-0 shrink aspect-[4/5] ${photoCut(photo.base).tile} backdrop-plain border transition-colors ${
+            className={`relative w-14 min-w-0 shrink aspect-[4/5] ${photoCut(photo.base).tile} backdrop-plain border transition-colors ${
               active === i ? 'border-paper' : 'border-line hover:border-mist'
             }`}
           >
             <span className="cut-light">
               <img src={productImage(photo.base, 96, 120)} alt="" style={photoCut(photo.base).style} className={`w-full h-full object-cover ${needsAir(photo) ? 'photo-air' : ''}`} />
             </span>
+            {photo.video && (
+              <svg viewBox="0 0 24 24" aria-hidden="true" className="absolute inset-0 m-auto w-7 h-7 rounded-full bg-ink/80 text-paper">
+                <path d="M9.5 7.5v9l7-4.5z" fill="currentColor" />
+              </svg>
+            )}
           </button>
         ))}
       </div>
@@ -316,7 +342,7 @@ function ViewTabs({ photos, active, onSelect }: { photos: ProductPhoto[]; active
     <div className="flex justify-center" role="group" aria-label={t('gallery.views')}>
       {photos.map((photo, i) => (
         <button
-          key={photo.base}
+          key={photo.video ?? photo.base}
           type="button"
           onClick={() => onSelect(i)}
           aria-pressed={active === i}
@@ -335,25 +361,35 @@ function FullScreenViewer({
   photos,
   altFor,
   active,
+  close = false,
+  ground,
   onSelect,
   onClose,
 }: {
   photos: ProductPhoto[]
   altFor: (photo: ProductPhoto) => string
   active: number
+  // Opens already magnified on the chest or upper back, where the artwork is.
+  close?: boolean
+  // Set when it shows the prints alone: the color of the garment behind them.
+  ground?: string
   onSelect: (i: number) => void
   onClose: () => void
 }) {
   const { t } = useLocale()
   const ref = useDialog<HTMLDivElement>(true, onClose)
-  const [magnified, setMagnified] = useState(false)
-  const [origin, setOrigin] = useState('50% 50%')
+  const [magnified, setMagnified] = useState(close)
+  const [origin, setOrigin] = useState(close ? '50% 38%' : '50% 50%')
+  const opened = useRef(active)
   const pinched = useRef(false)
   const touchStart = useRef<{ x: number; y: number } | null>(null)
   const photo = photos[active]
   const step = (delta: number) => onSelect((active + delta + photos.length) % photos.length)
 
-  useEffect(() => setMagnified(false), [active])
+  useEffect(() => {
+    if (opened.current !== active) setMagnified(false)
+    opened.current = active
+  }, [active])
 
   const aim = (e: MouseEvent<HTMLElement>) => {
     const rect = e.currentTarget.getBoundingClientRect()
@@ -365,22 +401,23 @@ function FullScreenViewer({
       ref={ref}
       role="dialog"
       aria-modal="true"
-      aria-label={t('gallery.viewer')}
+      aria-label={t(ground ? 'gallery.artworkViewer' : 'gallery.viewer')}
       tabIndex={-1}
-      className={`fixed inset-0 z-[70] ${photoCut(photo.base).tile} backdrop-tall flex flex-col outline-none`}
+      className={`fixed inset-0 z-[70] ${ground ? '' : `${photoCut(photo.base).tile} backdrop-tall`} flex flex-col outline-none`}
+      style={ground ? { backgroundColor: ground } : undefined}
       onKeyDown={(e) => {
         if (e.key === 'ArrowRight') step(1)
         if (e.key === 'ArrowLeft') step(-1)
       }}
     >
-      <button type="button" onClick={onClose} aria-label={t('common.close')} className="absolute top-2 right-2 z-10 p-3 text-paper">
+      <button type="button" onClick={onClose} aria-label={t('common.close')} className="absolute top-2 right-2 z-10 p-3 bg-ink/80 text-paper">
         <CloseIcon />
       </button>
       <div className="absolute left-2 top-10">
         <OtherColor photo={photo} />
       </div>
       <div
-        className={`flex-1 min-h-0 overflow-hidden ${magnified ? 'cursor-zoom-out' : 'cursor-zoom-in'}`}
+        className={`flex-1 min-h-0 overflow-hidden ${ground ? 'px-5 pt-16 pb-6 md:p-16' : ''} ${magnified ? 'cursor-zoom-out' : 'cursor-zoom-in'}`}
         onClick={(e) => {
           aim(e)
           setMagnified((m) => !m)
@@ -406,6 +443,7 @@ function FullScreenViewer({
           <MobileZoomableImage
             key={photo.base}
             base={photo.base}
+            file={photo.file}
             alt={altFor(photo)}
             isActive
             fit="contain"
@@ -426,21 +464,49 @@ function FullScreenViewer({
           </button>
         </div>
       )}
+      {ground && (
+        <button type="button" onClick={onClose} className="shrink-0 h-12 bg-black text-sm text-paper underline underline-offset-4">
+          {t('gallery.backToGarment')}
+        </button>
+      )}
     </div>
   )
 }
 
 // `art` is the piece whose drawing goes behind the photos (hooks/useFractal.ts);
 // every photo box below picks it up from the outer element.
-export function ProductGallery({ photos, name, colorName, art }: { photos: ProductPhoto[]; name: string; colorName: string; art: Pick<Product, 'slug' | 'tags'> }) {
+export function ProductGallery({
+  photos,
+  name,
+  colorName,
+  art,
+  artwork,
+  prints = [],
+  ground = '#141412',
+}: {
+  photos: ProductPhoto[]
+  name: string
+  colorName: string
+  art: Pick<Product, 'slug' | 'tags'>
+  // The photo "View artwork" opens on; no button without one.
+  artwork?: string
+  // The prints without the garment. "View artwork" shows these when there are any.
+  prints?: ProductPhoto[]
+  // What stands behind them: the color of the garment.
+  ground?: string
+}) {
   const { t } = useLocale()
   const artRef = useFractal<HTMLDivElement>(art)
-  const images = photos.map((p) => p.base)
+  const images = photos.map((p) => p.video ?? p.base)
+  // Full screen and the photos next to the large one; videos stand at the end.
+  const stills = photos.filter((p) => !p.video)
   const imagesKey = images.join('|')
   const { colorLabel } = useFilterLabels()
   const altFor = (photo: ProductPhoto) =>
     t('gallery.alt', { name, color: photo.otherColor ? colorLabel(photo.otherColor) : colorName, view: t(`product.view.${photo.view}`) })
-  const [viewerOpen, setViewerOpen] = useState(false)
+  const [viewer, setViewer] = useState<'photo' | 'artwork' | null>(null)
+  const viewerOpen = viewer !== null
+  const [printSide, setPrintSide] = useState(0)
   const [active, setActive] = useState(0)
   const viewportRef = useRef<HTMLDivElement>(null)
   const trackRef = useRef<HTMLDivElement>(null)
@@ -476,11 +542,15 @@ export function ProductGallery({ photos, name, colorName, art }: { photos: Produ
     track.style.transform = `translateX(calc(${-pos * 100}% + ${dragPercent}%))`
   }
 
-  // Reset to the first image whenever the color (and therefore the image
-  // set) changes, and keep the mobile track in sync.
+  // Another color shows the same shot, so whoever looks at it on a person sees
+  // the person change clothes. Another piece starts from its first photo. The
+  // mobile track is kept in sync.
+  const before = useRef({ slug: art.slug, photos })
   useEffect(() => {
-    setActive(0)
-    const startPos = images.length > 1 ? 1 : 0
+    const stay = before.current.slug === art.slug ? sameShot(before.current.photos, active, photos) : 0
+    before.current = { slug: art.slug, photos }
+    setActive(stay)
+    const startPos = images.length > 1 ? stay + 1 : 0
     setTrackPos(startPos)
     setTrackTransform(startPos, 0, false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -613,6 +683,9 @@ export function ProductGallery({ photos, name, colorName, art }: { photos: Produ
   }
 
   const show = (index: number) => {
+    // Turning the garment over, front to back or the other way.
+    const sides = [photos[active]?.view, photos[index]?.view]
+    if (sides[0] !== sides[1] && sides.every((v) => v === 'front' || v === 'back')) trackEvent('flip_product', 'gallery')
     setActive(index)
     const pos = hasLoop ? index + 1 : index
     setTrackPos(pos)
@@ -627,7 +700,24 @@ export function ProductGallery({ photos, name, colorName, art }: { photos: Produ
   const current = photos[active] ?? photos[0]
   if (!current) return <div className="aspect-[4/5] bg-ink" />
 
-  const beside = [1, 2].slice(0, photos.length - 1).map((step) => (active + step) % photos.length)
+  const artworkAt = photos.findIndex((p) => p.base === artwork)
+  const artworkButton = (prints.length > 0 || artworkAt >= 0) && (
+    <div className="flex justify-center">
+      <button
+        type="button"
+        onClick={() => {
+          if (prints.length > 0) setPrintSide(0)
+          else show(artworkAt)
+          setViewer('artwork')
+          trackEvent('view_artwork', art.slug)
+        }}
+        className="mt-1 h-11 px-4 text-sm text-paper underline underline-offset-4 hover:text-paper/70"
+      >
+        {t('gallery.viewArtwork')}
+      </button>
+    </div>
+  )
+  const beside = [1, 2].slice(0, stills.length - 1).map((step) => (active + step) % stills.length)
 
   return (
     <div ref={artRef} onKeyDown={onKeyDown}>
@@ -637,7 +727,9 @@ export function ProductGallery({ photos, name, colorName, art }: { photos: Produ
         <div className="relative">
           <div ref={viewportRef} className="w-full overflow-hidden aspect-[4/5] bg-ink">
             <div ref={trackRef} className="flex w-full h-full">
-              {(hasLoop ? [photos[photos.length - 1], ...photos, photos[0]] : photos).map((photo, i) => (
+              {(hasLoop ? [photos[photos.length - 1], ...photos, photos[0]] : photos).map((photo, i) => photo.video && trackPos === i ? (
+                <GalleryVideo key={`${photo.video}-${i}`} photo={photo} label={altFor(photo)} />
+              ) : (
                 <MobileZoomableImage
                   key={`${photo.base}-${i}`}
                   base={photo.base}
@@ -654,16 +746,19 @@ export function ProductGallery({ photos, name, colorName, art }: { photos: Produ
             </div>
           </div>
           <OtherColor photo={current} />
-          <button
-            type="button"
-            onClick={() => setViewerOpen(true)}
-            aria-label={t('gallery.open')}
-            className="absolute right-0 bottom-0 w-11 h-11 flex items-center justify-center text-paper"
-          >
-            <ExpandIcon className="w-5 h-5" />
-          </button>
+          {!current.video && (
+            <button
+              type="button"
+              onClick={() => setViewer('photo')}
+              aria-label={t('gallery.open')}
+              className="absolute right-0 bottom-0 w-11 h-11 flex items-center justify-center text-paper"
+            >
+              <ExpandIcon className="w-5 h-5" />
+            </button>
+          )}
         </div>
         <ViewTabs photos={photos} active={active} onSelect={show} />
+        {artworkButton}
       </div>
 
       {/* Desktop: one photo at a time. Sticky, so the photo stays in view
@@ -676,7 +771,11 @@ export function ProductGallery({ photos, name, colorName, art }: { photos: Produ
         <div className="gallery-main">
           <div className="relative">
             <OtherColor photo={current} />
-            <ZoomableImage base={current.base} air={needsAir(current)} alt={altFor(current)} onClick={() => setViewerOpen(true)} />
+            {current.video ? (
+              <GalleryVideo key={current.video} photo={current} label={altFor(current)} />
+            ) : (
+              <ZoomableImage base={current.base} air={needsAir(current)} alt={altFor(current)} onClick={() => setViewer('photo')} />
+            )}
             {images.length > 1 && (
               <>
                 <button
@@ -699,6 +798,7 @@ export function ProductGallery({ photos, name, colorName, art }: { photos: Produ
             )}
           </div>
           <ViewTabs photos={photos} active={active} onSelect={show} />
+          {artworkButton}
         </div>
         <div className={`gallery-side ${beside.length === 1 ? 'gallery-side-one' : ''} hidden min-[1400px]:flex flex-1 min-w-0 flex-col gap-4`}>
           {beside.map((i) => (
@@ -726,8 +826,26 @@ export function ProductGallery({ photos, name, colorName, art }: { photos: Produ
         </div>
       </div>
 
-      {viewerOpen && (
-        <FullScreenViewer photos={photos} altFor={altFor} active={active} onSelect={show} onClose={() => setViewerOpen(false)} />
+      {viewer === 'artwork' && prints.length > 0 ? (
+        <FullScreenViewer
+          photos={prints}
+          altFor={(print) =>
+            `${t('gallery.artworkAlt', { name })}: ${t(`product.view.${print.view}`)}${print.words ? `. ${t('gallery.reads', { words: print.words })}` : ''}`
+          }
+          active={printSide}
+          ground={ground}
+          onSelect={setPrintSide}
+          onClose={() => setViewer(null)}
+        />
+      ) : viewer && (
+        <FullScreenViewer
+          photos={stills}
+          altFor={altFor}
+          active={active}
+          close={viewer === 'artwork'}
+          onSelect={show}
+          onClose={() => setViewer(null)}
+        />
       )}
     </div>
   )

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { ThemeId } from '@/lib/themes'
 
 // One drawing per idea, built from the same few parts as the hero's orbits:
@@ -86,9 +86,9 @@ const MARKS: Record<ThemeId, ReactNode> = {
   ),
 }
 
-export function ThemeSymbol({ theme, className = 'w-12 h-12' }: { theme: ThemeId; className?: string }) {
+export function ThemeSymbol({ theme, className = 'w-12 h-12', style }: { theme: ThemeId; className?: string; style?: CSSProperties }) {
   return (
-    <svg viewBox="0 0 64 64" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+    <svg viewBox="0 0 64 64" className={className} style={style} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
       {MARKS[theme]}
     </svg>
   )

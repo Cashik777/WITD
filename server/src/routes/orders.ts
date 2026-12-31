@@ -2,6 +2,8 @@ import { asyncRouter } from '../lib/asyncRouter.js'
 import rateLimit from 'express-rate-limit'
 import { orderRepository } from '../data/db.js'
 import { isDiscordConfigured, signOrderState, buildAuthorizeUrl } from '../lib/discord.js'
+import { CONTACT_EMAIL } from '../lib/contact.js'
+import { loadMerchandising } from './merchandising.js'
 import { rateLimitKey } from '../lib/rateLimit.js'
 
 export const ordersRouter = asyncRouter()
@@ -33,6 +35,7 @@ ordersRouter.get('/orders/:sessionId', async (req, res) => {
     paymentStatus: order.paymentStatus,
     total: order.total,
     currency: order.currency,
+    items: order.items.map((i) => ({ id: i.productId, quantity: i.quantity, price: i.unitPrice })),
   })
 })
 
@@ -52,14 +55,20 @@ ordersRouter.post('/verify-purchase', verifyPurchaseLimiter, async (req, res) =>
   const order = await orderRepository.findByOrderNumber(orderNumber)
   const orderEmail = order?.customer.email?.trim().toLowerCase()
 
-  if (!order || order.paymentStatus !== 'paid' || orderEmail !== email) {
+  if (!order || order.paymentStatus !== 'paid' || order.fulfillmentStatus === 'cancelled' || orderEmail !== email) {
     return res.status(404).json({ error: "We couldn't find a matching paid order. Double-check both fields." })
   }
 
   if (order.discordVerifiedAt) {
     return res.status(409).json({
-      error: 'This order has already been verified. Lost your invite? Contact us at hello@wakeinthedream.com.',
+      error: `This order has already been verified. Lost your invite? Contact us at ${CONTACT_EMAIL}.`,
     })
+  }
+
+  // How long an order opens the door is the owner's choice (Admin > Content).
+  const { days } = (await loadMerchandising()).communityAccess
+  if (days > 0 && Date.now() - Date.parse(order.createdAt) > days * 24 * 60 * 60 * 1000) {
+    return res.status(410).json({ error: 'The time to join with this order has passed.' })
   }
 
   if (!isDiscordConfigured) {

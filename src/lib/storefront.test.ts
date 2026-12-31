@@ -14,7 +14,7 @@ import { FALLBACK_MERCHANDISING, applyMerchandising, isWithinNewWindow, newDropP
 import { QUIZ, WEAR, quizShelves, scoreQuiz, scoreWear } from './quiz'
 import { productFractal } from './fractal'
 import { cartSuggestions } from './recommendations'
-import { cardPhotos, galleryPhotos } from './productPhotos'
+import { cardPhotos, galleryPhotos, sameShot, type PhotoView } from './productPhotos'
 import WORN from '@/data/wornPhotos.json'
 import { existsSync, readdirSync } from 'node:fs'
 import { THEMES, productThemes, productsForTheme } from './themes'
@@ -158,17 +158,26 @@ describe('product photos', () => {
   })
 
   it('borrows the photos on a model from the closest color, and says which', () => {
-    const colors = ['Black', 'Asphalt', 'Soft Cream', 'White']
-    const photos = galleryPhotos(product('fool-me-if-you-can-tee', { colors }), 'Soft Cream')
+    const colors = ['Black', 'Asphalt', 'Natural', 'White']
+    const photos = galleryPhotos(product('fool-me-if-you-can-tee', { colors }), 'Natural')
     expect(photos.slice(-1)[0]).toMatchObject({ base: '/products/fool-me-if-you-can-tee/white-worn-3', otherColor: 'White' })
     expect(galleryPhotos(product('fool-me-if-you-can-tee', { colors }), 'Black').some((p) => p.otherColor)).toBe(false)
-    expect(galleryPhotos(product('ancient-dream', { colors }), 'Black').some((p) => p.view === 'worn')).toBe(false)
   })
 
-  it('ends with a close-up where there is no photo on a model', () => {
+  it('stays on the same shot when the color changes', () => {
+    const shots = (...views: PhotoView[]) => views.map((view, i) => ({ base: String(i), view }))
+    const black = shots('back', 'front', 'worn', 'worn', 'wornBack')
+    expect(black.map((_, i) => sameShot(black, i, shots('back', 'front', 'worn', 'worn', 'wornBack')))).toEqual([0, 1, 2, 3, 4])
+    expect(sameShot(black, 4, shots('front', 'wornBack', 'worn'))).toBe(1)
+    // Nothing like it: the first photo.
+    expect(sameShot(black, 3, shots('back', 'front', 'closeup'))).toBe(0)
+  })
+
+  it('shows a person before the close-ups', () => {
     const views = (slug: string, color: string) => galleryPhotos(product(slug, { colors: [color] }), color).map((p) => p.view)
-    expect(views('ancient-dream', 'Black').slice(-2)).toEqual(['closeup', 'closeup'])
-    expect(views('sunwashed-trucker-cap', 'Bay/Tan').slice(-1)).toEqual(['closeup'])
+    expect(views('ancient-dream', 'Black').slice(-4)).toEqual(['worn', 'wornBack', 'closeup', 'closeup'])
+    expect(views('sunwashed-trucker-cap', 'Bay/Tan').slice(-2)).toEqual(['worn', 'closeup'])
+    expect(views('time-machine', 'Black Camo').slice(-2)).toEqual(['wornBack', 'worn'])
   })
 
   it('shows two photos on a card', () => {
@@ -178,9 +187,12 @@ describe('product photos', () => {
   it('has a file behind every listed photo', () => {
     for (const [slug, colors] of Object.entries(WORN))
       for (const [color, shots] of Object.entries(colors))
-        for (const { n, view } of shots)
-          for (const size of ['96x120', '400x500', '600x750', '1400x1750'])
-            expect(existsSync(`public/products/${slug}/${color}-${view === 'closeup' ? 'closeup' : 'worn'}-${n}-${size}.jpg`), `${slug} ${color} ${n}`).toBe(true)
+        for (const { n, view } of shots) {
+          const file = `public/products/${slug}/${color}-${view === 'closeup' ? 'closeup' : 'worn'}-${n}`
+          // One large WebP is enough: the server makes the sizes in between.
+          const large = existsSync(`${file}.webp`) || ['400x500', '600x750', '1400x1750'].every((size) => existsSync(`${file}-${size}.jpg`))
+          expect(large && existsSync(`${file}-96x120.jpg`), file).toBe(true)
+        }
   })
 })
 

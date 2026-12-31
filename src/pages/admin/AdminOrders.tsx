@@ -16,6 +16,7 @@ interface AdminOrder {
   trackingUrl: string | null
   items: { name: string; size: string; color: string; quantity: number }[]
   source: string
+  campaign?: Record<string, string> | null
   duplicatePaymentIntentIds: string[]
 }
 
@@ -171,7 +172,7 @@ export default function AdminOrders() {
                 key={tab.key}
                 onClick={() => setActiveTab(tab.key)}
                 className={[
-                  'px-3 py-1.5 text-[11px] tracking-widest uppercase border transition-colors',
+                  'px-3 py-1.5 text-[12px] tracking-widest uppercase border transition-colors',
                   isActive
                     ? isAttentionTab
                       ? 'bg-[#E05B4F] text-paper border-[#E05B4F]'
@@ -206,6 +207,11 @@ export default function AdminOrders() {
                     {o.customer.email ?? 'no email'} · {new Date(o.createdAt).toLocaleString()} ·{' '}
                     {SOURCE_LABELS[o.source] ?? o.source}
                   </p>
+                  {o.campaign && (
+                    <p className="text-xs text-mist break-words">
+                      {Object.entries(o.campaign).map(([tag, word]) => `${tag.slice(4)}: ${word}`).join(' · ')}
+                    </p>
+                  )}
                 </div>
                 <div className="text-right">
                   <p className="text-sm text-paper">{formatPrice(o.total, o.currency)}</p>

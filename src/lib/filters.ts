@@ -1,6 +1,7 @@
 import type { Product, ProductFilters, SortOption } from '@/types/product'
 import { COLOR_FAMILIES, colorFamilies, type ColorFamily } from './colorFamilies'
 import { THEMES, productThemes } from './themes'
+import { WEIGHT_CLASSES, weightClass } from './collections'
 import { sizesAvailableForColor } from './variantAvailability'
 
 export type FilterGroup = keyof ProductFilters
@@ -9,13 +10,14 @@ export const FILTER_GROUPS: FilterGroup[] = [
   'theme',
   'color',
   'size',
+  'weight',
   'price',
   'collection',
   'availability',
 ]
 
 const SIZES = ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL']
-const COLLECTIONS = ['New Drop', 'Bestsellers', 'Limited']
+const COLLECTIONS = ['New Drop', 'Bestsellers', 'Limited', 'Essentials', 'Signature', 'Heavyweight', 'Embroidered']
 const AVAILABILITY = ['in_stock', 'low_stock']
 
 // CAD, lower bound included, upper bound not.
@@ -31,6 +33,7 @@ export const emptyFilters: ProductFilters = {
   theme: [],
   color: [],
   size: [],
+  weight: [],
   price: [],
   collection: [],
   availability: [],
@@ -40,7 +43,7 @@ export const emptyFilters: ProductFilters = {
 // "smart" collections (New Drop, Bestsellers, Limited) are taken into
 // account. Those are derived from flags rather than being their own field.
 export function productCollections(p: Product): string[] {
-  const list = [p.collection]
+  const list = [p.collection, ...(p.collections ?? [])]
   if (p.new) list.push('New Drop')
   if (p.bestseller) list.push('Bestsellers')
   if (p.availability === 'low_stock') list.push('Limited')
@@ -68,6 +71,7 @@ function matches(p: Product, f: ProductFilters): boolean {
     })
     if (!inBand) return false
   }
+  if (f.weight.length && !f.weight.includes(weightClass(p) ?? '')) return false
   if (f.collection.length && !productCollections(p).some((c) => f.collection.includes(c))) return false
   if (f.availability.length && !f.availability.includes(p.availability)) return false
   return hasVariant(p, f.color, f.size)
@@ -89,6 +93,8 @@ function allOptions(products: Product[], group: FilterGroup): readonly string[] 
       const extra = products.flatMap((p) => p.availableSizes).filter((s) => !SIZES.includes(s))
       return [...SIZES, ...new Set(extra)]
     }
+    case 'weight':
+      return WEIGHT_CLASSES
     case 'price':
       return Object.keys(PRICE_BANDS)
     case 'collection':

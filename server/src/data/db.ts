@@ -32,6 +32,13 @@ export interface OrderRepository {
   findAll(): Promise<Order[]>
   create(order: Order): Promise<Order>
   update(id: string, patch: Partial<Order>): Promise<Order | null>
+  // One order lets in one Discord account. True if this account may use the
+  // order: it is the first to ask, or the same one trying again. Decided in a
+  // single step, so two people asking at once can't both be let in.
+  claimForDiscord(id: string, discordUserId: string): Promise<boolean>
+  // The Discord account this order let in, unless another paid order of theirs
+  // still stands for it.
+  discordAccountOnlyFrom(id: string): Promise<string | null>
   remove(id: string): Promise<boolean>
   ping(): Promise<boolean>
 }
@@ -75,6 +82,25 @@ class InMemoryOrderRepository implements OrderRepository {
     return [...this.orders.values()]
       .filter((o) => o.customer.email?.toLowerCase() === email.toLowerCase())
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  }
+
+  private discordClaims = new Map<string, string>()
+
+  async claimForDiscord(id: string, discordUserId: string): Promise<boolean> {
+    const order = this.orders.get(id)
+    if (!order || order.paymentStatus !== 'paid') return false
+    const owner = this.discordClaims.get(id)
+    if (owner) return owner === discordUserId
+    if (order.discordVerifiedAt) return false
+    this.discordClaims.set(id, discordUserId)
+    return true
+  }
+
+  async discordAccountOnlyFrom(id: string): Promise<string | null> {
+    const account = this.discordClaims.get(id)
+    if (!account) return null
+    const another = [...this.discordClaims].some(([other, owner]) => other !== id && owner === account && this.orders.get(other)?.paymentStatus === 'paid')
+    return another ? null : account
   }
 
   async create(order: Order): Promise<Order> {

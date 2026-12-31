@@ -15,6 +15,10 @@ export default {
         'line-light': '#DEDBD1',
         accent: '#2E3B2F',
       },
+      // The smallest text on the site: labels, buttons, menu, captions.
+      fontSize: {
+        xs: ['0.8125rem', { lineHeight: '1.125rem' }],
+      },
       fontFamily: {
         display: ['"Fraunces"', 'serif'],
         sans: ['"Space Grotesk"', 'sans-serif'],

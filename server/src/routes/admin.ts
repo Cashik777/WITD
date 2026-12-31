@@ -6,7 +6,7 @@ import { productRepository } from '../data/productsDb.js'
 import { orderRepository, isUsingDatabase } from '../data/db.js'
 import { trafficRepository } from '../data/trafficDb.js'
 import { categoryRepository } from '../data/categoriesDb.js'
-import { isR2Configured, uploadProductImage } from '../lib/r2.js'
+import { isR2Configured, uploadProductImage, uploadProductVideo } from '../lib/r2.js'
 import { isStripeConfigured } from '../lib/stripe.js'
 import { isDiscordConfigured } from '../lib/discord.js'
 import { isAuthConfigured } from '../lib/auth.js'
@@ -180,6 +180,24 @@ adminRouter.post('/upload', upload.single('file'), async (req, res) => {
     console.error('Image upload failed', err)
     res.status(500).json({ error: 'Upload failed. Please try again.' })
   }
+})
+
+const videoUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 20 * 1024 * 1024 } }).single('file')
+
+adminRouter.post('/upload-video', (req, res) => {
+  if (!isR2Configured) return res.status(503).json({ error: 'Uploads are not configured yet.' })
+  videoUpload(req, res, async (tooBig) => {
+    if (tooBig) return res.status(400).json({ error: 'The video is larger than 20 MB.' })
+    if (!req.file || req.file.size < 100) return res.status(400).json({ error: 'No file uploaded.' })
+    try {
+      const url = await uploadProductVideo(req.file.buffer)
+      if (!url) return res.status(400).json({ error: 'Only MP4 and WebM videos work here.' })
+      res.json({ url })
+    } catch (err) {
+      console.error('Video upload failed', err)
+      res.status(500).json({ error: 'Upload failed. Please try again.' })
+    }
+  })
 })
 
 adminRouter.get('/orders', async (_req, res) => {

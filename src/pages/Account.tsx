@@ -2,9 +2,11 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCustomerAuth } from '@/hooks/useCustomerAuth'
 import { formatPrice } from '@/lib/format'
+import { LL } from '@/components/LL'
 import { Accordion } from '@/components/Accordion'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { useLocale } from '@/hooks/useLocale'
+import { serverMessage } from '@/lib/serverMessage'
 
 interface AccountOrder {
   orderNumber: string
@@ -19,7 +21,7 @@ interface AccountOrder {
 }
 
 function OrderHistory() {
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
   const [orders, setOrders] = useState<AccountOrder[]>([])
   const [loading, setLoading] = useState(true)
   const [resuming, setResuming] = useState<string | null>(null)
@@ -38,7 +40,7 @@ function OrderHistory() {
     try {
       const res = await fetch(`/api/checkout/resume/${orderNumber}`, { method: 'POST', credentials: 'include' })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || t('account.couldNotResume'))
+      if (!res.ok) throw new Error(serverMessage(t, data.error))
       window.location.href = data.url
     } catch (err) {
       setError(err instanceof Error ? err.message : t('account.couldNotResume'))
@@ -61,13 +63,14 @@ function OrderHistory() {
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <p className="text-sm text-paper">{o.orderNumber}</p>
-                  <p className="text-xs text-mist">{new Date(o.createdAt).toLocaleDateString()}</p>
+                  <p className="text-xs text-mist">{new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(new Date(o.createdAt))}</p>
                 </div>
                 <div className="text-right">
                   <p className="text-sm text-paper">{formatPrice(o.total, o.currency)}</p>
                   <p className="text-xs text-mist">
-                    {o.paymentStatus} · {o.fulfillmentStatus}
-                    {o.trackingNumber && !o.trackingUrl && <>{' · '}{o.trackingNumber}</>}
+                    {/* Until it is paid, or once the money went back, that is all there is to say. */}
+                    {t(`account.status.${o.paymentStatus === 'paid' ? o.fulfillmentStatus : o.paymentStatus === 'pending' ? 'unpaid' : o.paymentStatus}`)}
+                    {o.trackingNumber && !o.trackingUrl && `, ${o.trackingNumber}`}
                   </p>
                 </div>
               </div>
@@ -83,6 +86,11 @@ function OrderHistory() {
                 >
                   {t('account.trackOrder')}
                 </a>
+              )}
+              {o.paymentStatus === 'paid' && ['shipped', 'delivered'].includes(o.fulfillmentStatus) && (
+                <LL to={`/review?order=${o.orderNumber}`} className="block w-fit mt-1 py-2 text-sm text-paper underline underline-offset-4 hover:text-paper/70">
+                  {t('reviews.write')}
+                </LL>
               )}
               {pending && (
                 <button

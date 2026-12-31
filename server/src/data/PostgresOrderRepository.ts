@@ -31,6 +31,7 @@ const CREATE_TABLE_SQL = `
 const MIGRATE_SQL = `
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS order_number TEXT;
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS discord_verified_at TIMESTAMPTZ;
+  ALTER TABLE orders ADD COLUMN IF NOT EXISTS discord_user_id TEXT;
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS discount NUMERIC NOT NULL DEFAULT 0;
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS coupon_code TEXT;
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS tracking_url TEXT;
@@ -39,6 +40,7 @@ const MIGRATE_SQL = `
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS source TEXT NOT NULL DEFAULT 'direct';
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS secondary_coupon_code TEXT;
   ALTER TABLE orders ADD COLUMN IF NOT EXISTS duplicate_payment_intent_ids TEXT[] NOT NULL DEFAULT '{}';
+  ALTER TABLE orders ADD COLUMN IF NOT EXISTS campaign JSONB;
   CREATE INDEX IF NOT EXISTS idx_orders_payment_intent_id ON orders(stripe_payment_intent_id);
   CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_order_number ON orders(order_number);
 `
@@ -71,6 +73,7 @@ function rowToOrder(row: Record<string, unknown>): Order {
     trackingUrl: (row.tracking_url as string | null) ?? null,
     discordVerifiedAt: row.discord_verified_at ? (row.discord_verified_at as Date).toISOString() : null,
     source: (row.source as Order['source'] | null) ?? 'direct',
+    campaign: (row.campaign as Order['campaign']) ?? null,
     duplicatePaymentIntentIds: (row.duplicate_payment_intent_ids as string[] | null) ?? [],
   }
 }
@@ -149,8 +152,8 @@ export class PostgresOrderRepository implements OrderRepository {
         id, order_number, stripe_session_id, payment_status, fulfillment_status, customer_email,
         items, subtotal, discount, coupon_code, secondary_coupon_code, shipping, tax, total, currency, shipping_address,
         created_at, updated_at, fulfillment_provider, fulfillment_order_id, tracking_number, tracking_url, discord_verified_at, locale,
-        stripe_payment_intent_id, source, duplicate_payment_intent_ids
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27)`,
+        stripe_payment_intent_id, source, duplicate_payment_intent_ids, campaign
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28)`,
       [
         order.id,
         order.orderNumber,
@@ -179,6 +182,7 @@ export class PostgresOrderRepository implements OrderRepository {
         order.stripePaymentIntentId,
         order.source,
         order.duplicatePaymentIntentIds,
+        order.campaign ? JSON.stringify(order.campaign) : null,
       ]
     )
     return order
@@ -219,6 +223,30 @@ export class PostgresOrderRepository implements OrderRepository {
       ]
     )
     return updated
+  }
+
+  async discordAccountOnlyFrom(id: string): Promise<string | null> {
+    await this.ready
+    const { rows } = await this.pool.query(
+      `SELECT discord_user_id FROM orders o WHERE id = $1 AND discord_user_id IS NOT NULL AND NOT EXISTS (
+         SELECT 1 FROM orders other
+         WHERE other.discord_user_id = o.discord_user_id AND other.id <> o.id AND other.payment_status = 'paid')`,
+      [id]
+    )
+    return (rows[0]?.discord_user_id as string | undefined) ?? null
+  }
+
+  async claimForDiscord(id: string, discordUserId: string): Promise<boolean> {
+    await this.ready
+    // Orders verified before accounts were remembered have a date and no
+    // account: they are used up.
+    const { rowCount } = await this.pool.query(
+      `UPDATE orders SET discord_user_id = $2
+       WHERE id = $1 AND payment_status = 'paid'
+         AND (discord_user_id = $2 OR (discord_user_id IS NULL AND discord_verified_at IS NULL))`,
+      [id, discordUserId]
+    )
+    return (rowCount ?? 0) > 0
   }
 
   async remove(id: string): Promise<boolean> {

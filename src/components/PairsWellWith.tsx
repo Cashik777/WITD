@@ -11,11 +11,12 @@ import { photoCut } from '@/lib/photoCut'
 import { cardPhotos } from '@/lib/productPhotos'
 import { localizedProductText } from '@/lib/productText'
 import { cartSuggestions } from '@/lib/recommendations'
+import { amountToFreeShipping } from '@/lib/store'
 import { sizeLabel } from '@/lib/sizeLabel'
 import { sizesAvailableForColor } from '@/lib/variantAvailability'
 import { LL } from './LL'
 
-function Suggestion({ product }: { product: Product }) {
+function Suggestion({ product, closesGap }: { product: Product; closesGap: boolean }) {
   const { addItem, closeCart } = useCart()
   const { t, locale } = useLocale()
   const { colorLabel } = useFilterLabels()
@@ -39,6 +40,7 @@ function Suggestion({ product }: { product: Product }) {
           </LL>
           <p className="mt-0.5 text-xs text-mist">
             {colorLabel(color)}, {formatPrice(product.price, 'CAD')}
+            {closesGap && <span className="block text-paper/85">{t('cart.reachesFreeShipping')}</span>}
           </p>
         </div>
         <button
@@ -76,7 +78,9 @@ export function PairsWellWith({ lines }: { lines: CartLine[] }) {
   const { products, getProductById } = useProducts()
   const { t } = useLocale()
   const inCart = lines.map((l) => getProductById(l.productId)).filter((p): p is Product => Boolean(p))
-  const suggestions = cartSuggestions(products, inCart, 2)
+  const { subtotal } = useCart()
+  const gap = amountToFreeShipping(subtotal)
+  const suggestions = cartSuggestions(products, inCart, 2, gap)
   if (suggestions.length === 0) return null
 
   return (
@@ -84,7 +88,7 @@ export function PairsWellWith({ lines }: { lines: CartLine[] }) {
       <h3 className="text-xs tracking-widest uppercase text-paper mb-4">{t('cart.pairsWellWith')}</h3>
       <div className="space-y-4">
         {suggestions.map((p) => (
-          <Suggestion key={p.id} product={p} />
+          <Suggestion key={p.id} product={p} closesGap={gap > 0 && p.price >= gap} />
         ))}
       </div>
     </div>

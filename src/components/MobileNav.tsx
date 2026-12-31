@@ -9,7 +9,7 @@ import { useDialog } from '@/hooks/useDialog'
 interface MobileNavProps {
   open: boolean
   onClose: () => void
-  links: { label: string; to: string }[]
+  links: { label: string; full?: string; to: string }[]
   // Shown smaller, under the main ones.
   moreLinks: { label: string; to: string }[]
 }
@@ -53,8 +53,8 @@ export function MobileNav({ open, onClose, links, moreLinks }: MobileNavProps) {
       >
         <div className="h-16 flex items-center justify-between px-5 border-b border-line">
           <LL to="/" onClick={go('/')} onTouchEnd={go('/')} className="flex items-center gap-2.5">
-            <WitdSymbol className="w-6 h-6 text-paper" />
-            <span className="font-display text-lg text-paper">WITD</span>
+            <WitdSymbol className="w-9 h-9 text-paper" />
+            <span className="font-display text-2xl text-paper">WITD</span>
           </LL>
           <button aria-label={t('nav.closeMenu')} onClick={onClose} className="p-3 -mr-3 text-paper">
             <CloseIcon />
@@ -70,7 +70,7 @@ export function MobileNav({ open, onClose, links, moreLinks }: MobileNavProps) {
               onTouchEnd={go(link.to)}
               className="py-3.5 font-display text-2xl text-paper border-b border-line/60"
             >
-              {link.label}
+              {link.full ?? link.label}
             </LL>
           ))}
           <div className="mt-4 grid grid-cols-2 gap-x-4">

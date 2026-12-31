@@ -11,24 +11,21 @@
 // free over $150 comfortably covers it — a single-product order of ~20+
 // units is the one case that can exceed $30 in real cost, and the
 // per-order margin at that volume absorbs it.
+// server/src/lib/shipping.ts holds the numbers that are actually charged;
+// commerce.test.ts checks that both say the same.
 const SHIPPING_POLICY = { shippingFlatRate: 30, freeShippingThreshold: 150 }
 
 export const store = {
-  // Every product is print-on-demand via Printful, and Printful's own
-  // policy (confirmed directly against their help center, 2026-12-28)
-  // never covers sizing, color, or change-of-mind — only a damaged,
-  // defective, or misprinted item, claimed within 30 days of delivery,
-  // gets a free reshipment/refund from them. This window is WITD's
-  // customer-facing claim deadline for that same damage/defect/misprint
-  // case, kept comfortably inside Printful's 30-day cutoff so there's
-  // always time left to file the matching Printful claim. It is not a
-  // general "change your mind" return window — WITD has no return address
-  // and no way to recover cost on a reprinted garment, so that's
-  // deliberately not offered (see 2026-12-28 decision above the policy
-  // copy in src/i18n/locales/*.json).
+  // How long a customer has to ask for a return, counted from delivery. Who
+  // pays the return postage is decided case by case (owner, 2026-12-30), and
+  // the customer is told before sending anything: never write "free returns".
   returnWindowDays: 14,
   fulfillmentDaysMin: 3,
   fulfillmentDaysMax: 5,
+  // Days on the road once a parcel has left, as Printful's own rate estimates
+  // gave them on 2026-12-30 (Toronto; New York; Berlin, Paris, Madrid, London,
+  // Oslo). "Light" is tees and accessories, "heavy" hoodies and sweatpants.
+  transitDays: { us: '4–6', caLight: '3–10', caHeavy: '8–13', euLight: '2–8', euHeavy: '7–20' },
 }
 
 export const CONTACT_EMAIL = 'hello@wakeinthedream.com'

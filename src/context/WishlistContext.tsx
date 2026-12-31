@@ -73,6 +73,17 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
     store(ITEMS_KEY, JSON.stringify(next))
   }, [])
 
+  // The same list in every open tab, like the cart.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== ITEMS_KEY && e.key !== null) return
+      itemsRef.current = readItems()
+      setItems(itemsRef.current)
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [])
+
   useEffect(() => {
     if (loading) return
     if (!email) {

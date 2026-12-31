@@ -124,7 +124,7 @@ export default function AdminCustomers() {
                         <button
                           onClick={() => handleResend(c.id)}
                           disabled={resendingId === c.id}
-                          className="px-3 py-1.5 text-[11px] tracking-widest uppercase border border-mist/40 text-mist hover:text-paper hover:border-paper/60 transition-colors disabled:opacity-50"
+                          className="px-3 py-1.5 text-[12px] tracking-widest uppercase border border-mist/40 text-mist hover:text-paper hover:border-paper/60 transition-colors disabled:opacity-50"
                         >
                           {resendingId === c.id ? 'Sending…' : 'Resend'}
                         </button>

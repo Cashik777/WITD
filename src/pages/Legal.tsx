@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { LL } from '@/components/LL'
-import { store, shippingPolicy } from '@/lib/store'
+import { CONTACT_EMAIL, store, shippingPolicy } from '@/lib/store'
 import { formatPrice } from '@/lib/format'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { useLocale } from '@/hooks/useLocale'
@@ -16,7 +16,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
     <div className="border-t border-line">
       <div className="max-w-content mx-auto px-5 md:px-8 py-10 md:py-12 grid md:grid-cols-[1fr_2fr] gap-4 md:gap-16">
         <h2 className="text-xs tracking-widest uppercase text-mist">{label}</h2>
-        <div className="text-sm text-paper/70 leading-relaxed max-w-xl space-y-3">{children}</div>
+        <div className="text-base text-paper/80 leading-relaxed max-w-xl space-y-3">{children}</div>
       </div>
     </div>
   )
@@ -54,6 +54,9 @@ export function Privacy() {
           <span className="text-paper/85">{t('legal.privacy.paymentInfoLabel')}</span> {t('legal.privacy.paymentInfoBody')}
         </p>
         <p>
+          <span className="text-paper/85">{t('legal.privacy.reviewsLabel')}</span> {t('legal.privacy.reviewsBody')}
+        </p>
+        <p>
           <span className="text-paper/85">{t('legal.privacy.discordLabel')}</span> {t('legal.privacy.discordBody')}
         </p>
         <p>
@@ -81,8 +84,8 @@ export function Privacy() {
       <Row label={t('legal.privacy.rightsLabel')}>
         <p>
           {t('legal.privacy.rightsBodyBefore')}{' '}
-          <a href="mailto:hello@wakeinthedream.com" className="text-paper border-b border-paper/40 hover:border-paper transition-colors">
-            hello@wakeinthedream.com
+          <a href={`mailto:${CONTACT_EMAIL}`} className="text-paper border-b border-paper/40 hover:border-paper transition-colors">
+            {CONTACT_EMAIL}
           </a>{' '}
           {t('legal.privacy.rightsBodyAfter')}
         </p>
@@ -98,8 +101,8 @@ export function Privacy() {
 
       <Row label={t('footer.contact')}>
         <p>
-          <a href="mailto:hello@wakeinthedream.com" className="text-paper border-b border-paper/40 hover:border-paper transition-colors">
-            hello@wakeinthedream.com
+          <a href={`mailto:${CONTACT_EMAIL}`} className="text-paper border-b border-paper/40 hover:border-paper transition-colors">
+            {CONTACT_EMAIL}
           </a>
         </p>
       </Row>
@@ -174,8 +177,8 @@ export function Terms() {
 
       <Row label={t('footer.contact')}>
         <p>
-          <a href="mailto:hello@wakeinthedream.com" className="text-paper border-b border-paper/40 hover:border-paper transition-colors">
-            hello@wakeinthedream.com
+          <a href={`mailto:${CONTACT_EMAIL}`} className="text-paper border-b border-paper/40 hover:border-paper transition-colors">
+            {CONTACT_EMAIL}
           </a>
         </p>
       </Row>

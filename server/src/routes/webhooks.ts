@@ -13,6 +13,23 @@ import { fromPrintfulExternalId } from '../lib/fulfillment/printfulExternalId.js
 import { trafficRepository } from '../data/trafficDb.js'
 import { customerRepository } from '../data/customersDb.js'
 import type { VerificationEmailStatus } from '../models/Customer.js'
+import type { Order } from '../models/Order.js'
+import { isDiscordConfigured, removeMemberRole } from '../lib/discord.js'
+import { loadMerchandising } from './merchandising.js'
+
+// A piece that was given back no longer opens the community, if the owner
+// decided so (Admin > Content). The refund itself has happened either way, so
+// a failure here is only written down.
+async function closeCommunityAccess(order: Order): Promise<void> {
+  try {
+    if (!isDiscordConfigured || !(await loadMerchandising()).communityAccess.endsWithRefund) return
+    const account = await orderRepository.discordAccountOnlyFrom(order.id)
+    if (account) await removeMemberRole(account)
+  } catch (err) {
+    console.error(`Could not close community access for ${order.orderNumber}`, err)
+  }
+}
+
 
 export const webhookRouter = asyncRouter()
 
@@ -261,6 +278,7 @@ webhookRouter.post('/stripe', async (req: Request, res) => {
         // fulfillmentStatus, which this intentionally doesn't touch).
         if (order && charge.refunded && order.paymentStatus !== 'refunded') {
           await orderRepository.update(order.id, { paymentStatus: 'refunded' })
+          await closeCommunityAccess(order)
         }
       }
     }

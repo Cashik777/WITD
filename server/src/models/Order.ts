@@ -65,6 +65,8 @@ export interface Order {
   // shares with this order, since a refund's payload never carries the
   // Checkout Session id back.
   stripePaymentIntentId: string | null
+  // utm_* tags of the link the visit began with (lib/traffic.ts), if any.
+  campaign?: Record<string, string> | null
   paymentStatus: PaymentStatus
   fulfillmentStatus: FulfillmentStatus
   locale: OrderLocale

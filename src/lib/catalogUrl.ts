@@ -16,6 +16,7 @@ const PARAM: Record<FilterGroup, string> = {
   theme: 'meaning',
   color: 'color',
   size: 'size',
+  weight: 'weight',
   price: 'price',
   collection: 'collection',
   availability: 'availability',

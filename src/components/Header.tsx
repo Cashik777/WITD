@@ -19,23 +19,17 @@ function useNavLinks() {
   const { t } = useLocale()
   return [
     { label: t('nav.shop'), to: '/shop' },
-    { label: t('nav.newDrop'), to: '/shop?sort=newest' },
-    { label: t('nav.meaning'), to: '/meaning' },
+    { label: t('nav.newDrop'), to: '/new-drop' },
+    { label: t('nav.meaning'), full: t('nav.shopByMeaning'), to: '/meaning' },
     { label: t('nav.discover'), to: '/discover' },
     { label: t('nav.about'), to: '/about' },
     { label: t('nav.community'), to: '/community' },
   ]
 }
 
-// SHOP and NEW DROP both point at /shop (one plain, one with ?sort=newest), so react-router's NavLink — which only matches on pathname —
-// used to mark both active at once whenever either was selected. Match on
-// the full pathname+search instead so exactly one link is active.
-function isNavLinkActive(to: string, pathname: string, search: string): boolean {
-  const [linkPath, linkQuery] = to.split('?')
-  if (linkPath === '/meaning') return pathname.startsWith(linkPath)
-  if (linkPath !== pathname) return false
-  const isNewest = (query: string) => new URLSearchParams(query).get('sort') === 'newest'
-  return isNewest(linkQuery ?? '') === isNewest(search)
+function isNavLinkActive(to: string, pathname: string): boolean {
+  if (to === '/meaning' || to === '/new-drop') return pathname.startsWith(to)
+  return to === pathname
 }
 
 export function Header() {
@@ -62,7 +56,7 @@ export function Header() {
   return (
     <>
       <div className="site-bar sticky top-0 z-50 bg-black border-b border-line">
-        <p className="max-w-content mx-auto px-5 md:px-8 h-9 flex items-center justify-center text-center text-[11px] tracking-wide text-paper/70">
+        <p className="max-w-content mx-auto px-5 md:px-8 h-9 flex items-center justify-center text-center text-[12px] tracking-wide text-paper/70">
           {t('header.freeShipping', { amount: formatPrice(policy.freeShippingThreshold, 'CAD') })} &nbsp;/&nbsp;{' '}
           {t('header.freeReturns', { days: store.returnWindowDays })}
         </p>
@@ -78,21 +72,28 @@ export function Header() {
             <MenuIcon />
           </button>
 
-          <LL to="/" className="flex items-center gap-2.5 shrink-0" aria-label={t('nav.home')}>
-            <WitdSymbol className="w-6 h-6 md:w-7 md:h-7 text-paper" />
-            <span className="font-display text-lg md:text-xl tracking-wide text-paper">WITD</span>
+          <LL to="/" className="flex items-center gap-2.5 md:gap-3 shrink-0" aria-label={t('nav.home')}>
+            <WitdSymbol className="w-9 h-9 md:w-10 md:h-10 text-paper" />
+            <span className="font-display text-2xl md:text-[1.75rem] leading-none tracking-wide text-paper">WITD</span>
           </LL>
 
           <nav className="hidden lg:flex items-center gap-6 xl:gap-8">
             {navLinks.map((link) => {
-              const isActive = isNavLinkActive(link.to, barePathname, location.search)
+              const isActive = isNavLinkActive(link.to, barePathname)
               return (
                 <LL
                   key={link.label}
                   to={link.to}
                   className="relative group text-xs tracking-[.12em] xl:tracking-widest uppercase whitespace-nowrap text-paper/80 hover:text-paper transition-colors duration-200 py-2"
                 >
-                  {link.label}
+                  {link.full ? (
+                    <>
+                      <span className="min-[1500px]:hidden">{link.label}</span>
+                      <span className="hidden min-[1500px]:inline">{link.full}</span>
+                    </>
+                  ) : (
+                    link.label
+                  )}
                   <span
                     className={`absolute left-0 bottom-0.5 h-px w-full bg-paper origin-left transition-transform duration-300 ease-witd ${
                       isActive ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100'

@@ -1,6 +1,8 @@
 import type { Request, Response } from 'express'
 
 const SOURCE_COOKIE = 'witd_src'
+const CAMPAIGN_COOKIE = 'witd_utm'
+export const CAMPAIGN_TAGS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'] as const
 const isHttps = (process.env.FRONTEND_URL || '').startsWith('https')
 
 // Codes a ?s= link is expected to use, plus the longer names a plain
@@ -118,4 +120,34 @@ export function resolveSource(req: Request, res: Response, input: SourceInput): 
     path: '/',
   })
   return resolved
+}
+
+// The words of a campaign link, as the person who made the link wrote them.
+// Anything that could be somebody's address or number is left out: a tag
+// names a campaign, never a visitor.
+function readTags(value: unknown): Record<string, string> {
+  if (!value || typeof value !== 'object') return {}
+  const given = value as Record<string, unknown>
+  return Object.fromEntries(
+    CAMPAIGN_TAGS.flatMap((tag) => {
+      const word = given[tag]
+      if (typeof word !== 'string' || !/^[\p{L}\p{N} _.+|:-]{1,80}$/u.test(word) || /\d{7,}/.test(word)) return []
+      return [[tag, word.trim()]]
+    })
+  )
+}
+
+// The five campaign tags of the link a visit began with, kept the same way as
+// the source above: first link wins, gone when the browser closes. Checkout
+// copies them onto the order, so an advert can be judged by what it sold.
+export function resolveCampaign(req: Request, res: Response, tags?: unknown): Record<string, string> | null {
+  const stored = req.cookies?.[CAMPAIGN_COOKIE]
+  if (typeof stored === 'string') {
+    const kept = readTags(Object.fromEntries(new URLSearchParams(stored)))
+    if (Object.keys(kept).length > 0) return kept
+  }
+  const fresh = readTags(tags)
+  if (Object.keys(fresh).length === 0) return null
+  res.cookie(CAMPAIGN_COOKIE, new URLSearchParams(fresh).toString(), { httpOnly: true, secure: isHttps, sameSite: 'lax', path: '/' })
+  return fresh
 }

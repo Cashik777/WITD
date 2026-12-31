@@ -17,6 +17,8 @@ import { productsRouter } from './routes/products.js'
 import { categoriesRouter } from './routes/categories.js'
 import { merchandisingRouter } from './routes/merchandising.js'
 import { outlineRouter } from './routes/outline.js'
+import { createPhotoRouter } from './routes/photo.js'
+import { reviewsRouter } from './routes/reviews.js'
 import { createShareRouter } from './routes/share.js'
 import { adminAuthRouter } from './routes/adminAuth.js'
 import { adminRouter } from './routes/admin.js'
@@ -44,7 +46,7 @@ app.set('trust proxy', 1)
 
 // contentSecurityPolicy and crossOriginEmbedderPolicy are off: the frontend
 // relies on React inline style props (blocked by a default style-src) and
-// loads Google Fonts cross-origin (blocked by default COEP) — a
+// loads product photos cross-origin (blocked by default COEP) — a
 // default-strict CSP would break real pages, not just tighten headers.
 // Everything else here (HSTS, nosniff, frameguard, hidePoweredBy, referrer
 // policy) is safe with zero risk of breakage.
@@ -75,6 +77,8 @@ app.use('/api', productsRouter)
 app.use('/api', categoriesRouter)
 app.use('/api', merchandisingRouter)
 app.use('/api', outlineRouter)
+app.use('/api', createPhotoRouter(path.resolve(__dirname, '../../dist')))
+app.use('/api', reviewsRouter)
 app.use('/api', createShareRouter(path.resolve(__dirname, '../../dist')))
 app.use('/api/admin', adminAuthRouter)
 app.use('/api/admin', adminRouter)

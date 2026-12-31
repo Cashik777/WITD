@@ -90,6 +90,20 @@ const ASSIGNED: Record<string, ThemeId[]> = {
   'stay-the-course': ['transformation', 'time'],
 }
 
+// One quiet color per idea, used only on that idea's own page.
+export const THEME_ACCENT: Record<ThemeId, string> = {
+  awakening: '#C9A66B',
+  freedom: '#8FA3BF',
+  time: '#B3A585',
+  illusion: '#A593B5',
+  unity: '#8FA98F',
+  choice: '#C08C7E',
+  transformation: '#C39468',
+  observer: '#98A6AF',
+  consciousness: '#86AAA7',
+  balance: '#ABA796',
+}
+
 const TAG_PREFIX = 'theme:'
 
 export function productThemes(product: Pick<Product, 'slug' | 'tags'>): ThemeId[] {
@@ -98,6 +112,19 @@ export function productThemes(product: Pick<Product, 'slug' | 'tags'>): ThemeId[
     .map((tag) => tag.slice(TAG_PREFIX.length).trim().toLowerCase())
     .filter(isTheme)
   return tagged.length > 0 ? tagged : (ASSIGNED[product.slug] ?? [])
+}
+
+// Ideas that share the most pieces with this one.
+export function relatedThemes(products: Product[], theme: ThemeId, limit = 3): ThemeId[] {
+  const shared = new Map<ThemeId, number>()
+  for (const ids of products.map(productThemes)) {
+    if (!ids.includes(theme)) continue
+    for (const id of ids) if (id !== theme) shared.set(id, (shared.get(id) ?? 0) + 1)
+  }
+  return [...shared.entries()]
+    .sort((a, b) => b[1] - a[1] || THEMES.indexOf(a[0]) - THEMES.indexOf(b[0]))
+    .slice(0, limit)
+    .map(([id]) => id)
 }
 
 // Pieces for which the theme is the main idea come before those that only

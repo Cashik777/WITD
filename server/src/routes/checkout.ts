@@ -4,7 +4,7 @@ import { stripe, isStripeConfigured } from '../lib/stripe.js'
 import { productRepository } from '../data/productsDb.js'
 import { orderRepository } from '../data/db.js'
 import { couponRepository } from '../data/couponsDb.js'
-import { validateCoupon } from '../lib/couponValidation.js'
+import { couponErrorCode, validateCoupon } from '../lib/couponValidation.js'
 import { generateOrderNumber } from '../lib/orderNumber.js'
 import { generateOrderId } from '../lib/orderId.js'
 import { requireCustomer, type CustomerRequest } from '../lib/requireCustomer.js'
@@ -12,7 +12,8 @@ import type { Order, OrderItem, OrderLocale } from '../models/Order.js'
 import { variantKey } from '../models/Product.js'
 import { getLiveAvailability } from '../lib/printfulStock.js'
 import { rateLimitKey } from '../lib/rateLimit.js'
-import { resolveSource } from '../lib/traffic.js'
+import { resolveCampaign, resolveSource } from '../lib/traffic.js'
+import { shippingFor, storefrontPath } from '../lib/shipping.js'
 
 export const checkoutRouter = asyncRouter()
 
@@ -37,7 +38,7 @@ const checkoutLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: rateLimitKey,
-  message: { error: 'Too many checkout attempts. Please wait a few minutes and try again.' },
+  message: { error: 'Too many checkout attempts. Please wait a few minutes and try again.', code: 'tooMany' },
 })
 
 // Read-only (never calls markUsed), so it's safe to fire on every edit to
@@ -79,7 +80,7 @@ const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173'
 // USD/EUR browsing-estimate toggle; it was removed entirely rather than
 // kept as a second, inevitably-drifting number — see git history for
 // CurrencyContext.tsx/lib/price.ts if you need the old approach.)
-const SHIPPING_POLICY = { freeThreshold: 150, flatRate: 30 }
+// The numbers themselves live in lib/shipping.ts.
 
 // Which language every order-lifecycle email goes out in (see
 // server/src/lib/email.ts) — the site's locale at checkout time, same
@@ -101,6 +102,8 @@ checkoutRouter.post('/checkout/preview-discount', previewLimiter, async (req, re
   let welcomePercentOff = 0
   let gameError: string | null = null
   let welcomeError: string | null = null
+  let gameErrorCode: string | null = null
+  let welcomeErrorCode: string | null = null
 
   try {
     const result = await validateCoupon(
@@ -111,6 +114,7 @@ checkoutRouter.post('/checkout/preview-discount', previewLimiter, async (req, re
     )
     gamePercentOff = result.percentOff
   } catch (err) {
+    gameErrorCode = couponErrorCode(err)
     gameError = err instanceof Error ? err.message : 'That code is not valid.'
   }
 
@@ -123,11 +127,12 @@ checkoutRouter.post('/checkout/preview-discount', previewLimiter, async (req, re
     )
     welcomePercentOff = result.percentOff
   } catch (err) {
+    welcomeErrorCode = couponErrorCode(err)
     welcomeError = err instanceof Error ? err.message : 'That welcome code is not valid.'
   }
 
   const percentOff = Math.min(gamePercentOff + welcomePercentOff, MAX_COMBINED_PERCENT_OFF)
-  res.json({ percentOff, gameError, welcomeError })
+  res.json({ percentOff, gameError, welcomeError, gameErrorCode, welcomeErrorCode })
 })
 
 checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res) => {
@@ -143,10 +148,10 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
     const email = String(req.body?.email ?? '').trim()
 
     if (!Array.isArray(rawItems) || rawItems.length === 0) {
-      return res.status(400).json({ error: 'Cart is empty.' })
+      return res.status(400).json({ error: 'Cart is empty.', code: 'emptyCart' })
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return res.status(400).json({ error: 'A valid email is required to check out.' })
+      return res.status(400).json({ error: 'A valid email is required to check out.', code: 'email' })
     }
 
     const locale = resolveLocale(req.body?.locale)
@@ -157,17 +162,17 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
     for (const raw of rawItems) {
       const product = await productRepository.findById(raw.productId)
       if (!product) {
-        return res.status(400).json({ error: `Unknown product: ${raw.productId}` })
+        return res.status(400).json({ error: `Unknown product: ${raw.productId}`, code: 'gone' })
       }
       const quantity = Number(raw.quantity)
       if (!Number.isInteger(quantity) || quantity < 1 || quantity > 20) {
-        return res.status(400).json({ error: `Invalid quantity for ${product.name}.` })
+        return res.status(400).json({ error: `Invalid quantity for ${product.name}.`, code: 'quantity', product: product.id })
       }
       if (!product.colors.includes(raw.color)) {
-        return res.status(400).json({ error: `Invalid color "${raw.color}" for ${product.name}.` })
+        return res.status(400).json({ error: `Invalid color "${raw.color}" for ${product.name}.`, code: 'variant', product: product.id })
       }
       if (!product.availableSizes.includes(raw.size)) {
-        return res.status(400).json({ error: `${product.name} is not available in size ${raw.size}.` })
+        return res.status(400).json({ error: `${product.name} is not available in size ${raw.size}.`, code: 'variant', product: product.id })
       }
       // Not every color carries every size `availableSizes` lists (Printful
       // often only stocks a garment's largest/smallest sizes in a subset of
@@ -179,7 +184,7 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
         Object.keys(product.providerVariantMappings).length > 0 &&
         !product.providerVariantMappings[variantKey(raw.color, raw.size)]
       ) {
-        return res.status(400).json({ error: `${product.name} is not available in ${raw.color} / ${raw.size}.` })
+        return res.status(400).json({ error: `${product.name} is not available in ${raw.color} / ${raw.size}.`, code: 'variant', product: product.id })
       }
       // Beyond "does this variant exist" — is it in stock at the supplier
       // *right now*. The product page already shows this live (see
@@ -189,7 +194,11 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
       // block checkout on its own — only an explicit "false" does.
       const liveAvailability = await getLiveAvailability(product).catch(() => null)
       if (liveAvailability?.[variantKey(raw.color, raw.size)] === false) {
-        return res.status(400).json({ error: `${product.name} just went out of stock in ${raw.color} / ${raw.size}.` })
+        return res.status(400).json({
+          error: `${product.name} just went out of stock in ${raw.color} / ${raw.size}.`,
+          code: 'soldOut',
+          product: product.id,
+        })
       }
       items.push({
         productId: product.id,
@@ -197,7 +206,7 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
         size: raw.size,
         color: raw.color,
         quantity,
-        unitPrice: product.price, // CAD, server-side — the only price Stripe ever sees (see SHIPPING_POLICY comment above)
+        unitPrice: product.price, // CAD, server-side — the only price Stripe ever sees (see the CAD note above)
         image: product.imagesByColor[raw.color]?.[0] ?? product.images[0],
       })
     }
@@ -230,7 +239,7 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
         email
       )
     } catch (err) {
-      return res.status(400).json({ error: err instanceof Error ? err.message : 'That code is not valid.' })
+      return res.status(400).json({ error: err instanceof Error ? err.message : 'That code is not valid.', code: couponErrorCode(err) })
     }
 
     const appliedCouponCode = gameCoupon.code
@@ -238,7 +247,7 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
     const combinedPercentOff = Math.min(gameCoupon.percentOff + welcomeCoupon.percentOff, MAX_COMBINED_PERCENT_OFF)
     const discount = combinedPercentOff > 0 ? Math.round(subtotal * (combinedPercentOff / 100) * 100) / 100 : 0
 
-    const shipping = subtotal >= SHIPPING_POLICY.freeThreshold ? 0 : SHIPPING_POLICY.flatRate
+    const shipping = shippingFor(subtotal)
     const total = subtotal - discount + shipping
     const percentOff = discount > 0 ? (discount / subtotal) * 100 : 0
 
@@ -251,14 +260,14 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
     // instead of walking away with a second, equally valid, discounted
     // session for a code that's already spoken for.
     if (gameCoupon.code && !(await couponRepository.markUsed(gameCoupon.code, email))) {
-      return res.status(400).json({ error: 'That code has already been used.' })
+      return res.status(400).json({ error: 'That code has already been used.', code: 'couponUsed' })
     }
     if (welcomeCoupon.code && !(await couponRepository.markUsed(welcomeCoupon.code, email))) {
       // The game coupon (if any) was just claimed above, but this request is
       // about to fail and no order/session will exist to redeem it against —
       // give it back rather than burning it for nothing.
       if (gameCoupon.code) await couponRepository.release(gameCoupon.code).catch(() => {})
-      return res.status(400).json({ error: 'That welcome code has already been used.' })
+      return res.status(400).json({ error: 'That welcome code has already been used.', code: 'couponUsed' })
     }
 
     // Create our own order record *before* redirecting to Stripe, in
@@ -283,7 +292,7 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
       shipping,
       tax: 0,
       total,
-      currency: 'CAD', // what's actually charged — see SHIPPING_POLICY comment above
+      currency: 'CAD', // what's actually charged — see the CAD note above
       shippingAddress: null,
       createdAt: now,
       updatedAt: now,
@@ -296,6 +305,7 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
       // an earlier page view) — never trusted from the request body, since
       // this is the figure that ends up in sales-attribution reporting.
       source: resolveSource(req, res, {}),
+      campaign: resolveCampaign(req, res),
       duplicatePaymentIntentIds: [],
     }
 
@@ -304,7 +314,7 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
     let session: Awaited<ReturnType<typeof stripe.checkout.sessions.create>>
     try {
       session = await stripe.checkout.sessions.create(
-        await buildSessionParams({ items, shipping, email, orderId, percentOff, couponCode: combinedCouponLabel }),
+        await buildSessionParams({ items, shipping, email, orderId, percentOff, couponCode: combinedCouponLabel, locale }),
       )
       order.stripeSessionId = session.id
       await orderRepository.create(order)
@@ -320,7 +330,7 @@ checkoutRouter.post('/create-checkout-session', checkoutLimiter, async (req, res
     res.json({ url: session.url })
   } catch (err) {
     console.error('create-checkout-session failed', err)
-    res.status(500).json({ error: 'Could not start checkout. Please try again.' })
+    res.status(500).json({ error: 'Could not start checkout. Please try again.', code: 'failed' })
   }
 })
 
@@ -338,9 +348,10 @@ async function buildSessionParams(args: {
   orderId: string
   percentOff?: number
   couponCode?: string | null
+  locale: OrderLocale | undefined
 }): Promise<import('stripe').default.Checkout.SessionCreateParams> {
-  const { items, shipping, email, orderId, percentOff = 0, couponCode } = args
-  // Always CAD — see the SHIPPING_POLICY comment up top for why.
+  const { items, shipping, email, orderId, percentOff = 0, couponCode, locale } = args
+  // Always CAD — see the note up top for why.
   const currency = 'cad'
 
   let discounts: import('stripe').default.Checkout.SessionCreateParams.Discount[] | undefined
@@ -378,8 +389,11 @@ async function buildSessionParams(args: {
         'SE', 'IS', 'LI', 'NO', 'CH',
       ],
     },
-    success_url: `${FRONTEND_URL}/order-confirmation?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${FRONTEND_URL}/cart`,
+    success_url: `${FRONTEND_URL}${storefrontPath('/order-confirmation', locale)}?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${FRONTEND_URL}${storefrontPath('/cart', locale)}`,
+    // Otherwise Stripe guesses from the browser, and somebody shopping in
+    // French on an English phone pays on an English page.
+    locale: locale ?? 'en',
     metadata: { orderId },
   }
 }
@@ -450,7 +464,7 @@ async function resumeCheckoutOrder(orderNumber: string, customerEmail: string): 
       return { status: 400, body: { error: 'This order has already been paid or is no longer payable.' } }
     }
     // A pending order from before checkout switched to CAD-only (see
-    // SHIPPING_POLICY comment above) has its item prices in whatever
+    // the CAD note above) has its item prices in whatever
     // currency was active then — buildSessionParams would now charge that
     // same number as CAD, which is wrong for a USD/EUR-priced old order.
     // Safer to ask for a fresh cart than risk an incorrect charge.
@@ -576,6 +590,7 @@ async function resumeCheckoutOrder(orderNumber: string, customerEmail: string): 
         orderId: freshOrder.id,
         percentOff: combinedPercentOff,
         couponCode: couponLabel,
+        locale: freshOrder.locale,
       }),
     )
 

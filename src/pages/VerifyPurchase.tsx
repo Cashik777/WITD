@@ -9,13 +9,16 @@ export default function VerifyPurchase() {
   const [searchParams] = useSearchParams()
   const callbackSuccess = searchParams.get('success') === '1'
   const callbackError = searchParams.get('error')
-  const channelUrl = searchParams.get('channel') || 'https://discord.com/channels/@me'
+  // The address bar can say anything, so only a Discord channel is ever linked.
+  const channel = searchParams.get('channel') ?? ''
+  const channelUrl = /^https:\/\/discord\.com\/channels\/[\w@/]+$/.test(channel) ? channel : 'https://discord.com/channels/@me'
 
   const ERROR_MESSAGES: Record<string, string> = {
     expired: t('verifyPurchase.errorExpired'),
     not_found: t('verifyPurchase.errorNotFound'),
     discord_failed: t('verifyPurchase.errorDiscordFailed'),
     missing_params: t('verifyPurchase.errorMissingParams'),
+    already_used: t('verifyPurchase.errorAlreadyUsed'),
   }
 
   const [orderNumber, setOrderNumber] = useState('')
@@ -35,12 +38,14 @@ export default function VerifyPurchase() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ orderNumber, email }),
       })
-      const data = await res.json()
+      const data = await res.json().catch(() => ({}))
       if (res.ok && data.authorizeUrl) {
         window.location.href = data.authorizeUrl
         return
       }
-      setError(data.error || t('verifyPurchase.errorGeneric'))
+      // The server answers in English, so say it in the shopper's language.
+      const key = { 404: 'errorNotFound', 409: 'errorAlreadyUsed', 410: 'errorTooLate', 429: 'errorTooMany', 503: 'errorNotOpen' }[res.status]
+      setError(t(`verifyPurchase.${key ?? 'errorGeneric'}`))
     } catch {
       setError(t('verifyPurchase.errorGenericRetry'))
     } finally {
@@ -52,7 +57,7 @@ export default function VerifyPurchase() {
     <div className="max-w-content mx-auto px-5 md:px-8 py-20 md:py-28">
       <div className="max-w-xl mx-auto text-center">
         <h1 className="font-display text-4xl md:text-5xl text-paper">{t('verifyPurchase.title')}</h1>
-        <p className="mt-4 text-sm text-paper/70 leading-relaxed">{t('verifyPurchase.body')}</p>
+        <p className="mt-4 text-base text-paper/80 leading-relaxed">{t('verifyPurchase.body')}</p>
 
         {callbackSuccess ? (
           <div className="mt-10 border border-line p-8">
@@ -69,8 +74,9 @@ export default function VerifyPurchase() {
         ) : (
           <form onSubmit={handleSubmit} className="mt-10 space-y-4 text-left">
             <div>
-              <label className="block text-xs tracking-widest uppercase text-paper mb-2">{t('verifyPurchase.orderNumber')}</label>
+              <label htmlFor="verify-order" className="block text-sm text-paper mb-2">{t('verifyPurchase.orderNumber')}</label>
               <input
+                id="verify-order"
                 type="text"
                 required
                 value={orderNumber}
@@ -80,8 +86,10 @@ export default function VerifyPurchase() {
               />
             </div>
             <div>
-              <label className="block text-xs tracking-widest uppercase text-paper mb-2">{t('verifyPurchase.orderEmail')}</label>
+              <label htmlFor="verify-email" className="block text-sm text-paper mb-2">{t('verifyPurchase.orderEmail')}</label>
               <input
+                id="verify-email"
+                autoComplete="email"
                 type="email"
                 required
                 value={email}
@@ -91,7 +99,7 @@ export default function VerifyPurchase() {
               />
             </div>
 
-            {error && <p className="text-xs text-[#B5674F]">{error}</p>}
+            {error && <p role="alert" className="text-sm text-[#D98A72]">{error}</p>}
 
             <button
               type="submit"

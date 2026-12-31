@@ -4,6 +4,10 @@ import { asyncRouter } from '../lib/asyncRouter.js'
 import { productRepository } from '../data/productsDb.js'
 import { SEO_LOCALES, STATIC_PAGE_SEO, categorySlug, localizedUrl, seoStrings } from '../lib/seo.js'
 import { productImageUrl } from '../lib/ssrHtml.js'
+import { leadPhoto } from '../lib/sharePicture.js'
+import { publicMerchandising, withFeaturedColor } from '../lib/merchandising.js'
+import type { Product } from '../models/Product.js'
+import { loadMerchandising } from './merchandising.js'
 
 export const sitemapRouter = asyncRouter()
 
@@ -43,18 +47,25 @@ sitemapRouter.get('/sitemap.xml', async (_req, res) => {
   // Early-access pieces are only for people who were sent the link: they
   // must never be announced here.
   const products = (await productRepository.findAll()).filter((p) => p.visibility !== 'unlisted')
+  const merchandising = await loadMerchandising()
+  const photo = (p: Product) => {
+    const base = leadPhoto(withFeaturedColor(p, merchandising), merchandising)
+    return base && productImageUrl(base)
+  }
   const pages = Object.entries(STATIC_PAGE_SEO)
     .filter(([, page]) => !page.noindex)
     .map(([segment]) => `/${segment}`)
   const categories = [...new Set(products.map((p) => `/shop/${categorySlug(p.category)}`))]
   const themes = Object.keys(seoStrings(DIST, 'en')?.themes ?? {}).map((id) => `/meaning/${id}`)
 
+  const drops = publicMerchandising(merchandising).drops?.map((d) => `/new-drop/${d.slug}`) ?? []
+
   const body = [
-    ...[...pages, ...categories, ...themes].flatMap((p) => entries(p)),
+    ...[...pages, ...categories, ...themes, ...drops].flatMap((p) => entries(p)),
     ...products.flatMap((p) =>
       entries(`/product/${p.slug}`, {
         lastmod: p.updatedAt?.slice(0, 10),
-        image: p.images[0] ? productImageUrl(p.images[0]) : undefined,
+        image: photo(p),
       })
     ),
   ]

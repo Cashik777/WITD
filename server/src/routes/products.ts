@@ -8,10 +8,15 @@ export const productsRouter = asyncRouter()
 // The storefront only needs to know WHICH color/size pairs exist, never the
 // supplier's own variant ids behind them. Those ids are a quarter of the
 // whole payload and don't compress, so ?view=storefront sends each one as 1.
-function forStorefront(product: Product) {
-  const { providerProductId: _id, providerVariantMappings, ...rest } = product
+//
+// Texts in the other languages are a third of what is left, so with ?lang= a
+// visitor gets only their own (none for English, which is the main text).
+function forStorefront(product: Product, lang?: string) {
+  const { providerProductId: _id, providerVariantMappings, translations, ...rest } = product
+  const own = translations?.[lang as 'fr' | 'de' | 'es']
   return {
     ...rest,
+    translations: lang ? (own ? { [lang]: own } : {}) : translations,
     providerProductId: null,
     providerVariantMappings: Object.fromEntries(
       Object.entries(providerVariantMappings)
@@ -32,7 +37,7 @@ productsRouter.get('/products', async (req, res) => {
     // Checkout re-reads price and stock from the database, so a listing that
     // is a minute old can never charge a wrong amount.
     res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=600')
-    return res.json({ products: listed.map(forStorefront) })
+    return res.json({ products: listed.map((p) => forStorefront(p, typeof req.query.lang === 'string' ? req.query.lang : undefined)) })
   }
   res.json({ products: listed })
 })

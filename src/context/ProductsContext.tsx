@@ -1,7 +1,9 @@
-import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 import type { Product } from '@/types/product'
 import type { Category } from '@/types/category'
 import { FALLBACK_MERCHANDISING, applyMerchandising, type Merchandising } from '@/lib/merchandising'
+import { getLocaleFromPathname } from '@/lib/locale'
 import { relatedProducts } from '@/lib/recommendations'
 
 interface ProductsContextValue {
@@ -34,20 +36,24 @@ async function getJson(url: string) {
 }
 
 export function ProductsProvider({ children }: { children: ReactNode }) {
+  const locale = getLocaleFromPathname(useLocation().pathname)
   const [products, setProducts] = useState<Product[]>([])
   const [categories, setCategories] = useState<Category[]>([])
   const [merchandising, setMerchandising] = useState<Merchandising>(FALLBACK_MERCHANDISING)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
+  const shown = useRef(false)
 
   useEffect(() => {
     let cancelled = false
-    setLoading(true)
+    // A change of language keeps the pieces on screen until the new texts come.
+    setLoading((was) => was || !shown.current)
     setError(false)
     Promise.all([
-      // This exact address is preloaded in index.html: change both together.
-      getJson('/api/products?view=storefront'),
+      // This exact address is preloaded in index.html, and the server puts the
+      // page's language into it (ssrHtml.ts): change all three together.
+      getJson(`/api/products?view=storefront&lang=${locale}`),
       // The shop still works without its tabs or its preferred order, so
       // neither of these two may take the page down with it.
       getJson('/api/categories').catch(() => ({ categories: [] })),
@@ -56,12 +62,14 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
       .then(([productsData, categoriesData, merchandisingData]) => {
         if (cancelled) return
         const settings: Merchandising = { ...FALLBACK_MERCHANDISING, ...merchandisingData.merchandising }
+        shown.current = true
         setMerchandising(settings)
         setProducts(applyMerchandising(productsData.products ?? [], settings))
         setCategories(categoriesData.categories ?? [])
       })
       .catch(() => {
-        if (!cancelled) setError(true)
+        // Pieces already on screen stay there, in the language they came in.
+        if (!cancelled && !shown.current) setError(true)
       })
       .finally(() => {
         if (!cancelled) setLoading(false)
@@ -69,7 +77,7 @@ export function ProductsProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [reloadKey])
+  }, [reloadKey, locale])
 
   const fetchProductBySlugDirect = useCallback(
     (slug: string): Promise<Product | null> =>

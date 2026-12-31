@@ -4,20 +4,22 @@
 // grid and gallery aspect ratio so the layout doesn't jump once the real
 // content swaps in — a blank page here measured as 0.86 CLS on a slow
 // connection/CPU, since every element below it was shifting into existence
-// at once.
+// at once. Never shorter than the screen, or the footer shows for a moment.
 function Bar({ className }: { className: string }) {
   return <div className={`animate-pulse rounded-sm bg-line ${className}`} />
 }
 
 export function ProductDetailSkeleton() {
   return (
-    <div className="max-w-content mx-auto px-5 md:px-8 pt-5 md:pt-12 pb-8 md:pb-12">
-      <nav className="mb-5 md:mb-8 flex items-center">
+    <div className="max-w-content mx-auto px-5 md:px-8 pt-5 md:pt-6 pb-8 md:pb-12 min-h-screen">
+      <nav className="mb-3 md:mb-4 h-10 flex items-center">
         <Bar className="h-4 w-40" />
       </nav>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-16">
-        <div className="aspect-[4/5] md:max-w-md md:mx-auto bg-line animate-pulse rounded-sm" />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-10 lg:gap-16">
+        <div className="gallery-desk">
+          <div className="gallery-main aspect-[4/5] bg-line animate-pulse rounded-sm" />
+        </div>
 
         <div>
           <Bar className="h-8 w-3/4" />

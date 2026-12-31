@@ -6,7 +6,8 @@ import { ProductsLoadError } from '@/components/ProductGrid'
 import { useProducts } from '@/hooks/useProducts'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { useLocale } from '@/hooks/useLocale'
-import { THEMES, isTheme, productsForTheme, type ThemeId } from '@/lib/themes'
+import { ShareLink } from '@/components/ShareLink'
+import { THEMES, THEME_ACCENT, isTheme, productsForTheme, relatedThemes, type ThemeId } from '@/lib/themes'
 
 export function MeaningIndex() {
   const { t } = useLocale()
@@ -28,7 +29,7 @@ export function MeaningIndex() {
                 <ThemeSymbol theme={id} className="w-14 h-14 md:w-16 md:h-16 shrink-0 text-mist group-hover:text-paper transition-colors duration-300" />
                 <span>
                   <span className="block font-display text-2xl md:text-3xl text-paper">{t(`themes.${id}.name`)}</span>
-                  <span className="mt-2 block text-sm text-paper/75 leading-relaxed max-w-md">{t(`themes.${id}.body`)}</span>
+                  <span className="mt-2 block text-base text-paper/75 leading-relaxed max-w-md">{t(`themes.${id}.body`)}</span>
                 </span>
               </LL>
             </li>
@@ -44,7 +45,8 @@ function ThemeView({ theme }: { theme: ThemeId }) {
   const { products } = useProducts()
   const name = t(`themes.${theme}.name`)
   const body = t(`themes.${theme}.body`)
-  useDocumentMeta(`${name} — WITD`, body)
+  useDocumentMeta(t('meta.themeTitle', { name }), body)
+  const related = relatedThemes(products, theme)
 
   return (
     <div className="max-w-content mx-auto px-5 md:px-8 pt-6 pb-16 md:pt-10 md:pb-24">
@@ -52,11 +54,12 @@ function ThemeView({ theme }: { theme: ThemeId }) {
         {t('meaning.all')}
       </LL>
       <header className="mt-6 md:mt-10 mb-10 md:mb-14 md:flex md:items-center md:justify-between md:gap-12">
+        <ThemeSymbol theme={theme} style={{ color: THEME_ACCENT[theme] }} className="w-24 h-24 -ml-3 mb-2 md:m-0 md:order-last md:w-44 md:h-44 lg:w-56 lg:h-56 shrink-0" />
         <div>
           <h1 className="font-display text-5xl md:text-7xl text-paper">{name}</h1>
           <p className="mt-5 text-base md:text-lg text-paper/80 max-w-xl leading-relaxed">{body}</p>
+          <ShareLink to={`/meaning/${theme}`} title={name} className="mt-3" />
         </div>
-        <ThemeSymbol theme={theme} className="hidden md:block w-44 h-44 lg:w-56 lg:h-56 text-mist" />
       </header>
       <Catalog
         products={productsForTheme(products, theme)}
@@ -64,6 +67,23 @@ function ThemeView({ theme }: { theme: ThemeId }) {
         lockedGroups={['theme']}
         listName={`theme:${theme}`}
       />
+      {related.length > 0 && (
+        <nav className="mt-20 md:mt-28" aria-labelledby="related-themes">
+          <h2 id="related-themes" className="font-display text-2xl md:text-3xl text-paper">
+            {t('meaning.related')}
+          </h2>
+          <ul className="mt-5 grid md:grid-cols-3 md:gap-x-10">
+            {related.map((id) => (
+              <li key={id} className="border-t border-line">
+                <LL to={`/meaning/${id}`} className="group flex items-center gap-4 py-5 font-display text-xl text-paper">
+                  <ThemeSymbol theme={id} style={{ color: THEME_ACCENT[id] }} className="w-12 h-12 shrink-0" />
+                  <span className="group-hover:underline underline-offset-4">{t(`themes.${id}.name`)}</span>
+                </LL>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
     </div>
   )
 }

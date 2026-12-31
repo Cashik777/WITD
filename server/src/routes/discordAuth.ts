@@ -1,6 +1,6 @@
 import { asyncRouter } from '../lib/asyncRouter.js'
 import { orderRepository } from '../data/db.js'
-import { verifyOrderState, exchangeCodeForToken, addMemberToGuildWithRole, guildChannelUrl } from '../lib/discord.js'
+import { verifyOrderState, exchangeCodeForToken, discordUserId, addMemberToGuildWithRole, guildChannelUrl } from '../lib/discord.js'
 
 export const discordAuthRouter = asyncRouter()
 const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173'
@@ -23,13 +23,19 @@ discordAuthRouter.get('/discord/callback', async (req, res) => {
   }
 
   const order = await orderRepository.findById(orderId)
-  if (!order || order.paymentStatus !== 'paid') {
+  if (!order || order.paymentStatus !== 'paid' || order.fulfillmentStatus === 'cancelled') {
     return res.redirect(`${FRONTEND_URL}/verify?error=not_found`)
   }
 
   try {
     const accessToken = await exchangeCodeForToken(code)
-    await addMemberToGuildWithRole(accessToken)
+    const userId = await discordUserId(accessToken)
+    // The signed link stays valid for 15 minutes and could be passed on, so
+    // the order itself remembers who used it.
+    if (!(await orderRepository.claimForDiscord(order.id, userId))) {
+      return res.redirect(`${FRONTEND_URL}/verify?error=already_used`)
+    }
+    await addMemberToGuildWithRole(accessToken, userId)
     if (!order.discordVerifiedAt) {
       await orderRepository.update(order.id, { discordVerifiedAt: new Date().toISOString() })
     }

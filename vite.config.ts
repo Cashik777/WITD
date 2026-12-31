@@ -3,6 +3,8 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { readFileSync } from 'fs'
 import path from 'path'
+import { PLACED_SLUGS, garmentSpec } from './src/lib/garmentSpecs'
+import { productThemes } from './src/lib/themes'
 
 const LOCALES = ['en', 'fr', 'de', 'es']
 // English category name (what the catalog stores) → its key in the files.
@@ -27,6 +29,17 @@ function seoStrings(): Plugin {
         fileName: 'seo/photo-cuts.json',
         source: readFileSync(path.resolve(__dirname, 'src/data/photoCuts.json'), 'utf8'),
       })
+      // What the server can't work out itself about each piece: its fabric
+      // weight, for the title, and its ideas, for the lists of /meaning pages.
+      this.emitFile({
+        type: 'asset',
+        fileName: 'seo/pieces.json',
+        source: JSON.stringify(
+          Object.fromEntries(
+            PLACED_SLUGS.map((slug) => [slug, { gsm: garmentSpec({ slug, tags: [] })?.gsm, themes: productThemes({ slug, tags: [] }) }])
+          )
+        ),
+      })
       for (const locale of LOCALES) {
         const all = JSON.parse(readFileSync(path.resolve(__dirname, `src/i18n/locales/${locale}.json`), 'utf8'))
         this.emitFile({
@@ -34,12 +47,14 @@ function seoStrings(): Plugin {
           fileName: `seo/${locale}.json`,
           source: JSON.stringify({
             meta: all.meta,
+            nav: { shop: all.nav.shop, meaning: all.nav.meaning, newDrop: all.nav.newDrop, help: all.nav.help, about: all.nav.about },
             themes: Object.fromEntries(
               Object.entries(all.themes as Record<string, { name: string; body: string }>).map(([id, { name, body }]) => [
                 id,
                 { name, body },
               ])
             ),
+            shop: { title: all.shop.title, subtitle: all.shop.subtitle },
             categories: Object.fromEntries(Object.entries(CATEGORY_KEYS).map(([name, key]) => [name, all.filters[key]])),
             quiz: {
               shareText: all.quiz.shareText,

@@ -18,7 +18,9 @@ import { localizedProductText } from '@/lib/productText'
 import { smoothly } from '@/lib/smoothly'
 import { useCategoryLabel } from '@/hooks/useFilterLabels'
 import { slugify } from '@/lib/catalogUrl'
-import { isTheme, type ThemeId } from '@/lib/themes'
+import { ARCHETYPES } from '@/lib/archetypes'
+import { localText } from '@/lib/merchandising'
+import { isTheme, productThemes, type ThemeId } from '@/lib/themes'
 import { trackEvent } from '@/lib/track'
 
 const SHELF_TITLE = 'mb-6 md:mb-8 font-display text-2xl md:text-3xl text-paper'
@@ -48,6 +50,9 @@ function Result({ theme, wear, piece, onRetake }: { theme: ThemeId; wear: WearId
   const photo = lead && cardPhotos(lead)[0]
   const category = products.find((p) => slugify(p.category) === wear)?.category
   const shared = Boolean(piece)
+  // What else the piece is about.
+  const related = lead ? productThemes(lead).filter((id) => id !== theme).slice(0, 3) : []
+  const archetype = ARCHETYPES[theme]
   const picked = () => trackEvent('quiz_product_selected', theme)
 
   useEffect(() => {
@@ -80,6 +85,25 @@ function Result({ theme, wear, piece, onRetake }: { theme: ThemeId; wear: WearId
           <p className="mt-4 md:mt-6 text-base md:text-lg text-paper/80 max-w-xl leading-relaxed">
             {shared ? t(`themes.${theme}.body`) : t(`themes.${theme}.result`)} {!shared && wear && t(`quiz.wear.${wear}.why`)}
           </p>
+          {/* The same words as on the picture to share, until the owner names a character. */}
+          <p className="mt-4 font-display text-xl md:text-2xl text-paper leading-snug">
+            {archetype
+              ? `${localText(archetype.name, locale)}. ${localText(archetype.line, locale)}`
+              : `${t(`quiz.iAm.${theme}.name`)} ${t(`quiz.iAm.${theme}.line`)}`}
+          </p>
+          {related.length > 0 && (
+            <p className="mt-4 text-base text-paper/75">
+              {t('quiz.alsoIdeas')}{' '}
+              {related.map((id, i) => (
+                <span key={id}>
+                  {i > 0 && ', '}
+                  <LL to={`/meaning/${id}`} className="text-paper underline underline-offset-4 hover:text-paper/70">
+                    {t(`themes.${id}.name`)}
+                  </LL>
+                </span>
+              ))}
+            </p>
+          )}
           {lead && (
             <p className="mt-6 md:mt-8 text-base text-paper/80">
               {localizedProductText(lead, locale).name}, {formatPrice(lead.price, 'CAD')}

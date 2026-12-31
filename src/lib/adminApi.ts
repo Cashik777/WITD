@@ -21,6 +21,9 @@ export const adminApi = {
   deleteProduct: (id: string) => request(`/admin/products/${id}`, { method: 'DELETE' }),
   listOrders: () => request('/admin/orders'),
   listCustomers: () => request('/admin/customers'),
+  listReviews: () => request('/admin/reviews'),
+  setReviewStatus: (id: string, status: string) => request(`/admin/reviews/${id}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  deleteReview: (id: string) => request(`/admin/reviews/${id}`, { method: 'DELETE' }),
   listNewsletter: () => request('/admin/newsletter'),
   resendVerification: (id: string) => request(`/admin/customers/${id}/resend-verification`, { method: 'POST' }),
   getTraffic: (period: string, excludeInternal = true) =>
@@ -35,6 +38,11 @@ export const adminApi = {
   updateCategory: (id: string, body: { name?: string; parentId?: string | null }) =>
     request(`/admin/categories/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
   deleteCategory: (id: string) => request(`/admin/categories/${id}`, { method: 'DELETE' }),
+  uploadVideo: (file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request('/admin/upload-video', { method: 'POST', body: form })
+  },
   uploadImage: (file: File) => {
     const form = new FormData()
     form.append('file', file)

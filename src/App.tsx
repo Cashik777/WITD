@@ -1,5 +1,5 @@
 import { Routes, Route, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
-import { Suspense, lazy, useEffect, useLayoutEffect } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef } from 'react'
 import {
   supportedLocales,
   getLocaleFromPathname,
@@ -7,6 +7,7 @@ import {
   rememberChosenLocale,
 } from '@/lib/locale'
 import { track } from '@/lib/track'
+import { clearFirstPaint } from '@/lib/firstPaint'
 import { useLocale } from '@/hooks/useLocale'
 import { Header } from '@/components/Header'
 import { Footer } from '@/components/Footer'
@@ -32,12 +33,14 @@ const Discover = lazy(() => import('@/pages/Discover'))
 const Wishlist = lazy(() => import('@/pages/Wishlist'))
 const Help = lazy(() => import('@/pages/Help'))
 const Drop = lazy(() => import('@/pages/Drop'))
+const NewDrop = lazy(() => import('@/pages/NewDrop'))
 const About = lazy(() => import('@/pages/About'))
 const Community = lazy(() => import('@/pages/Community'))
 const CartPage = lazy(() => import('@/pages/CartPage'))
 const Checkout = lazy(() => import('@/pages/Checkout'))
 const OrderConfirmation = lazy(() => import('@/pages/OrderConfirmation'))
 const VerifyPurchase = lazy(() => import('@/pages/VerifyPurchase'))
+const WriteReview = lazy(() => import('@/pages/WriteReview'))
 const SearchPage = lazy(() => import('@/pages/SearchPage'))
 const Privacy = lazy(() => import('@/pages/Legal').then((m) => ({ default: m.Privacy })))
 const Terms = lazy(() => import('@/pages/Legal').then((m) => ({ default: m.Terms })))
@@ -48,10 +51,12 @@ const AdminProducts = lazy(() => import('@/pages/admin/AdminProducts'))
 const AdminProductForm = lazy(() => import('@/pages/admin/AdminProductForm'))
 const AdminOrders = lazy(() => import('@/pages/admin/AdminOrders'))
 const AdminHomepage = lazy(() => import('@/pages/admin/AdminHomepage'))
+const AdminContent = lazy(() => import('@/pages/admin/AdminContent'))
 const AdminCategories = lazy(() => import('@/pages/admin/AdminCategories'))
 const AdminTraffic = lazy(() => import('@/pages/admin/AdminTraffic'))
 const AdminCustomers = lazy(() => import('@/pages/admin/AdminCustomers'))
 const AdminNewsletter = lazy(() => import('@/pages/admin/AdminNewsletter'))
+const AdminReviews = lazy(() => import('@/pages/admin/AdminReviews'))
 
 function PagePrefetch() {
   useEffect(() => {
@@ -235,6 +240,12 @@ function ScrollManager() {
     }
   }, [key])
 
+  // The photo that came with the page belongs to the page it came with.
+  const arrivedAt = useRef(pathname)
+  useLayoutEffect(() => {
+    if (pathname !== arrivedAt.current) clearFirstPaint()
+  }, [pathname])
+
   useLayoutEffect(() => {
     if ((state as { keepScroll?: boolean } | null)?.keepScroll && navigationType !== 'POP') return
 
@@ -296,11 +307,14 @@ function StorefrontRoutes() {
       <Route path="help" element={<Help />} />
       <Route path="product/:slug" element={<ProductDetail />} />
       <Route path="drop/:collection" element={<Drop />} />
+      <Route path="new-drop" element={<NewDrop />} />
+      <Route path="new-drop/:slug" element={<NewDrop />} />
       <Route path="about" element={<About />} />
       <Route path="community" element={<Community />} />
       <Route path="cart" element={<CartPage />} />
       <Route path="checkout" element={<Checkout />} />
       <Route path="order-confirmation" element={<OrderConfirmation />} />
+      <Route path="review" element={<WriteReview />} />
       <Route path="verify" element={<VerifyPurchase />} />
       <Route path="search" element={<SearchPage />} />
       <Route path="account" element={<Account />} />
@@ -350,6 +364,8 @@ function AdminSection() {
           <Route path="/admin/categories" element={<AdminCategories />} />
           <Route path="/admin/customers" element={<AdminCustomers />} />
           <Route path="/admin/homepage" element={<AdminHomepage />} />
+          <Route path="/admin/content" element={<AdminContent />} />
+          <Route path="/admin/reviews" element={<AdminReviews />} />
           <Route path="/admin/newsletter" element={<AdminNewsletter />} />
         </Route>
       </Routes>

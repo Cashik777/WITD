@@ -480,7 +480,7 @@ export function IdeaVisual() {
             }}
             className="w-full"
           >
-            <p className="text-[10px] tracking-widest uppercase text-mist">
+            <p className="text-xs tracking-widest uppercase text-mist">
               {t('ideaQuest.offUnlocked', { percent: QUEST_TOTAL })}
               {couponExpiresAt != null && ` · ${formatCountdown(couponExpiresAt - now)}`}
             </p>
@@ -496,14 +496,14 @@ export function IdeaVisual() {
             }}
             className="w-full"
           >
-            <p className="text-[10px] tracking-widest uppercase text-mist">{t('ideaQuest.couldNotReachServer')}</p>
+            <p className="text-xs tracking-widest uppercase text-mist">{t('ideaQuest.couldNotReachServer')}</p>
             <p className="mt-0.5 text-lg font-display italic tracking-wide text-paper">{t('ideaQuest.tapToTryAgain')}</p>
           </button>
         ) : remaining === 0 ? (
           <p className="text-lg font-display italic tracking-wide text-paper animate-pulse">{t('ideaQuest.unlocking')}</p>
         ) : remaining < QUEST_TOTAL ? (
           <div key={remaining} className="animate-[wq-pop_420ms_ease]">
-            <p className="text-[10px] tracking-widest uppercase text-mist">{t('ideaQuest.youGot')}</p>
+            <p className="text-xs tracking-widest uppercase text-mist">{t('ideaQuest.youGot')}</p>
             <p className="mt-0.5 text-lg font-display italic tracking-wide text-paper">
               {t('ideaQuest.offFirstOrder', { percent: QUEST_TOTAL - remaining })}
             </p>

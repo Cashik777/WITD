@@ -1,15 +1,21 @@
-import type { Product } from '@/types/product'
+import type { MediaKind, Product } from '@/types/product'
 import { slugify } from '@/lib/catalogUrl'
 import { colorSwatch } from '@/lib/colorSwatch'
 import WORN from '@/data/wornPhotos.json'
 
-export type PhotoView = 'front' | 'back' | 'detail' | 'worn' | 'wornBack' | 'closeup'
+export type PhotoView = 'front' | 'back' | 'detail' | 'worn' | 'wornBack' | 'closeup' | MediaKind
 
 export interface ProductPhoto {
   base: string
   view: PhotoView
   // Set when the photo shows another color than the chosen one; the gallery says so.
   otherColor?: string
+  // What a print says, for those who can't see it.
+  words?: string
+  // A single file shown as it is, instead of the ready-made photo sizes.
+  file?: string
+  // A film of the piece. `base` is then the photo that stands in until it plays.
+  video?: string
 }
 
 // Photos are stored in shooting order: front, back, then close-ups. The one
@@ -31,9 +37,9 @@ const rgb = (color: string) => {
 }
 const difference = (a: string, b: string) => Math.hypot(...rgb(a).map((v, i) => v - rgb(b)[i]))
 
-// Photos on a model (scripts/build_worn_photos.py), or close-ups for the few
-// pieces without any (scripts/build_closeups.py). Never part of a card. A color without any borrows those
-// of the color closest to it.
+// Photos on a model (scripts/build_worn_photos.py), then close-ups for the few
+// pieces that have them (scripts/build_closeups.py). Never part of a card. A
+// color without any borrows those of the color closest to it.
 function wornPhotos({ slug, colors }: Product, color?: string | null): ProductPhoto[] {
   const byColor = (WORN as Record<string, Record<string, { n: number; view: string }[]>>)[slug]
   if (!byColor || !color) return []
@@ -47,12 +53,35 @@ function wornPhotos({ slug, colors }: Product, color?: string | null): ProductPh
   }))
 }
 
+// Views the owner added in Admin > Content. The video comes last, so a page
+// always opens on the garment itself.
+function addedMedia({ media = [] }: Product, poster: string | undefined): ProductPhoto[] {
+  return [...media]
+    .sort((a, b) => Number(a.kind === 'video') - Number(b.kind === 'video'))
+    .flatMap(({ kind, url }): ProductPhoto[] => (kind !== 'video' ? [{ base: url, view: kind }] : poster ? [{ base: poster, view: kind, video: url }] : []))
+}
+
 // Every photo, in the order the product page shows them: the side with the
 // artwork first, so the page opens on what the card promised.
 export function galleryPhotos(product: Product, color?: string | null): ProductPhoto[] {
   const photos = productPhotos(product, color)
   const lead = cardPhotos(product, color)
-  return [...lead, ...photos.slice(lead.length), ...wornPhotos(product, color)]
+  return [...lead, ...photos.slice(lead.length), ...wornPhotos(product, color), ...addedMedia(product, lead[0]?.base)]
+}
+
+// Where the shot someone is looking at is found among another color's photos:
+// the same view, and the same one of them. The first photo if there is none.
+export function sameShot(from: ProductPhoto[], index: number, to: ProductPhoto[]): number {
+  const view = from[index]?.view
+  const places = to.flatMap((p, i) => (p.view === view ? [i] : []))
+  return places[from.slice(0, index).filter((p) => p.view === view).length] ?? 0
+}
+
+// The photo that shows the artwork itself, for "View artwork": the side the
+// piece leads with. None for pieces that only carry the small logo.
+export function artworkPhoto(product: Product, color?: string | null): ProductPhoto | undefined {
+  if (!['T-Shirts', 'Hoodies'].includes(product.category)) return undefined
+  return cardPhotos(product, color)[0]
 }
 
 // The two photos a product card shows, lead photo first. Pieces whose artwork

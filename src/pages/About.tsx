@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { WitdSymbol } from '@/components/WitdSymbol'
+import { LogoStory } from '@/components/LogoStory'
 import { useLocale } from '@/hooks/useLocale'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { CONTACT_EMAIL, shippingPolicy, store } from '@/lib/store'
 import { formatPrice } from '@/lib/format'
 import { ManifestoSection } from '@/components/ManifestoSection'
 import { LL } from '@/components/LL'
+import { useProducts } from '@/hooks/useProducts'
+import { localText } from '@/lib/merchandising'
 
 // Focuses (scales up, brightens) whichever philosophy section is centered
 // in the viewport as the page scrolls, and dims the rest — makes reading
@@ -46,7 +48,9 @@ function FocusSection({ children, className = '' }: { children: ReactNode; class
 }
 
 export default function About() {
-  const { t } = useLocale()
+  const { t, locale } = useLocale()
+  const { merchandising, loading } = useProducts()
+  const [opening, ...rest] = localText(merchandising.origin, locale).split(/\n{2,}/)
   useDocumentMeta(t('meta.aboutTitle'), t('meta.aboutDescription'))
   const policy = shippingPolicy()
   return (
@@ -56,6 +60,20 @@ export default function About() {
           {t('hero.title')}
         </h1>
       </section>
+
+      {/* Edited in the admin panel (Content tab); the text that ships with the shop is in server/src/data/brandStory.ts. */}
+      {loading && !opening && <div className="border-t border-line bg-[#0F0F0D] min-h-screen" aria-busy="true" />}
+      {opening && (
+        <section className="border-t border-line bg-[#0F0F0D]">
+          <div className="max-w-content mx-auto px-5 md:px-8 py-20 md:py-28 grid md:grid-cols-[1fr_2fr] gap-8 md:gap-16">
+            <h2 className="text-base text-mist">{t('about.originTitle')}</h2>
+            <div className="max-w-prose">
+              <p className="font-display text-2xl md:text-4xl text-paper leading-snug text-balance">{opening}</p>
+              {rest.length > 0 && <p className="mt-8 text-lg md:text-xl text-paper/90 leading-relaxed whitespace-pre-line">{rest.join('\n\n')}</p>}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="border-t border-line">
         <FocusSection className="max-w-content mx-auto px-5 md:px-8 py-20 md:py-28 grid md:grid-cols-[1fr_2fr] gap-8 md:gap-16">
@@ -81,8 +99,7 @@ export default function About() {
       <section className="border-t border-line bg-[#0F0F0D]">
         <FocusSection className="max-w-content mx-auto px-5 md:px-8 py-24 md:py-32 flex flex-col items-center text-center">
           <h2 className="text-xs tracking-widest uppercase text-mist mb-10">{t('about.symbolTitle')}</h2>
-          <WitdSymbol className="w-20 h-20 md:w-28 md:h-28 text-paper" />
-          <p className="mt-10 text-sm md:text-base text-paper/75 max-w-md leading-relaxed">{t('about.symbolBody')}</p>
+          <LogoStory />
         </FocusSection>
       </section>
 
@@ -98,7 +115,7 @@ export default function About() {
       <section id="shipping" className="border-t border-line scroll-mt-20">
         <div className="max-w-content mx-auto px-5 md:px-8 py-16 grid md:grid-cols-[1fr_2fr] gap-8 md:gap-16">
           <h2 className="text-xs tracking-widest uppercase text-mist">{t('footer.shipping')}</h2>
-          <p className="text-sm text-paper/70 max-w-xl leading-relaxed">
+          <p className="text-base text-paper/80 max-w-xl leading-relaxed">
             {t('about.shippingBody', {
               min: store.fulfillmentDaysMin,
               max: store.fulfillmentDaysMax,
@@ -113,7 +130,7 @@ export default function About() {
       <section id="returns" className="border-t border-line scroll-mt-20">
         <div className="max-w-content mx-auto px-5 md:px-8 py-16 grid md:grid-cols-[1fr_2fr] gap-8 md:gap-16">
           <h2 className="text-xs tracking-widest uppercase text-mist">{t('footer.returns')}</h2>
-          <p className="text-sm text-paper/70 max-w-xl leading-relaxed">
+          <p className="text-base text-paper/80 max-w-xl leading-relaxed">
             {t('about.returnsBody', { days: store.returnWindowDays })}
           </p>
         </div>
@@ -122,7 +139,7 @@ export default function About() {
       <section id="contact" className="border-t border-line scroll-mt-20">
         <div className="max-w-content mx-auto px-5 md:px-8 py-16 grid md:grid-cols-[1fr_2fr] gap-8 md:gap-16">
           <h2 className="text-xs tracking-widest uppercase text-mist">{t('footer.contact')}</h2>
-          <p className="text-sm text-paper/70 max-w-xl leading-relaxed">
+          <p className="text-base text-paper/80 max-w-xl leading-relaxed">
             <a href={`mailto:${CONTACT_EMAIL}`} className="text-paper underline underline-offset-4">
               {CONTACT_EMAIL}
             </a>

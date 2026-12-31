@@ -5,6 +5,10 @@ import { describe, expect, it, vi, beforeAll } from 'vitest'
 import express from 'express'
 import request from 'supertest'
 import type { Product } from '../models/Product.js'
+import { reviewRepository } from '../data/reviewsDb.js'
+import { settingsRepository } from '../data/settingsDb.js'
+import { MERCHANDISING_KEY } from '../routes/merchandising.js'
+import { DEFAULT_MERCHANDISING } from './merchandising.js'
 
 const productRepository = { findBySlug: vi.fn(), findAll: vi.fn(async (): Promise<Product[]> => []) }
 vi.mock('../data/productsDb.js', () => ({ productRepository }))
@@ -78,13 +82,15 @@ beforeAll(async () => {
     writeFileSync(
       path.join(distPath, `seo/${locale}.json`),
       JSON.stringify({
-        meta: { homeTitle: `Home ${locale}`, homeDescription: 'd', shopTitle: `${shop} — WITD`, shopDescription: 'd', discoverTitle: 'Quiz — WITD', discoverDescription: 'd', meaningTitle: 'Meaning — WITD', cartTitle: 'Cart — WITD', helpTitle: 'Help — WITD' },
+        meta: { newDropTitle: 'New Drop | WITD', newDropDescription: 'The newest pieces.', product: { plain: '{{name}} | WITD', tee: '{{name}} T-Shirt | WITD', hoodie: '{{name}} Hoodie | WITD', heavyHoodie: '{{name}} Heavy Hoodie, {{gsm}} GSM | WITD' }, categoryTitle: {}, homeTitle: `Home ${locale}`, homeDescription: 'd', shopTitle: `${shop} — WITD`, shopDescription: 'd', discoverTitle: 'Quiz — WITD', discoverDescription: 'd', meaningTitle: 'Meaning — WITD', cartTitle: 'Cart — WITD', helpTitle: 'Help — WITD' },
         themes: { freedom: { name: freedom, body: 'Fewer walls.' } },
         categories: { Hoodies: 'Hoodies', 'T-Shirts': 'T-Shirts' },
+        nav: { shop, newDrop: 'New Drop', meaning: 'Meaning', about: 'About', help: 'Help' },
         quiz: { shareText: 'My idea: {{name}}.', wear: { hoodies: 'worn as a hoodie' } },
       })
     )
   }
+  writeFileSync(path.join(distPath, 'seo/pieces.json'), JSON.stringify({ 'ancient-dream': { gsm: 500, themes: ['time'] } }))
   ;({ createSsrCatchAllHandler } = await import('./ssrRouteHandler.js'))
 })
 
@@ -119,7 +125,7 @@ describe('SSR catch-all handler — /product/:slug', () => {
     const app = buildApp()
     const res = await request(app).get('/product/test-tee')
     expect(res.status).toBe(200)
-    expect(res.text).toContain('<title>Test Tee — WITD</title>')
+    expect(res.text).toContain('<title>Test Tee | WITD</title>')
   })
 })
 
@@ -155,9 +161,80 @@ describe('SSR catch-all handler — other pages', () => {
     const res = await request(buildApp()).get('/fr/meaning/freedom')
     expect(res.status).toBe(200)
     expect(res.text).toContain('<html lang="fr"')
-    expect(res.text).toContain('<title>Liberté — WITD</title>')
+    expect(res.text).toContain('<title>Liberté | WITD</title>')
     expect(res.text).toContain('hreflang="de" href="https://wakeinthedream.com/de/meaning/freedom"')
     expect(res.text).toContain('BreadcrumbList')
+  })
+
+  it('says what a listing page lists, in the page itself', async () => {
+    productRepository.findAll.mockResolvedValue([
+      fakeProduct({ slug: 'open', name: 'Open <Mind>', createdAt: '2026-05-01T00:00:00Z' }),
+      fakeProduct({ slug: 'secret', name: 'Secret', visibility: 'unlisted' }),
+      fakeProduct({ slug: 'heavy', name: 'Heavy', category: 'Hoodies', createdAt: '2026-06-01T00:00:00Z' }),
+    ])
+    const { text } = await request(buildApp()).get('/shop')
+    expect(text).toContain('"@type":"ItemList","numberOfItems":2')
+    expect(text).toContain('<noscript><main')
+    expect(text).toContain('Open &lt;Mind&gt;')
+    expect(text).not.toContain('Secret')
+    const category = (await request(buildApp()).get('/shop/hoodies')).text
+    expect(category).toContain('"numberOfItems":1')
+    expect(category).toContain('/product/heavy')
+    // The newest first, while no drop has been published.
+    await settingsRepository.set(MERCHANDISING_KEY, { drops: [] })
+    const drop = await request(buildApp()).get('/new-drop')
+    expect(drop.status).toBe(200)
+    expect(drop.text.indexOf('/product/heavy')).toBeLessThan(drop.text.indexOf('/product/open'))
+    await settingsRepository.set(MERCHANDISING_KEY, null)
+  })
+
+  it('opens the drop page on the pieces of the published drop, described by one line of its story', async () => {
+    productRepository.findAll.mockResolvedValue([fakeProduct({ slug: 'elastic-reality' }), fakeProduct({ slug: 'not-in-it' })])
+    const { text } = await request(buildApp()).get('/new-drop')
+    expect(text).toContain('/product/elastic-reality')
+    expect(text).not.toContain('/product/not-in-it')
+    const [drop] = DEFAULT_MERCHANDISING.drops
+    const own = (await request(buildApp()).get(`/new-drop/${drop.slug}`)).text
+    const description = /name="description" content="([^"]*)"/.exec(own)![1]
+    expect(description.length).toBeLessThan(260)
+  })
+
+  it('carries the first photo itself, in the color of the address, outside the app', async () => {
+    const colors = { Black: ['/products/t/black-front', '/products/t/black-back'], White: ['/products/t/white-front'] }
+    productRepository.findBySlug.mockResolvedValue(fakeProduct({ colors: ['Black', 'White'], imagesByColor: colors }))
+    const plain = (await request(buildApp()).get('/product/t')).text
+    expect(plain).toMatch(/<div id="root"><\/div>\s*<div id="first-paint" aria-hidden="true"/)
+    expect(plain).toContain('src="/api/photo/products/t/black-front-600x750.webp"')
+    const white = (await request(buildApp()).get('/product/t?color=White')).text
+    expect(white).toContain('src="/api/photo/products/t/white-front-600x750.webp"')
+    // Filters decide what comes first, so nothing is promised then.
+    productRepository.findAll.mockResolvedValue([fakeProduct()])
+    expect((await request(buildApp()).get('/shop?color=black')).text).not.toContain('first-paint')
+  })
+
+  it('tells search engines a rating only when buyers gave one that is approved', async () => {
+    productRepository.findBySlug.mockResolvedValue(fakeProduct({ id: 'rated' }))
+    const page = async () => (await request(buildApp()).get('/product/t')).text
+    const review = { productId: 'rated', author: 'A', fit: null, body: 'Text', size: 'M', color: 'Black', createdAt: '2026-12-01T00:00:00.000Z' }
+    await reviewRepository.add({ ...review, id: '1', orderId: '1', rating: 1, status: 'pending' })
+    expect(await page()).not.toContain('aggregateRating')
+    await reviewRepository.add({ ...review, id: '2', orderId: '2', rating: 4, status: 'approved' })
+    await reviewRepository.add({ ...review, id: '3', orderId: '3', rating: 5, status: 'approved' })
+    expect(await page()).toContain('"aggregateRating":{"@type":"AggregateRating","ratingValue":4.5,"reviewCount":2}')
+  })
+
+  it('names what a piece is in its title, once', async () => {
+    const title = async (over: Partial<Product>) => {
+      productRepository.findBySlug.mockResolvedValue(fakeProduct(over))
+      return /<title>(.*?)<\/title>/.exec((await request(buildApp()).get('/product/x')).text)?.[1]
+    }
+    expect(await title({ name: 'Unbound' })).toBe('Unbound T-Shirt | WITD')
+    expect(await title({ name: 'I Am We Tee' })).toBe('I Am We Tee | WITD')
+    expect(await title({ slug: 'ancient-dream', name: 'Ancient Dream', category: 'Hoodies' })).toBe('Ancient Dream Heavy Hoodie, 500 GSM | WITD')
+  })
+
+  it('answers 404 for a drop that is not published', async () => {
+    expect((await request(buildApp()).get('/new-drop/not-out-yet')).status).toBe(404)
   })
 
   it('answers 404 for a theme that does not exist', async () => {
@@ -166,7 +243,7 @@ describe('SSR catch-all handler — other pages', () => {
 
   it('indexes a real category and keeps an unknown one out of search', async () => {
     const real = await request(buildApp()).get('/shop/hoodies')
-    expect(real.text).toContain('<title>Hoodies — WITD</title>')
+    expect(real.text).toContain('<title>Hoodies | WITD</title>')
     expect(real.text).not.toContain('noindex')
     expect((await request(buildApp()).get('/shop/umbrellas')).text).toContain('noindex')
   })

@@ -18,6 +18,7 @@ export default function Help() {
     max: store.fulfillmentDaysMax,
     shipsTo: t('store.shipsTo'),
     email: CONTACT_EMAIL,
+    ...store.transitDays,
   }
 
   return (

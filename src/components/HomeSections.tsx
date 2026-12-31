@@ -15,7 +15,6 @@ import { cardPhotos, productPhotos } from '@/lib/productPhotos'
 import { localizedProductText } from '@/lib/productText'
 import { THEMES, productsForTheme } from '@/lib/themes'
 import { CATEGORY_COVERS, DETAILS } from '@/data/home'
-import { PEOPLE } from '@/data/people'
 
 const WRAP = 'max-w-content mx-auto px-5 md:px-8'
 const H2 = 'font-display text-3xl md:text-4xl text-paper'
@@ -139,9 +138,9 @@ function FeaturedTile({ product, large }: { product: Product; large: boolean }) 
       </Backdrop>
       <span className="mt-3 flex items-baseline justify-between gap-4">
         <span className={`font-display text-paper ${large ? 'text-2xl' : 'text-lg'}`}>{name}</span>
-        <span className="text-sm text-paper/80 whitespace-nowrap">{formatPrice(product.price, 'CAD')}</span>
+        <span className="text-[15px] text-paper whitespace-nowrap">{formatPrice(product.price, 'CAD')}</span>
       </span>
-      {large && idea && <span className="mt-2 text-sm text-paper/70 leading-relaxed max-w-prose">{idea}</span>}
+      {large && idea && <span className="mt-2 text-base text-paper/75 leading-relaxed max-w-prose">{idea}</span>}
     </LL>
   )
 }
@@ -193,7 +192,7 @@ export function TheDetails() {
               </LL>
               <figcaption className="mt-4">
                 <h3 className="font-display text-xl text-paper">{t(`home.details.${d.id}.title`)}</h3>
-                <p className="mt-2 text-sm text-paper/75 leading-relaxed max-w-sm">{t(`home.details.${d.id}.body`)}</p>
+                <p className="mt-2 text-base text-paper/75 leading-relaxed max-w-sm">{t(`home.details.${d.id}.body`)}</p>
               </figcaption>
             </figure>
           ))}
@@ -211,19 +210,33 @@ export function DiscoverTeaser() {
   )
 }
 
+// "Worn in the real world". Real photos of real customers, added in the admin
+// panel (Content tab) with their permission. Not on the page while there are none.
 export function PeopleOfWitd() {
   const { t } = useLocale()
-  if (PEOPLE.length === 0) return null
+  const { products, merchandising } = useProducts()
+  if (merchandising.gallery.length === 0) return null
   return (
     <section className={`${WRAP} py-20 md:py-28`}>
       <h2 className={`${H2} mb-8 md:mb-10`}>{t('home.peopleTitle')}</h2>
       <ul className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        {PEOPLE.map((person) => {
-          const photo = <img src={person.photo} alt={person.alt} loading="lazy" className="w-full aspect-[4/5] object-cover" />
+        {merchandising.gallery.map(({ photo, name, product: slug }) => {
+          const product = products.find((p) => p.slug === slug)
+          const alt = t('home.peopleAlt', { name: name || 'WITD' })
+          const picture = (
+            <img
+              src={productImage(photo, 600, 750)}
+              srcSet={srcSet(photo)}
+              sizes="(min-width: 768px) 24vw, 46vw"
+              alt={alt}
+              loading="lazy"
+              className="w-full aspect-[4/5] object-cover"
+            />
+          )
           return (
-            <li key={person.photo}>
-              {person.productSlug ? <LL to={`/product/${person.productSlug}`}>{photo}</LL> : photo}
-              {person.name && <p className="mt-2 text-sm text-paper/80">{person.name}</p>}
+            <li key={photo}>
+              {product ? <LL to={`/product/${product.slug}`}>{picture}</LL> : picture}
+              {name && <p className="mt-2 text-sm text-paper/80">{name}</p>}
             </li>
           )
         })}

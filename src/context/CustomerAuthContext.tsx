@@ -1,5 +1,6 @@
 import { createContext, useEffect, useState, type ReactNode } from 'react'
 import { useLocale } from '@/hooks/useLocale'
+import { serverMessage } from '@/lib/serverMessage'
 
 export interface CustomerProfile {
   firstName: string | null
@@ -31,7 +32,7 @@ interface CustomerAuthValue {
 export const CustomerAuthContext = createContext<CustomerAuthValue | null>(null)
 
 export function CustomerAuthProvider({ children }: { children: ReactNode }) {
-  const { locale } = useLocale()
+  const { t, locale } = useLocale()
   const [email, setEmail] = useState<string | null>(null)
   const [profile, setProfile] = useState<CustomerProfile>(emptyProfile)
   const [loading, setLoading] = useState(true)
@@ -66,11 +67,11 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const register = async (email: string, password: string): Promise<string | null> => {
     try {
       const { data, ok } = await submit('/api/account/register', { email, password, locale })
-      if (!ok) return data.error || 'Something went wrong.'
+      if (!ok) return serverMessage(t, data.error)
       setPendingVerificationEmail(data.email)
       return null
     } catch {
-      return 'Could not reach the server. Please try again.'
+      return t('serverMessages.unreachable')
     }
   }
 
@@ -82,36 +83,36 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
           setPendingVerificationEmail(email)
           return 'pending'
         }
-        return data.error || 'Something went wrong.'
+        return serverMessage(t, data.error)
       }
       applyAccountData(data)
       return 'ok'
     } catch {
-      return 'Could not reach the server. Please try again.'
+      return t('serverMessages.unreachable')
     }
   }
 
   const verifyEmail = async (code: string): Promise<string | null> => {
-    if (!pendingVerificationEmail) return 'Nothing to verify.'
+    if (!pendingVerificationEmail) return t('serverMessages.unknown')
     try {
       const { data, ok } = await submit('/api/account/verify-email', { email: pendingVerificationEmail, code })
-      if (!ok) return data.error || 'Something went wrong.'
+      if (!ok) return serverMessage(t, data.error)
       applyAccountData(data)
       setPendingVerificationEmail(null)
       return null
     } catch {
-      return 'Could not reach the server. Please try again.'
+      return t('serverMessages.unreachable')
     }
   }
 
   const resendCode = async (): Promise<string | null> => {
-    if (!pendingVerificationEmail) return 'Nothing to resend.'
+    if (!pendingVerificationEmail) return t('serverMessages.unknown')
     try {
       const { data, ok } = await submit('/api/account/resend-code', { email: pendingVerificationEmail, locale })
-      if (!ok) return data.error || 'Something went wrong.'
+      if (!ok) return serverMessage(t, data.error)
       return null
     } catch {
-      return 'Could not reach the server. Please try again.'
+      return t('serverMessages.unreachable')
     }
   }
 
@@ -124,11 +125,11 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
         { firstName: next.firstName ?? '', lastName: next.lastName ?? '', age: next.age?.toString() ?? '' },
         'PATCH'
       )
-      if (!ok) return data.error || 'Something went wrong.'
+      if (!ok) return serverMessage(t, data.error)
       applyAccountData(data)
       return null
     } catch {
-      return 'Could not reach the server. Please try again.'
+      return t('serverMessages.unreachable')
     }
   }
 

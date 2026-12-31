@@ -40,7 +40,10 @@ vi.mock('../data/couponsDb.js', () => ({ couponRepository }))
 
 vi.mock('../lib/printfulStock.js', () => ({ getLiveAvailability: vi.fn().mockResolvedValue(null) }))
 
-vi.mock('../lib/traffic.js', () => ({ resolveSource: vi.fn(() => 'direct') }))
+// Every request of this file comes from one address; the limit has its own test.
+let visitor = 0
+vi.mock('../lib/rateLimit.js', () => ({ rateLimitKey: () => `visitor-${visitor++}` }))
+vi.mock('../lib/traffic.js', () => ({ resolveSource: vi.fn(() => 'direct'), resolveCampaign: vi.fn(() => ({ utm_campaign: 'dec' })) }))
 
 const customerRepository = { findById: vi.fn() }
 vi.mock('../data/customersDb.js', () => ({ customerRepository }))
@@ -156,6 +159,57 @@ beforeEach(() => {
     firstName: null,
     lastName: null,
     age: null,
+  })
+})
+
+describe('POST /api/create-checkout-session — language', () => {
+  const pay = async (body: object) => {
+    stripeSessionsCreate.mockReset()
+    stripeSessionsCreate.mockResolvedValue({ id: 'cs_lang', url: 'https://checkout.stripe.test/cs_lang' })
+    orderRepository.create.mockImplementation(async (order: Order) => order)
+    const res = await request(buildApp())
+      .post('/api/create-checkout-session')
+      .send({ items: [{ productId: 'p1', size: 'M', color: 'Black', quantity: 1 }], email: 'buyer@example.com', ...body })
+    expect(res.status).toBe(200)
+    return stripeSessionsCreate.mock.calls[0][0]
+  }
+
+  it('brings a French shopper back to the French pages, and still charges in CAD', async () => {
+    const session = await pay({ locale: 'fr' })
+    expect(session.locale).toBe('fr')
+    expect(session.success_url).toContain('/fr/order-confirmation')
+    expect(session.cancel_url).toMatch(/\/fr\/cart/)
+    expect(session.line_items[0].price_data.currency).toBe('cad')
+  })
+
+  it('leaves English addresses without a prefix, and never trusts an unknown language', async () => {
+    for (const locale of ['en', '//evil.example']) {
+      const session = await pay({ locale })
+      expect(session.success_url).toMatch(/^https?:\/\/[^/]+\/order-confirmation/)
+    }
+  })
+})
+
+describe('POST /api/create-checkout-session — what is stored and what is refused', () => {
+  const order = (items: object[]) => request(buildApp()).post('/api/create-checkout-session').send({ items, email: 'buyer@example.com' })
+  const one = { productId: 'p1', size: 'M', color: 'Black', quantity: 1 }
+
+  it('keeps the campaign the visit came from with the order', async () => {
+    stripeSessionsCreate.mockResolvedValue({ id: 'cs_c', url: 'https://checkout.stripe.test/cs_c' })
+    orderRepository.create.mockImplementation(async (o: Order) => o)
+    await order([one])
+    expect(orderRepository.create.mock.calls[0][0].campaign).toEqual({ utm_campaign: 'dec' })
+  })
+
+  it('says why in a word the page can translate', async () => {
+    stripeSessionsCreate.mockReset()
+    expect((await order([])).body.code).toBe('emptyCart')
+    const variant = await order([{ ...one, size: 'XXL' }])
+    expect(variant.status).toBeGreaterThanOrEqual(400)
+    expect(variant.body).toMatchObject({ code: 'variant', product: 'p1' })
+    productRepository.findById.mockResolvedValue(null)
+    expect((await order([one])).body.code).toBe('gone')
+    expect(stripeSessionsCreate).not.toHaveBeenCalled()
   })
 })
 

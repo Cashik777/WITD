@@ -2,6 +2,15 @@ import { couponRepository } from '../data/couponsDb.js'
 import { orderRepository } from '../data/db.js'
 import type { CouponKind } from '../models/Coupon.js'
 
+// `code` is what the checkout page turns into a sentence in the shopper's language.
+export class CouponError extends Error {
+  constructor(message: string, readonly code: string) {
+    super(message)
+  }
+}
+
+export const couponErrorCode = (err: unknown) => (err instanceof CouponError ? err.code : 'couponInvalid')
+
 export interface ValidatedCoupon {
   code: string | null
   percentOff: number
@@ -23,10 +32,10 @@ export async function validateCoupon(
   if (!code) return { code: null, percentOff: 0 }
   const kinds = Array.isArray(allowedKinds) ? allowedKinds : [allowedKinds]
   const coupon = await couponRepository.findByCode(code)
-  if (!coupon || !kinds.includes(coupon.kind)) throw new Error(messages.notFound)
-  if (coupon.used) throw new Error('That code has already been used.')
-  if (new Date(coupon.expiresAt).getTime() < Date.now()) throw new Error(messages.expired)
+  if (!coupon || !kinds.includes(coupon.kind)) throw new CouponError(messages.notFound, 'couponInvalid')
+  if (coupon.used) throw new CouponError('That code has already been used.', 'couponUsed')
+  if (new Date(coupon.expiresAt).getTime() < Date.now()) throw new CouponError(messages.expired, 'couponExpired')
   const priorOrders = await orderRepository.findByEmail(email)
-  if (priorOrders.some((o) => o.paymentStatus === 'paid')) throw new Error('This code is only valid on your first order.')
+  if (priorOrders.some((o) => o.paymentStatus === 'paid')) throw new CouponError('This code is only valid on your first order.', 'couponFirstOrder')
   return { code: coupon.code, percentOff: coupon.percentOff }
 }

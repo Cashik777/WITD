@@ -1,4 +1,4 @@
-"""Makes the "worn" product photos (public/products/<slug>/<color>-worn-N-*.jpg)
+"""Makes the "worn" product photos (public/products/<slug>/<color>-worn-N.webp)
 from the Printful mockup archives in Downloads.
 
 One pose is chosen by hand for one color of one archive; the same pose in every
@@ -19,7 +19,6 @@ DOWNLOADS = Path.home() / "Downloads"
 # The backdrop of the shop's tiles (.backdrop in src/styles/index.css), baked in:
 # a black hoodie on plain black could not be told from it.
 GLOW = [(0, (0x2B, 0x29, 0x26)), (0.6, (0x23, 0x21, 0x1F)), (1, (0x16, 0x15, 0x14))]
-SIZES = [(96, 120), (400, 500), (600, 750), (1400, 1750)]
 TEE = "unisex-staple-t-shirt"
 # Colors that exist in the archives but aren't sold on the site.
 SKIP = {
@@ -70,14 +69,15 @@ def backdrop(w, h):
 
 
 def save_photo(image, slug, color, n):
-    """Writes one cut-out figure in every size the site asks for."""
+    """Writes one cut-out figure: the large WebP, from which the server makes the
+    sizes in between (server/src/routes/photo.ts), and the little strip photo."""
     out = ROOT / "public" / "products" / slug
     out.mkdir(parents=True, exist_ok=True)
     alpha = image.getchannel("A")
     room = alpha.getextrema()[0] > 200  # the photo has a background of its own
     if not room:
         image = image.crop(alpha.point(lambda v: 255 * (v > 30)).getbbox())
-    for w, h in SIZES:
+    for w, h in ((96, 120), (1400, 1750)):
         scale = (max if room else min)(w / image.width, h / image.height)
         small = image.resize((round(image.width * scale), round(image.height * scale)), Image.LANCZOS)
         frame = backdrop(w, h)
@@ -90,13 +90,26 @@ def save_photo(image, slug, color, n):
                 light = edge.filter(ImageFilter.GaussianBlur(blur)).point(lambda v: round(v * strength))
                 frame.paste((0xF4, 0xF2, 0xEC), (0, 0), light)
         frame.paste(small, at, small)
-        frame.save(out / f"{color}-worn-{n}-{w}x{h}.jpg", quality=82 if w < 1400 else 78, optimize=True, progressive=True)
+        name = f"{color}-worn-{n}"
+        if w == 1400:
+            frame.save(out / f"{name}.webp", quality=78, method=5)
+            # Older photos had every size as a JPG, which would be served first.
+            for size in ("400x500", "600x750", "1400x1750"):
+                (out / f"{name}-{size}.jpg").unlink(missing_ok=True)
+        else:
+            frame.save(out / f"{name}-{w}x{h}.jpg", quality=82, optimize=True, progressive=True)
 
 
 def write_manifest(photos):
-    """Adds to the list the storefront reads; pieces made another way stay."""
+    """Adds colors to the list the storefront reads. New photos on a model replace
+    the old ones of that color, new close-ups its old close-ups; a person comes first."""
     path = ROOT / "src" / "data" / "wornPhotos.json"
-    everything = {**json.loads(path.read_text(encoding="utf8")), **photos}
+    everything = json.loads(path.read_text(encoding="utf8"))
+    close = lambda shot: shot["view"] == "closeup"
+    for slug, colors in photos.items():
+        for color, shots in colors.items():
+            kept = [s for s in everything.setdefault(slug, {}).get(color, []) if close(s) not in map(close, shots)]
+            everything[slug][color] = sorted(kept + shots, key=close)
     path.write_text(json.dumps(everything, indent=2) + "\n", encoding="utf8")
 
 

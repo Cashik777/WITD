@@ -9,6 +9,7 @@ import { WishlistProvider } from '@/context/WishlistContext'
 import '@/styles/index.css'
 import { loadLocale } from '@/i18n/config'
 import { getLocaleFromPathname } from '@/lib/locale'
+import { watchFirstPaint } from '@/lib/firstPaint'
 
 // Pages are separate files whose names change with every deploy. A tab left
 // open since before one asks for a file that is gone; reloading gets the
@@ -22,6 +23,7 @@ window.addEventListener('vite:preloadError', (event) => {
 })
 
 function start() {
+  watchFirstPaint()
   ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
       {/* Navigations apply at once. As React transitions, two filters clicked in

@@ -22,12 +22,12 @@ function useColumns() {
       heading: t('footer.shop'),
       links: [
         { label: t('footer.allProducts'), to: '/shop' },
-        { label: t('footer.newDrop'), to: '/shop?sort=newest' },
+        { label: t('footer.newDrop'), to: '/new-drop' },
         // Only once the store has named its bestsellers (admin, Homepage tab).
         ...(merchandising.bestsellers.length > 0
           ? [{ label: t('footer.bestsellers'), to: '/shop?collection=bestsellers' }]
           : []),
-        { label: t('nav.meaning'), to: '/meaning' },
+        { label: t('nav.shopByMeaning'), to: '/meaning' },
         { label: t('nav.discover'), to: '/discover' },
       ],
     },
@@ -65,8 +65,8 @@ export function Footer() {
       <div className="max-w-content mx-auto px-5 md:px-8 py-16 grid grid-cols-2 md:grid-cols-6 gap-10">
         <div className="col-span-2">
           <div className="flex items-center gap-2.5 mb-4">
-            <WitdSymbol className="w-7 h-7 text-paper" />
-            <span className="font-display text-xl text-paper">WITD</span>
+            <WitdSymbol className="w-10 h-10 text-paper" />
+            <span className="font-display text-2xl text-paper">WITD</span>
           </div>
           <p className="text-sm text-mist max-w-[26ch]">{t('footer.tagline')}</p>
         </div>

@@ -10,7 +10,15 @@ export type Locale = (typeof SEO_LOCALES)[number]
 // vite.config.ts), so what a search engine reads is always the same text the
 // visitor sees, with no second copy to keep in step.
 export interface SeoStrings {
-  meta: Record<string, string>
+  // Plain texts, plus the title patterns under product, categoryTitle and
+  // categoryDescription.
+  meta: Record<string, string> & {
+    product?: Record<string, string>
+    categoryTitle?: Record<string, string>
+    categoryDescription?: Record<string, string>
+  }
+  nav?: Record<string, string>
+  shop?: { title: string; subtitle: string }
   themes: Record<string, { name: string; body: string }>
   categories: Record<string, string>
   quiz?: { shareText: string; wear: Record<string, string> }
@@ -24,6 +32,42 @@ export function seoStrings(distPath: string, locale: Locale): SeoStrings | null 
     cache.set(file, existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as SeoStrings) : null)
   }
   return cache.get(file) ?? null
+}
+
+// Written next to the texts by the same build step: see vite.config.ts.
+export type Pieces = Record<string, { gsm?: number; themes: string[] }>
+const pieceCache = new Map<string, Pieces>()
+export function pieces(distPath: string): Pieces {
+  const file = path.join(distPath, 'seo/pieces.json')
+  if (!pieceCache.has(file)) pieceCache.set(file, existsSync(file) ? (JSON.parse(readFileSync(file, 'utf8')) as Pieces) : {})
+  return pieceCache.get(file)!
+}
+
+export function themesOf(product: { slug: string; tags: string[] }, known: Pieces): string[] {
+  const tagged = product.tags.filter((t) => t.toLowerCase().startsWith('theme:')).map((t) => t.slice(6).trim().toLowerCase())
+  return tagged.length > 0 ? tagged : (known[product.slug]?.themes ?? [])
+}
+
+// Mirrors src/lib/seoTitle.ts.
+export function productTitle(
+  product: { name: string; category: string },
+  localName: string,
+  gsm: number | undefined,
+  patterns: Record<string, string> | undefined
+): string {
+  const key = /\b(tee|t-shirt|hoodie|sweatpants|hat|cap|beanie)\b/i.test(product.name)
+    ? 'plain'
+    : product.category === 'Hoodies'
+      ? gsm && gsm >= 321
+        ? 'heavyHoodie'
+        : 'hoodie'
+      : product.category === 'T-Shirts'
+        ? 'tee'
+        : 'plain'
+  const pattern = patterns?.[key]
+  return pattern
+    ? pattern.replace('{{name}}', () => localName).replace('{{gsm}}', () => String(gsm ?? ''))
+    : `${localName} — WITD`
 }
 
 export function localizedUrl(barePath: string, locale: Locale): string {
@@ -47,6 +91,7 @@ export interface PageSeo {
 export const STATIC_PAGE_SEO: Record<string, PageSeo> = {
   '': { titleKey: 'homeTitle', descriptionKey: 'homeDescription' },
   shop: { titleKey: 'shopTitle', descriptionKey: 'shopDescription' },
+  'new-drop': { titleKey: 'newDropTitle', descriptionKey: 'newDropDescription' },
   meaning: { titleKey: 'meaningTitle', descriptionKey: 'meaningDescription' },
   discover: { titleKey: 'discoverTitle', descriptionKey: 'discoverDescription' },
   about: { titleKey: 'aboutTitle', descriptionKey: 'aboutDescription' },
@@ -59,6 +104,7 @@ export const STATIC_PAGE_SEO: Record<string, PageSeo> = {
   checkout: { titleKey: 'checkoutTitle', noindex: true },
   'order-confirmation': { titleKey: 'orderConfirmedTitle', noindex: true },
   verify: { titleKey: 'verifyPurchaseTitle', noindex: true },
+  review: { titleKey: 'reviewTitle', noindex: true },
   search: { titleKey: 'searchTitle', noindex: true },
   account: { titleKey: 'accountTitle', noindex: true },
   '404': { titleKey: 'notFoundTitle', noindex: true },

@@ -3,7 +3,8 @@
     "close": "Fermer",
     "previousPhoto": "Photo précédente",
     "nextPhoto": "Photo suivante",
-    "skipToContent": "Aller au contenu"
+    "skipToContent": "Aller au contenu",
+    "share": "Partager cette page"
   },
   "sort": {
     "featured": "En vedette",
@@ -40,7 +41,18 @@
     "priceUnder": "Moins de {{amount}}",
     "priceFrom": "{{amount}} et plus",
     "priceBetween": "{{from}} à {{to}}",
-    "removeFilter": "Retirer le filtre : {{name}}"
+    "removeFilter": "Retirer le filtre : {{name}}",
+    "weight": "Grammage",
+    "weightClass": {
+      "lightweight": "Léger",
+      "midweight": "Moyen",
+      "heavyweight": "Épais",
+      "ultra-heavyweight": "Très épais"
+    },
+    "collectionEssentials": "Essentiels",
+    "collectionSignature": "Signature",
+    "collectionHeavyweight": "Épais",
+    "collectionEmbroidered": "Brodé"
   },
   "shop": {
     "title": "Boutique",
@@ -91,7 +103,8 @@
     "pairsWellWith": "Va bien avec",
     "add": "Ajouter",
     "addToCart": "Ajouter au panier",
-    "noTaxNote": "Aucune taxe de vente n'est appliquée. Les prix sont en dollars canadiens."
+    "noTaxNote": "Aucune taxe de vente n'est appliquée. Les prix sont en dollars canadiens.",
+    "reachesFreeShipping": "L'ajouter rend la livraison gratuite"
   },
   "checkout": {
     "stepCart": "Panier",
@@ -116,7 +129,21 @@
     "billedInCad": "Le paiement est facturé en CAD — votre émetteur de carte le convertit dans votre devise à son propre taux.",
     "redirecting": "Redirection vers le paiement…",
     "continueToPayment": "Continuer vers le paiement",
-    "errorHelp": "Votre panier est enregistré. Réessayez, ou écrivez à {{email}} et nous vous aiderons."
+    "errorHelp": "Votre panier est enregistré. Réessayez, ou écrivez à {{email}} et nous vous aiderons.",
+    "errors": {
+      "tooMany": "Trop d'essais. Patientez quelques minutes, puis réessayez.",
+      "emptyCart": "Votre panier est vide.",
+      "email": "Saisissez une adresse e-mail valide pour continuer.",
+      "gone": "Une des pièces de votre panier n'est plus en vente. Retirez-la et réessayez.",
+      "quantity": "Choisissez entre 1 et 20 exemplaires de {{name}}.",
+      "variant": "{{name}} n'existe pas dans cette couleur et cette taille. Choisissez-en une autre dans votre panier.",
+      "soldOut": "{{name}} vient d'être épuisé dans cette couleur et cette taille. Choisissez-en une autre dans votre panier.",
+      "failed": "Nous n'avons pas pu ouvrir la page de paiement. Réessayez.",
+      "couponInvalid": "Ce code n'est pas valable.",
+      "couponUsed": "Ce code a déjà été utilisé.",
+      "couponExpired": "Ce code a expiré.",
+      "couponFirstOrder": "Ce code n'est valable que pour une première commande."
+    }
   },
   "orderConfirmation": {
     "title": "Commande confirmée.",
@@ -128,7 +155,8 @@
     "withSameEmail": "avec le même e-mail.",
     "reference": "Référence :",
     "noReference": "Nous n'avons pas trouvé de référence de paiement pour cette page. Si vous venez d'effectuer un achat, vérifiez votre e-mail pour la confirmation de commande.",
-    "verifyForCommunity": "Vérifier pour l'accès communauté"
+    "verifyForCommunity": "Vérifier pour l'accès communauté",
+    "noOrderTitle": "Aucune commande à afficher."
   },
   "notFound": {
     "title": "Vous n'êtes plus dans le rêve.",
@@ -136,20 +164,54 @@
     "backHome": "Retour à l'accueil"
   },
   "search": {
-    "placeholder": "Rechercher des produits, catégories, collections...",
-    "hint": "Recherchez par nom de produit, catégorie, collection ou tag.",
+    "placeholder": "Nom, idée, couleur…",
     "noResults": "Aucun résultat pour « {{query}} ».",
     "tryDifferent": "Essayez une autre recherche, ou parcourez toute la boutique.",
     "resultCount": "{{count}} résultat pour « {{query}} »",
-    "resultCount_plural": "{{count}} résultats pour « {{query}} »"
+    "resultCount_plural": "{{count}} résultats pour « {{query}} »",
+    "clear": "Effacer la recherche",
+    "suggested": "Quelques pièces pour commencer"
   },
   "reviews": {
     "title": "Avis",
-    "ratingSummary": "{{average}} / 5 · {{count}} {{unit}}",
-    "review": "avis",
-    "reviews": "avis",
     "noReviews": "Aucun avis pour le moment. Les avis publiés ici viennent uniquement de personnes qui possèdent la pièce.",
-    "ratingFit": "{{rating}} / 5 · coupe : {{fitRating}}"
+    "summary": "{{average}} sur 5, {{count}} avis",
+    "summary_plural": "{{average}} sur 5, {{count}} avis",
+    "rating": "{{rating}} sur 5",
+    "size": "taille {{size}}",
+    "fit": {
+      "small": "taille petit",
+      "true": "taille normalement",
+      "large": "taille grand"
+    },
+    "write": "Vous l’avez ? Écrivez un avis",
+    "showAll": "Tout afficher ({{count}})",
+    "pageTitle": "Votre avis compte",
+    "pageBody": "Seules les personnes qui possèdent une pièce peuvent donner leur avis. Votre numéro de commande et l’e-mail de la commande en sont la preuve. L’avis n’affiche ni l’un ni l’autre.",
+    "findOrder": "Trouver ma commande",
+    "piece": "Quelle pièce ?",
+    "ratingLabel": "Votre note",
+    "worst": "1 : pas pour moi",
+    "best": "5 : je l’adore",
+    "fitLabel": "Comment taille-t-il ?",
+    "fitSkip": "Sans réponse",
+    "bodyLabel": "Qu’en diriez-vous à un ami ?",
+    "authorLabel": "Nom à afficher",
+    "authorHint": "Un prénom ou un pseudo suffit.",
+    "send": "Envoyer l’avis",
+    "sending": "Envoi…",
+    "thanks": "Merci. Nous lisons chaque avis avant sa publication, y compris les critiques.",
+    "nothingLeft": "Chaque pièce de cette commande a déjà votre avis.",
+    "errors": {
+      "notFound": "Aucune commande payée ne correspond à ce numéro et à cet e-mail. Vérifiez les deux.",
+      "tooEarly": "Cette commande n’a pas encore été expédiée. Revenez quand vous l’aurez portée.",
+      "tooMany": "Trop de tentatives. Réessayez dans quelques minutes.",
+      "already": "Vous avez déjà donné votre avis sur cette pièce.",
+      "rating": "Choisissez une note de 1 à 5.",
+      "author": "Indiquez un nom de 2 à 40 caractères.",
+      "body": "Écrivez quelques mots, au moins 10 caractères.",
+      "failed": "Cela n’a pas fonctionné. Veuillez réessayer."
+    }
   },
   "newsletter": {
     "title": "Entrez dans le rêve.",
@@ -157,7 +219,9 @@
     "success": "Vous y êtes. Bienvenue chez WITD.",
     "emailPlaceholder": "Adresse e-mail",
     "join": "Rejoindre",
-    "somethingWentWrong": "Une erreur est survenue."
+    "somethingWentWrong": "Une erreur est survenue.",
+    "tooMany": "Trop de tentatives. Réessayez dans quelques minutes.",
+    "badEmail": "Vérifiez l’adresse e-mail."
   },
   "manifesto": {
     "line1": "Vous n'êtes pas vos circonstances.",
@@ -166,8 +230,10 @@
   },
   "community": {
     "joinTitle": "Rejoignez la communauté.",
-    "joinBody": "WITD est plus que des vêtements — c'est un groupe grandissant de personnes qui prêtent une attention plus fine à la façon dont elles traversent leur propre vie. L'espace communautaire ouvre bientôt.",
-    "enterCommunity": "Entrer dans la communauté"
+    "joinBody": "WITD, c’est plus que des vêtements : un groupe grandissant de personnes qui prêtent plus d’attention à leur façon de traverser leur propre vie.",
+    "enterCommunity": "Entrer dans la communauté",
+    "openingSoon": "L’espace communautaire ouvre bientôt.",
+    "about": "À propos de la communauté"
   },
   "about": {
     "dreamTitle": "Le Rêve",
@@ -177,20 +243,43 @@
     "choiceTitle": "Le Choix",
     "choiceBody": "S'éveiller ne change pas le rêve. Cela change ce que vous faites à l'intérieur. Une fois que vous remarquez que vous choisissez, vous ne pouvez plus vraiment faire comme si vous ne l'aviez pas remarqué.",
     "symbolTitle": "Le Symbole",
-    "symbolBody": "Trois arcs, un centre. Les arcs sont la matière brute de la perception — ce qui est reçu. La barre au centre est l'observateur, le point fixe qui décide qu'en faire.",
     "clothesTitle": "Les Vêtements",
     "clothesBody": "Chaque tissu est choisi pour sa pièce, du t-shirt léger en coton peigné au sweat à capuche en molleton de 500 g/m², et chaque page produit indique exactement lequel vous recevez. La marque WITD reste discrète. L'idée prend la place.",
     "shippingBody": "Les commandes sont expédiées en {{min}} à {{max}} jours ouvrables. La livraison coûte {{flat}}, et elle est gratuite dès {{threshold}} d'achat. Le tarif est le même partout où nous livrons : {{shipsTo}}. Les délais varient selon la destination.",
-    "returnsBody": "Les articles non portés et en état d'origine peuvent être retournés dans les {{days}} jours suivant la livraison — contactez-nous via les coordonnées ci-dessous, et on s'en occupe."
+    "returnsBody": "Les articles non portés et en état d'origine peuvent être retournés dans les {{days}} jours suivant la livraison. Écrivez-nous d'abord, aux coordonnées ci-dessous. Qui paie le renvoi dépend du cas, et nous vous le disons avant que vous n'envoyiez quoi que ce soit.",
+    "originTitle": "Les débuts",
+    "logo": {
+      "alt": "Le symbole WITD. Ses lignes forment les lettres W, I, T et D.",
+      "choose": "Montrer une lettre dans le symbole",
+      "all": "Quatre lettres partagent un seul symbole : Wake In The Dream. Choisissez une lettre pour voir où elle se trouve. Rouge, vert et bleu sont les couleurs dont un écran compose chaque image.",
+      "w": "W pour Wake. La ligne rouge traverse tout le symbole, descend et remonte deux fois.",
+      "i": "I pour In. La barre noire et son point se tiennent au centre, comme la pupille d’un œil : l’observateur.",
+      "t": "T pour The. La ligne bleue barre le haut, avec une courte tige au milieu.",
+      "d": "D pour Dream. La forme verte en bas, tournée de sorte que son côté plat regarde vers le haut."
+    }
   },
   "communityPage": {
     "title": "Plus que des vêtements.",
     "body": "WITD est pour les personnes qui prêtent une attention plus fine à la façon dont elles traversent leur propre vie — à la conscience, à la créativité, et aux choix qui viennent avec le fait d'être réellement éveillé pour les vivre. Les vêtements n'en sont qu'une partie. La communauté est le reste.",
-    "comingSoon": "Bientôt disponible",
     "openingSoon": "L'espace communautaire WITD ouvre bientôt.",
-    "dedicatedSpace": "Un espace dédié pour échanger avec d'autres personnes qui pensent comme vous est en préparation. Inscrivez-vous à la newsletter sur la page d'accueil pour être le premier informé de son ouverture.",
     "alreadyOwn": "Vous possédez déjà une pièce ?",
-    "verifyPurchase": "Vérifiez votre achat"
+    "verifyPurchase": "Vérifiez votre achat",
+    "soonBody": "Un espace pour rencontrer d’autres personnes qui pensent comme vous est en préparation.",
+    "waitlistBody": "Un espace pour rencontrer d’autres personnes qui pensent comme vous est en préparation. Laissez votre e-mail et nous vous écrirons à l’ouverture.",
+    "joinWaitlist": "Rejoindre la liste",
+    "waitlistDone": "Vous êtes sur la liste. Nous vous écrirons à l’ouverture.",
+    "waitlistNote": "Vous serez aussi inscrit à la newsletter WITD. Vous pouvez vous désinscrire à tout moment.",
+    "liveTitle": "L’espace communautaire est ouvert.",
+    "liveBody": "Il est réservé à ceux qui possèdent une pièce WITD. Votre numéro de commande et votre e-mail suffisent pour entrer.",
+    "enterWithOrder": "Entrer avec ma commande",
+    "insideNow": "Ce que vous y trouverez",
+    "insideLater": "Ce que nous prévoyons d’y mettre",
+    "benefits": {
+      "early": "Un accès anticipé aux nouvelles collections et aux éditions limitées.",
+      "talk": "Des échanges sur les idées derrière les pièces.",
+      "vote": "Une voix dans les prochains dessins.",
+      "behind": "Un regard sur la création d’une pièce, de l’idée à l’impression."
+    }
   },
   "nav": {
     "shop": "Boutique",
@@ -209,7 +298,8 @@
     "menu": "Menu",
     "wishlist": "Favoris",
     "wishlistCount": "Favoris, enregistrés : {{count}}",
-    "cartCount": "Panier, articles : {{count}}"
+    "cartCount": "Panier, articles : {{count}}",
+    "shopByMeaning": "Choisir par idée"
   },
   "mobileNav": {
     "tagline": "ÉVEILLEZ-VOUS DANS LE RÊVE."
@@ -226,7 +316,7 @@
   },
   "header": {
     "freeShipping": "Livraison gratuite dès {{amount}}",
-    "freeReturns": "Retours gratuits sous {{days}} jours",
+    "freeReturns": "Retours sous {{days}} jours",
     "language": "Langue"
   },
   "product": {
@@ -254,18 +344,9 @@
     "color": "Couleur",
     "size": "Taille",
     "sizeGuide": "Guide des tailles",
-    "chest": "Poitrine",
-    "sleeveLength": "Manche",
-    "waist": "Taille",
-    "inseam": "Entrejambe",
-    "headCircumference": "Tour de tête",
     "unitInches": "po",
     "unitCm": "cm",
-    "length": "Longueur",
-    "sizeGuideFootnoteTee": "Tous les t-shirts WITD taillent normalement — ce sont des mesures corporelles standards, prenez donc votre taille habituelle.",
-    "sizeGuideRunsSmall": "Cette marque taille petit — il est généralement conseillé de prendre une taille au-dessus.",
     "sizeGuideOneSizeAdjustable": "Taille unique, ajustable — convient à la plupart des tours de tête.",
-    "sizeGuideOversizedFit": "Ce modèle est coupé dans une forme ample et oversize — prenez une taille en dessous pour une coupe plus ajustée.",
     "notifyMeSuccess": "Vous êtes sur la liste — nous vous enverrons un e-mail si {{name}} revient en stock.",
     "emailPlaceholder": "vous@exemple.com",
     "emailForRestock": "E-mail pour la notification de réassort",
@@ -276,7 +357,12 @@
       "detail": "Détail",
       "worn": "Porté",
       "wornBack": "Porté, de dos",
-      "closeup": "Gros plan"
+      "closeup": "Gros plan",
+      "side": "De côté",
+      "fabric": "Tissu",
+      "label": "Finitions",
+      "packaging": "Emballage",
+      "video": "Vidéo"
     },
     "breadcrumb": "Vous êtes ici",
     "materialsAndSpecs": "Matière & Entretien",
@@ -289,7 +375,12 @@
     "shipsFree": "Livraison gratuite",
     "shippingCost": "Livraison {{flat}}, gratuite dès {{threshold}} d'achat",
     "securePayment": "Paiement sécurisé par Stripe. Nous ne voyons jamais vos données bancaires.",
-    "storyBehind": "L'histoire derrière {{name}}"
+    "storyBehind": "L'histoire derrière {{name}}",
+    "label": {
+      "founders_choice": "Choix du fondateur",
+      "signature": "Signature",
+      "featured": "À la une"
+    }
   },
   "home": {
     "newDrop": "Nouvelle Collection",
@@ -300,7 +391,7 @@
     "featuredPieces": "Pièces en vedette",
     "shopByCategory": "Par catégorie",
     "detailsTitle": "Les détails",
-    "peopleTitle": "Celles et ceux de WITD",
+    "peopleTitle": "Porté dans la vraie vie",
     "details": {
       "weight": {
         "title": "Un molleton qui a du poids",
@@ -317,7 +408,8 @@
         "body": "Sur les pièces à logo, la marque WITD est brodée, pas imprimée : fil bleu, rouge et vert.",
         "alt": "La marque WITD brodée sur le bonnet à revers"
       }
-    }
+    },
+    "peopleAlt": "WITD porté par {{name}}"
   },
   "ideaQuest": {
     "connectAllDots": "Reliez tous les points",
@@ -330,7 +422,7 @@
     "tapToTryAgain": "Touchez pour réessayer"
   },
   "legal": {
-    "lastUpdated": "Dernière mise à jour — octobre 2026",
+    "lastUpdated": "Dernière mise à jour — décembre 2026",
     "changesLabel": "Modifications",
     "privacy": {
       "title": "Politique de confidentialité",
@@ -348,7 +440,7 @@
       "cookiesLabel": "Cookies du site",
       "cookiesBody": "— un cookie de session signé si vous vous connectez à un compte, et le contenu de votre panier, stocké localement dans votre navigateur afin qu'il survive à un rechargement de page.",
       "attributionLabel": "Source de trafic",
-      "attributionBody": "— lorsque vous arrivez via un lien que nous avons identifié (par exemple Instagram, TikTok, un moteur de recherche), nous plaçons un cookie de courte durée qui ne retient que cette seule étiquette — rien d'autre — afin de voir, de façon globale, quels canaux fonctionnent. Il est effacé automatiquement à la fermeture de votre navigateur, ne sert jamais à vous identifier individuellement et n'est jamais combiné à aucune autre donnée vous concernant.",
+      "attributionBody": "— lorsque vous arrivez via un lien que nous avons identifié (par exemple Instagram, TikTok, un moteur de recherche), nous plaçons des cookies de courte durée qui retiennent le canal et la campagne de ce lien, et rien sur vous. Si vous passez commande, cette étiquette y est notée, afin de voir quels liens mènent à des ventes. Ces cookies sont effacés à la fermeture de votre navigateur et ne servent jamais à vous suivre sur d'autres sites.",
       "sharedLabel": "Avec qui c'est partagé",
       "sharedIntro": "Uniquement les prestataires de services qui en ont besoin pour faire leur travail — rien n'est vendu à qui que ce soit.",
       "paymentProcessorLabel": "Un prestataire de paiement",
@@ -366,7 +458,9 @@
       "rightsBodyAfter": "et nous nous en occuperons. La suppression des données de compte n'efface pas les anciens dossiers de commande que nous sommes tenus de conserver pour la comptabilité.",
       "childrenLabel": "Enfants",
       "childrenBody": "WITD ne s'adresse pas aux enfants, et nous ne collectons sciemment aucune donnée de personnes de moins de 13 ans.",
-      "changesBody": "Si cette politique change de façon significative, nous mettrons à jour la date en haut de page. Continuer à utiliser le site après une modification signifie que vous l'acceptez."
+      "changesBody": "Si cette politique change de façon significative, nous mettrons à jour la date en haut de page. Continuer à utiliser le site après une modification signifie que vous l'acceptez.",
+      "reviewsLabel": "Avis (facultatif)",
+      "reviewsBody": "— si vous donnez votre avis sur une pièce que vous possédez, nous publions le nom que vous choisissez, votre note, votre texte, ainsi que la taille et la couleur achetées. Votre numéro de commande et votre e-mail servent uniquement à vérifier que la pièce est à vous. Sur demande, nous retirons l’avis."
     },
     "terms": {
       "title": "Conditions d'utilisation",
@@ -374,9 +468,9 @@
       "agreementBody": "En passant une commande ou en utilisant wakeinthedream.com, vous acceptez les conditions ci-dessous.",
       "ordersPaymentLabel": "Commandes & Paiement",
       "ordersPaymentBody": "Les prix sont affichés et facturés uniquement en CAD, quel que soit l'endroit d'où vous achetez — l'émetteur de votre carte convertit le montant dans votre devise à son propre taux. Nous validons le produit, le prix et le stock côté serveur au moment où vous passez commande — un prix affiché peut changer si une fiche produit est mise à jour avant que vous finalisiez le paiement. Une commande est confirmée une fois le paiement réussi ; vous recevrez un e-mail de confirmation.",
-      "shippingBody": "Les commandes sont expédiées en {{min}}–{{max}} jours ouvrables. La livraison est à tarif fixe de {{cadFlat}} CAD, gratuite pour les commandes de plus de {{cadFree}} CAD — c'est le montant facturé quelle que soit la devise affichée sur le site, puisque toutes les commandes sont facturées en CAD. Nous livrons vers {{shipsTo}}.",
+      "shippingBody": "Les commandes sont expédiées en {{min}} à {{max}} jours ouvrables. La livraison est à tarif fixe de {{cadFlat}} CAD, et gratuite pour les commandes de {{cadFree}} CAD ou plus. Toutes les commandes sont facturées en dollars canadiens. Nous livrons vers {{shipsTo}}.",
       "returnsBodyBefore": "Les articles non portés et en état d'origine peuvent être retournés dans les {{days}} jours suivant la livraison — voir la section",
-      "returnsBodyAfter": "pour savoir comment en démarrer un.",
+      "returnsBodyAfter": "pour savoir comment en démarrer un. Qui paie le renvoi se décide au cas par cas, et nous vous le disons avant tout envoi.",
       "discountCodesLabel": "Codes promo",
       "discountCodesBody": "Les codes obtenus sur le site sont à usage unique, expirent une heure après avoir été obtenus, et ne s'appliquent qu'à une première commande sur une adresse e-mail sans achat antérieur complété. Nous pouvons annuler un code ou une commande si nous estimons raisonnablement qu'il a été obtenu par un usage abusif du système plutôt que par un usage légitime.",
       "accountsLabel": "Comptes",
@@ -426,7 +520,18 @@
     "pleaseWait": "Veuillez patienter…",
     "yourOrders": "Vos commandes",
     "logOut": "Se déconnecter",
-    "accountTitle": "Compte"
+    "accountTitle": "Compte",
+    "status": {
+      "unpaid": "Pas encore payée",
+      "failed": "Un problème est survenu, nous nous en occupons",
+      "refunded": "Remboursée",
+      "pending": "Payée",
+      "submitted": "Payée, en attente de fabrication",
+      "in_production": "En fabrication",
+      "shipped": "En route",
+      "delivered": "Livrée",
+      "cancelled": "Annulée"
+    }
   },
   "verifyPurchase": {
     "title": "Vérifiez votre achat",
@@ -442,36 +547,62 @@
     "errorDiscordFailed": "Discord a refusé la connexion. Veuillez réessayer.",
     "errorMissingParams": "Une erreur est survenue au retour de Discord. Veuillez réessayer.",
     "errorGeneric": "Une erreur est survenue.",
-    "errorGenericRetry": "Une erreur est survenue. Veuillez réessayer."
+    "errorGenericRetry": "Une erreur est survenue. Veuillez réessayer.",
+    "errorAlreadyUsed": "Cette commande a déjà ouvert la porte une fois. Si ce n’était pas vous, écrivez-nous.",
+    "errorNotOpen": "Votre achat est confirmé, mais l’espace n’est pas encore ouvert. Revenez plus tard.",
+    "errorTooMany": "Trop de tentatives. Réessayez dans quelques minutes.",
+    "errorTooLate": "Le délai pour entrer avec cette commande est dépassé."
   },
   "meta": {
-    "homeTitle": "WITD — Éveille-toi dans le rêve",
+    "homeTitle": "Wake In The Dream | Streetwear philosophique et vêtements à motifs",
     "homeDescription": "Une marque de streetwear pour ceux qui choisissent de rester conscients à l'intérieur du rêve.",
-    "aboutTitle": "À propos — WITD",
+    "aboutTitle": "À propos | WITD",
     "aboutDescription": "L'idée derrière WITD, la livraison, les retours, et comment nous contacter.",
-    "accountTitle": "Compte — WITD",
-    "cartTitle": "Panier — WITD",
-    "checkoutTitle": "Commande — WITD",
-    "communityTitle": "Communauté — WITD",
-    "communityDescription": "L'espace communautaire WITD ouvre bientôt.",
-    "privacyTitle": "Politique de confidentialité — WITD",
+    "accountTitle": "Compte | WITD",
+    "cartTitle": "Panier | WITD",
+    "checkoutTitle": "Commande | WITD",
+    "communityTitle": "Communauté | WITD",
+    "communityDescription": "La communauté WITD : un espace pour celles et ceux qui prêtent plus d’attention à leur propre vie. Rejoignez la liste d’attente.",
+    "privacyTitle": "Politique de confidentialité | WITD",
     "privacyDescription": "Ce que WITD collecte lorsque vous utilisez wakeinthedream.com, pourquoi, et avec qui c'est partagé.",
-    "termsTitle": "Conditions d'utilisation — WITD",
+    "termsTitle": "Conditions d'utilisation | WITD",
     "termsDescription": "Les conditions qui s'appliquent lorsque vous passez une commande ou utilisez wakeinthedream.com.",
-    "notFoundTitle": "Page introuvable — WITD",
-    "orderConfirmedTitle": "Commande confirmée — WITD",
-    "searchTitleWithQuery": "« {{query}} » — Recherche — WITD",
-    "searchTitle": "Recherche — WITD",
-    "shopTitle": "Boutique — WITD",
+    "notFoundTitle": "Page introuvable | WITD",
+    "orderConfirmedTitle": "Commande confirmée | WITD",
+    "searchTitleWithQuery": "« {{query}} » — Recherche | WITD",
+    "searchTitle": "Recherche | WITD",
+    "shopTitle": "Boutique : hoodies, t-shirts à motifs et streetwear | WITD",
     "shopDescription": "T-shirts, sweats à capuche, joggings et accessoires pour ceux qui sont éveillés dans le rêve.",
-    "verifyPurchaseTitle": "Vérifiez votre achat — WITD",
-    "meaningTitle": "Par sens — WITD",
+    "verifyPurchaseTitle": "Vérifiez votre achat | WITD",
+    "meaningTitle": "Par sens | WITD",
     "meaningDescription": "Éveil, liberté, temps, illusion, unité. Trouvez les pièces WITD par l'idée dont elles sont nées.",
-    "discoverTitle": "Trouvez votre pièce — WITD",
-    "discoverDescription": "Six questions courtes qui mènent à une idée et à trois pièces qui en sont nées.",
-    "helpTitle": "Aide — WITD",
+    "discoverTitle": "Trouvez votre pièce | WITD",
+    "discoverDescription": "Sept questions courtes qui mènent à une idée et aux pièces qui en sont nées.",
+    "helpTitle": "Aide | WITD",
     "helpDescription": "Livraison, retours, paiement, tailles et entretien pour vos commandes WITD.",
-    "wishlistTitle": "Favoris — WITD"
+    "wishlistTitle": "Favoris | WITD",
+    "newDropTitle": "Nouveautés : les dernières pièces WITD | WITD",
+    "newDropDescription": "Les dernières pièces WITD : hoodies, t-shirts à motifs et accessoires, chacun né d’une idée.",
+    "themeTitle": "{{name}} : vêtements par idée | WITD",
+    "product": {
+      "plain": "{{name}} | Wake In The Dream",
+      "tee": "{{name}}, t-shirt à motif | Wake In The Dream",
+      "hoodie": "{{name}}, hoodie à motif | Wake In The Dream",
+      "heavyHoodie": "{{name}}, hoodie épais {{gsm}} g/m² | WITD"
+    },
+    "categoryTitle": {
+      "t-shirts": "T-shirts à motifs porteurs de sens | WITD",
+      "hoodies": "Hoodies à motifs, jusqu’à 500 g/m² | WITD",
+      "sweatpants": "Pantalons de jogging avec le symbole WITD | WITD",
+      "accessories": "Casquettes, chapeaux et bonnets | WITD"
+    },
+    "categoryDescription": {
+      "t-shirts": "T-shirts à motifs WITD. Chaque imprimé part d’une idée : éveil, liberté, temps, illusion, unité.",
+      "hoodies": "Hoodies à motifs WITD, souvent avec le dessin dans le dos. Grammage et composition sur chaque page.",
+      "sweatpants": "Pantalons de jogging WITD, un petit symbole et rien de plus. Tailles, tissu et entretien sur chaque page.",
+      "accessories": "Casquettes, chapeaux et bonnets au symbole WITD."
+    },
+    "reviewTitle": "Écrire un avis | WITD"
   },
   "footer": {
     "tagline": "Éveillez-vous dans le rêve. Des vêtements pour ceux qui choisissent de rester conscients à l'intérieur.",
@@ -497,7 +628,8 @@
   "meaning": {
     "question": "En quoi croyez-vous ?",
     "intro": "Chaque pièce part d'une idée. Choisissez celle que vous reconnaissez et voyez ce qu'elle a donné.",
-    "all": "Tous les sens"
+    "all": "Tous les sens",
+    "related": "Proches de cette idée"
   },
   "wishlist": {
     "title": "Favoris",
@@ -517,7 +649,11 @@
     "open": "Voir en plein écran",
     "openNamed": "Voir en plein écran : {{name}}",
     "viewer": "Photos du produit",
-    "views": "Choisir une photo"
+    "views": "Choisir une photo",
+    "viewArtwork": "Voir le dessin",
+    "artworkViewer": "Le dessin",
+    "backToGarment": "Revenir au vêtement",
+    "reads": "On y lit : « {{words}} »"
   },
   "quiz": {
     "title": "Quelle pièce est la vôtre ?",
@@ -537,7 +673,6 @@
     "copyLink": "Copier le lien",
     "moreApps": "D'autres applis",
     "pictureSaved": "Image enregistrée. Ajoutez-la à votre story ou à votre publication.",
-    "shareQuestion": "Et la tienne ?",
     "linkCopied": "Lien copié",
     "retake": "Recommencer",
     "alsoPieces": "Toutes les autres pièces : {{name}}",
@@ -612,6 +747,55 @@
         "c": "Ce qu'ils croient, et comment cela façonne leur journée.",
         "d": "Ce à quoi ils passent leur temps."
       }
+    },
+    "alsoIdeas": "Cette pièce porte aussi :",
+    "formats": {
+      "label": "Format de l’image",
+      "story": "Story",
+      "portrait": "Portrait",
+      "square": "Carré"
+    },
+    "iAm": {
+      "awakening": {
+        "name": "Je me réveille.",
+        "line": "Personne ne pouvait me le dire. C'était à moi de le voir."
+      },
+      "freedom": {
+        "name": "Je suis libre.",
+        "line": "Certains murs étaient seulement dessinés au sol."
+      },
+      "time": {
+        "name": "Je suis ici.",
+        "line": "Aucune autre minute ne peut servir."
+      },
+      "illusion": {
+        "name": "Je regarde deux fois.",
+        "line": "Je vérifie ce qui fait tenir l'image."
+      },
+      "unity": {
+        "name": "Je suis toi.",
+        "line": "Plus je regarde, plus la ligne entre nous s'efface."
+      },
+      "choice": {
+        "name": "Je choisis.",
+        "line": "Mieux vaut mon erreur qu'une vie empruntée."
+      },
+      "transformation": {
+        "name": "Je deviens.",
+        "line": "Ne me cherche pas là où j'étais l'an dernier."
+      },
+      "observer": {
+        "name": "J'observe.",
+        "line": "Je regarde d'abord. Je parle ensuite."
+      },
+      "consciousness": {
+        "name": "Je suis ce que je remarque.",
+        "line": "Ce que je crois devient mon monde."
+      },
+      "balance": {
+        "name": "Je suis les deux.",
+        "line": "Je n'ai pas à choisir un camp pour tenir debout."
+      }
     }
   },
   "help": {
@@ -676,6 +860,26 @@
       "care": {
         "q": "Comment le laver ?",
         "a": "Cela dépend de la pièce. Ouvrez Matière & Entretien sur sa page produit."
+      },
+      "transit": {
+        "q": "Combien de temps prend la livraison ?",
+        "a": "D'abord nous fabriquons votre pièce, en {{min}} à {{max}} jours ouvrables, puis le transporteur prend le relais. À partir de là, selon notre partenaire d'impression : environ {{us}} jours aux États-Unis ; au Canada, {{caLight}} jours pour les t-shirts et accessoires et {{caHeavy}} pour les hoodies et joggings ; en Europe, {{euLight}} et {{euHeavy}} jours. Ce sont des estimations, pas des promesses : les fêtes et la douane peuvent allonger le délai."
+      },
+      "customs": {
+        "q": "Devrai-je payer des droits de douane ?",
+        "a": "C'est possible. Selon votre pays et le lieu d'impression de votre pièce, la douane peut réclamer des droits ou une taxe à l'arrivée. Ils ne sont pas compris dans notre prix : votre pays les fixe et le transporteur les perçoit."
+      },
+      "postage": {
+        "q": "Qui paie le renvoi ?",
+        "a": "Cela dépend de ce qui s'est passé, nous en décidons donc au cas par cas. Écrivez-nous avant d'envoyer quoi que ce soit : nous étudions votre situation et vous disons où renvoyer la pièce et qui prend en charge les frais. Vous le saurez avant de vous décider."
+      },
+      "exchange": {
+        "q": "Puis-je l'échanger contre une autre taille ?",
+        "a": "Écrivez à {{email}} dans les {{days}} jours suivant la livraison, avec votre numéro de commande et la taille voulue. Chaque pièce est faite à la commande, l'échange n'est donc pas automatique : nous étudions votre demande et vous disons ce que nous pouvons faire."
+      },
+      "refund": {
+        "q": "Quand serai-je remboursé ?",
+        "a": "Une fois le remboursement accepté, il revient sur la carte utilisée pour le paiement. Le délai dépend ensuite de votre banque, en général 5 à 10 jours ouvrables."
       }
     }
   },
@@ -737,7 +941,9 @@
       "meshBack": "Arrière en filet",
       "snapback": "Fermeture à pression réglable",
       "hypoallergenic": "Fil hypoallergénique",
-      "beanieLength": "30 cm (12 po) de long"
+      "beanieLength": "30 cm (12 po) de long",
+      "droppedShoulders": "Épaules tombantes",
+      "ribbedCollar": "Col en bord-côte"
     }
   },
   "colorFamilies": {
@@ -807,5 +1013,78 @@
       "body": "Deux contraires qui ont besoin l'un de l'autre pour tenir debout.",
       "result": "Vous ne vous pressez pas de choisir un camp. Ces pièces tiennent deux choses à la fois."
     }
+  },
+  "sizeGuide": {
+    "fit": {
+      "unisex": "Unisexe, taille normalement. Prenez votre taille habituelle.",
+      "relaxed": "Unisexe, coupe décontractée. Comparez les mesures ci-dessous avec un sweat que vous aimez.",
+      "european": "Unisexe, tailles européennes. Si vous achetez d'habitude en tailles américaines ou canadiennes, le fabricant conseille une taille au-dessus. Vérifiez les mesures ci-dessous avant de choisir.",
+      "oversized": "Coupe ample et droite, épaules tombantes. Pour un tombé plus ajusté, prenez une taille en dessous.",
+      "oversizedEuropean": "Coupe oversize, épaules tombantes, en tailles européennes. Choisissez d'après les mesures ci-dessous plutôt que d'après votre lettre habituelle.",
+      "oversizedMeasured": "Coupe ample et droite, épaules tombantes. Choisissez d'après votre tour de poitrine ci-dessous : l'ampleur est déjà dans la coupe."
+    },
+    "units": "Mesures en",
+    "body": "Votre corps",
+    "garment": "Le vêtement, posé à plat",
+    "garmentHint": "Posez à plat un vêtement que vous aimez, mesurez-le de la même façon et comparez.",
+    "diagram": "Où chaque mesure est prise",
+    "selected": "la taille choisie",
+    "measure": {
+      "chest": "Poitrine",
+      "waist": "Taille",
+      "head": "Tête",
+      "width": "Largeur",
+      "length": "Longueur",
+      "sleeveNeck": "Manche",
+      "sleeveShoulder": "Manche",
+      "waistFlat": "Ceinture",
+      "inseam": "Entrejambe"
+    },
+    "how": {
+      "chest": "Mesurez le tour de poitrine à l'endroit le plus fort, le mètre bien à l'horizontale.",
+      "waist": "Mesurez votre tour de taille, juste au-dessus des hanches.",
+      "head": "Mesurez votre tour de tête, juste au-dessus des oreilles.",
+      "width": "en travers de la poitrine, d'une aisselle à l'autre",
+      "length": "du haut de l'épaule, près du col, jusqu'en bas",
+      "sleeveNeck": "du milieu de la nuque, par-dessus l'épaule, jusqu'au poignet",
+      "sleeveShoulder": "de la couture d'épaule au bout de la manche",
+      "waistFlat": "en travers de la ceinture, sans l'étirer. Doublez pour obtenir le tour complet.",
+      "inseam": "de la couture d'entrejambe au bas de la jambe"
+    },
+    "bodyUnverified": "Les mesures corporelles données par le fabricant pour ce sweat se contredisent, nous ne les affichons donc pas. Choisissez d'après le vêtement lui-même.",
+    "missing": "Nous n'avons pas encore de mesures confirmées pour {{sizes}}. Écrivez à {{email}} avant de commander.",
+    "unknown": "Les mesures de cette pièce ne sont pas encore confirmées. Écrivez à {{email}} et nous vous aiderons à choisir.",
+    "tolerance": "Mesures fournies par le fabricant. Une pièce finie peut différer de {{amount}} au maximum."
+  },
+  "newDrop": {
+    "number": "Drop {{number}}",
+    "newestBody": "Les pièces les plus récentes, en commençant par la dernière.",
+    "pieces": "Les pièces",
+    "photos": "Photos du drop",
+    "photoAlt": "{{title}}, photo {{number}}",
+    "themes": "Les idées derrière",
+    "previous": "Autres drops",
+    "seeAll": "Tout voir, du plus récent au plus ancien",
+    "metaTitle": "{{title}} | WITD"
+  },
+  "serverMessages": {
+    "unknown": "Une erreur s'est produite. Réessayez.",
+    "unreachable": "Le serveur ne répond pas. Vérifiez votre connexion et réessayez.",
+    "tooMany": "Trop d'essais. Patientez quelques minutes, puis réessayez.",
+    "accountsClosed": "Les comptes ne sont pas encore disponibles.",
+    "passwordShort": "Saisissez votre e-mail et un mot de passe d'au moins 8 caractères.",
+    "accountExists": "Un compte existe déjà avec cet e-mail. Essayez de vous connecter.",
+    "emailNotSent": "Nous n'avons pas pu envoyer l'e-mail de vérification. Réessayez.",
+    "noAccount": "Aucun compte trouvé pour cet e-mail.",
+    "codeExpired": "Ce code a expiré. Demandez-en un nouveau.",
+    "codeLocked": "Trop d'essais incorrects. Demandez un nouveau code.",
+    "codeWrong": "Ce code n'est pas le bon.",
+    "alreadyVerified": "Ce compte est déjà vérifié.",
+    "waitForCode": "Patientez un instant avant de demander un autre code.",
+    "loginWrong": "E-mail ou mot de passe incorrect.",
+    "ageWrong": "L'âge doit être un nombre entier entre 1 et 120.",
+    "orderClosed": "Cette commande est déjà payée ou ne peut plus l'être.",
+    "orderOutdated": "Cette commande n'est plus à jour. Ajoutez de nouveau les pièces au panier pour commander.",
+    "orderPaid": "Cette commande est déjà payée. Actualisez votre historique dans un instant."
   }
 }

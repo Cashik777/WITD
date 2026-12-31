@@ -1,7 +1,8 @@
 import { useParams, Navigate, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import type { Product } from '@/types/product'
-import { track } from '@/lib/track'
+import { track, trackEvent } from '@/lib/track'
+import { adEvent } from '@/lib/adEvents'
 import { LL } from '@/components/LL'
 import { useLocale } from '@/hooks/useLocale'
 import { useProducts } from '@/hooks/useProducts'
@@ -17,8 +18,12 @@ import { useProductPurchase } from '@/hooks/useProductPurchase'
 import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { localizedProductText } from '@/lib/productText'
 import { useCategoryLabel, useFilterLabels } from '@/hooks/useFilterLabels'
-import { galleryPhotos } from '@/lib/productPhotos'
+import { colorSwatch } from '@/lib/colorSwatch'
+import { artworkPhoto, galleryPhotos } from '@/lib/productPhotos'
+import { artworkFiles } from '@/lib/artwork'
 import { slugify } from '@/lib/catalogUrl'
+import { garmentSpec } from '@/lib/garmentSpecs'
+import { productTitleKey } from '@/lib/seoTitle'
 import { ProductsLoadError } from '@/components/ProductGrid'
 
 // ProductGrid is a 4-column grid at desktop width (2 on mobile, 3 on
@@ -66,10 +71,16 @@ export default function ProductDetail() {
   const { t, path, locale } = useLocale()
   const categoryLabel = useCategoryLabel()
   const localized = product ? localizedProductText(product, locale) : undefined
-  useDocumentMeta(localized ? `${localized.name} — WITD` : 'WITD', localized?.description)
+  const gsm = product && garmentSpec(product)?.gsm
+  useDocumentMeta(
+    product && localized ? t(`meta.product.${productTitleKey(product, gsm)}`, { name: localized.name, gsm }) : 'WITD',
+    localized?.description
+  )
 
   useEffect(() => {
-    if (product) track('product_view', product.id)
+    if (!product) return
+    track('product_view', product.id)
+    adEvent('view_item', [{ id: product.id, quantity: 1, price: product.price }])
     // Only re-fire when the viewed product actually changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product?.id])
@@ -79,6 +90,11 @@ export default function ProductDetail() {
   // link, a new tab, a page refresh). Anywhere else, the person navigated
   // here from somewhere in the app, so take them back to exactly that
   // rather than always landing on the shop/category page.
+  const openGuide = () => {
+    setGuideOpen(true)
+    trackEvent('size_guide_open')
+  }
+
   const goBack = () => {
     if (location.key === 'default') {
       navigate(path('/shop'))
@@ -105,7 +121,7 @@ export default function ProductDetail() {
 
   return (
     <div className="max-w-content mx-auto px-5 md:px-8 pt-5 md:pt-6 pb-8 md:pb-12">
-      <nav aria-label={t('product.breadcrumb')} className="text-xs text-mist mb-3 md:mb-4 flex items-center min-w-0 [&_a]:py-2">
+      <nav aria-label={t('product.breadcrumb')} className="text-xs text-mist mb-3 md:mb-4 flex items-center min-w-0 [&_a]:py-2 [&_a]:shrink-0 [&_a]:whitespace-nowrap">
         <button
           onClick={goBack}
           aria-label={t('product.goBack')}
@@ -130,15 +146,18 @@ export default function ProductDetail() {
         <ProductGallery
           art={product}
           photos={galleryPhotos(product, purchase.color)}
+          artwork={artworkPhoto(product, purchase.color)?.base}
+          prints={artworkFiles(product)}
+          ground={purchase.color ? [colorSwatch[purchase.color]].flat()[0] : undefined}
           name={productName}
           colorName={purchase.color ? colorLabel(purchase.color) : ''}
         />
-        <ProductInfo product={product} purchase={purchase} onOpenGuide={() => setGuideOpen(true)} />
+        <ProductInfo product={product} purchase={purchase} onOpenGuide={openGuide} />
       </div>
 
       <ProductStory product={product} color={purchase.color} />
 
-      <SizeGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} slug={product.slug} category={product.category} />
+      <SizeGuideModal open={guideOpen} onClose={() => setGuideOpen(false)} product={product} selected={purchase.size} />
 
       <StickyMobileBuyBar product={product} purchase={purchase} />
 

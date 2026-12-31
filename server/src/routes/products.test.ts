@@ -80,3 +80,16 @@ describe('GET /products/by-collection/:collection', () => {
     expect(res.body.products).toHaveLength(1)
   })
 })
+
+describe('GET /api/products?view=storefront', () => {
+  it('sends the texts of one language only', async () => {
+    productRepository.findAll.mockResolvedValue([fakeProduct({ translations: { fr: { name: 'Essai' }, de: { name: 'Probe' } } })])
+    const app = await buildApp()
+    const texts = async (query: string) => (await request(app).get(`/api/products?view=storefront${query}`)).body.products[0].translations
+    expect(await texts('&lang=fr')).toEqual({ fr: { name: 'Essai' } })
+    expect(await texts('&lang=en')).toEqual({})
+    expect(await texts('&lang=es')).toEqual({})
+    // Pages opened before this existed ask without a language.
+    expect(await texts('')).toEqual({ fr: { name: 'Essai' }, de: { name: 'Probe' } })
+  })
+})

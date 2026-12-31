@@ -54,7 +54,10 @@ export function Catalog({ products, basePath, pathCategory, lockedGroups = [], l
         search,
         {
           category: [...new Set([...categoryNames.slice(1), ...products.map((p) => p.category)])],
-          collection: ['New Drop', 'Bestsellers', 'Limited', ...products.map((p) => p.collection)],
+          collection: [
+            ...['New Drop', 'Bestsellers', 'Limited', 'Essentials', 'Signature', 'Heavyweight', 'Embroidered'],
+            ...products.map((p) => p.collection),
+          ],
           theme: THEMES,
           color: COLOR_FAMILIES,
         },
@@ -99,7 +102,8 @@ export function Catalog({ products, basePath, pathCategory, lockedGroups = [], l
   const tabs = categoryNames.filter((cat) => cat === 'All' || products.some((p) => p.category === cat))
   // A category picked in the tabs is already shown there, so it is not
   // repeated as a removable filter, and clearing the filters leaves it alone.
-  const inTabs = tabs.length > 2 && filters.category.length === 1 && tabs.includes(filters.category[0])
+  // The tabs come with the products; until then the filter would flash and make the page jump.
+  const inTabs = filters.category.length === 1 && (loading || (tabs.length > 2 && tabs.includes(filters.category[0])))
   const chips = groups
     .filter((group) => group !== 'category' || !inTabs)
     .flatMap((group) => filters[group].map((value) => ({ group, value })))
@@ -111,7 +115,7 @@ export function Catalog({ products, basePath, pathCategory, lockedGroups = [], l
 
   return (
     <div>
-      <div className="min-h-[46px]">
+      <div className="min-h-[52px] md:min-h-[46px]">
         {!loading && tabs.length > 2 && (
           <CategoryTabs
             categories={tabs.map((cat) => ({
@@ -193,7 +197,7 @@ export function Catalog({ products, basePath, pathCategory, lockedGroups = [], l
       <div
         ref={gridRef}
         tabIndex={-1}
-        className="mt-8 lg:mt-10 grid lg:grid-cols-[220px_minmax(0,1fr)] gap-12 scroll-mt-32 outline-none"
+        className="mt-8 lg:mt-10 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)] gap-12 scroll-mt-32 outline-none"
       >
         <aside className="hidden lg:block" aria-label={t('filters.filter')}>
           {!loading && <FilterPanel products={products} filters={filters} groups={groups} toggleFilter={toggleFilter} />}

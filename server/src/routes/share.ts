@@ -1,6 +1,7 @@
 import { productRepository } from '../data/productsDb.js'
 import { asyncRouter } from '../lib/asyncRouter.js'
 import { garmentPicture, leadPhoto, linkCard } from '../lib/sharePicture.js'
+import { withFeaturedColor } from '../lib/merchandising.js'
 import { loadMerchandising } from './merchandising.js'
 
 const MAKERS = {
@@ -17,8 +18,10 @@ export function createShareRouter(distPath: string) {
 
   router.get('/share/:slug/:file', async (req, res) => {
     const maker = Object.hasOwn(MAKERS, req.params.file) && MAKERS[req.params.file as keyof typeof MAKERS]
-    const product = maker && (await productRepository.findBySlug(req.params.slug))
-    const base = product && product.visibility !== 'unlisted' && leadPhoto(product, await loadMerchandising())
+    const merchandising = await loadMerchandising()
+    const found = maker && (await productRepository.findBySlug(req.params.slug))
+    const product = found && withFeaturedColor(found, merchandising)
+    const base = product && product.visibility !== 'unlisted' && leadPhoto(product, merchandising)
     if (!maker || !base) return res.status(404).end()
 
     const key = `${req.params.file} ${base}`

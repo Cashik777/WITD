@@ -120,10 +120,36 @@ export async function uploadProductImage(buffer: Buffer): Promise<string> {
   return `${PUBLIC_URL}/uploads/${name}`
 }
 
+// A short product video, stored as it was sent. What it is, is read from the
+// file itself: a name or a type can say anything.
+export async function uploadProductVideo(buffer: Buffer): Promise<string | null> {
+  if (!client || !BUCKET || !PUBLIC_URL) throw new Error('R2 is not configured.')
+  const kind =
+    buffer.subarray(4, 8).toString('latin1') === 'ftyp' ? 'mp4' : buffer.readUInt32BE(0) === 0x1a45dfa3 ? 'webm' : null
+  if (!kind) return null
+  const key = `uploads/${randomUUID()}.${kind}`
+  await client.send(
+    new PutObjectCommand({ Bucket: BUCKET, Key: key, Body: buffer, ContentType: `video/${kind}`, CacheControl: 'public, max-age=31536000, immutable' })
+  )
+  return `${PUBLIC_URL}/${key}`
+}
+
 const outlineKey = (id: string) => `uploads/${id}-outline.webp`
 
 export async function fetchOutline(id: string): Promise<Buffer | null> {
   if (!PUBLIC_URL) return null
   const res = await fetch(`${PUBLIC_URL}/${outlineKey(id)}`, { signal: AbortSignal.timeout(8000) })
   return res.ok ? Buffer.from(await res.arrayBuffer()) : null
+}
+
+export function uploadedPhotoUrl(name: string, size: string): string | null {
+  return PUBLIC_URL ? `${PUBLIC_URL}/uploads/${name}-${size}.jpg` : null
+}
+
+export async function fetchUploadedPhoto(name: string, size: string): Promise<Buffer> {
+  const address = uploadedPhotoUrl(name, size)
+  if (!address) throw new Error('R2 is not configured.')
+  const res = await fetch(address, { signal: AbortSignal.timeout(8000) })
+  if (!res.ok) throw new Error(`Photo storage answered ${res.status}`)
+  return Buffer.from(await res.arrayBuffer())
 }

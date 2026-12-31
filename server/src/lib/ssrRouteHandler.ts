@@ -5,16 +5,24 @@ import { productRepository } from '../data/productsDb.js'
 import type { Product } from '../models/Product.js'
 import {
   breadcrumbJsonLd,
+  itemListJsonLd,
+  localizedProductText,
+  productImageUrl,
   renderGenericPageMeta,
   renderProductMeta,
   websiteJsonLd,
   SITE_URL,
   type Locale,
+  type PageMeta,
+  type PlainContent,
 } from './ssrHtml.js'
-import { STATIC_PAGE_SEO, categorySlug, localizedUrl, seoStrings } from './seo.js'
+import { STATIC_PAGE_SEO, categorySlug, localizedUrl, pieces, productTitle, seoStrings, themesOf, type SeoStrings } from './seo.js'
+import { productFirstPaint, shopFirstPaint, type FirstPhoto } from './firstPaint.js'
+import { photoFile } from './photoFile.js'
 import { wrapAsync } from './asyncRouter.js'
+import { averageRating, reviewRepository } from '../data/reviewsDb.js'
 import { loadMerchandising } from '../routes/merchandising.js'
-import type { Merchandising } from './merchandising.js'
+import { publicMerchandising, withFeaturedColor, type Merchandising } from './merchandising.js'
 
 // The homepage's largest picture, announced in the HTML so the browser starts
 // on it before any script has run. Widths and `imagesizes` must match
@@ -38,17 +46,80 @@ const CARD_PHOTO = {
   files: ['400x500', '600x750'],
   sizes: '(min-width: 1440px) 330px, (min-width: 1024px) 24vw, (min-width: 768px) 32vw, 48vw',
 }
-function photoPreload(product: Product | undefined, { backFirst }: Merchandising, { files, sizes }: typeof CARD_PHOTO, color?: string) {
+function firstPhoto(product: Product | undefined, { backFirst }: Merchandising, { files, sizes }: typeof CARD_PHOTO, color?: string): FirstPhoto | undefined {
   if (!product) return undefined
   const shown = color && product.colors.includes(color) ? color : product.colors[0]
   const photos = (shown && product.imagesByColor[shown]) || product.images
   const lead = backFirst.includes(product.slug) ? (photos[1] ?? photos[0]) : photos[0]
   if (!lead || /["<>\s]/.test(lead)) return undefined
-  const srcset = files.map((size) => `${lead}-${size}.jpg ${parseInt(size)}w`).join(', ')
-  return `<link rel="preload" as="image" fetchpriority="high" href="${lead}-${files[files.length - 1]}.jpg" imagesrcset="${srcset}" imagesizes="${sizes}" />`
+  return { lead, sizes, srcset: files.map((size) => `${photoFile(lead, size)} ${parseInt(size)}w`).join(', ') }
 }
+// A phone starts with a smaller file (firstPaint.ts), and this one must not
+// compete with it.
+const FOR_WIDE_SCREENS = ' media="(min-width: 768px)"'
+function photoPreload(photo: FirstPhoto | undefined, media: string): string | undefined {
+  if (!photo) return undefined
+  const { lead, srcset, sizes } = photo
+  const largest = srcset.split(', ').pop()!.split(' ')[0]
+  return lead && `<link rel="preload" as="image" fetchpriority="high" href="${largest}" imagesrcset="${srcset}" imagesizes="${sizes}"${media} />`
+}
+// Every page a search engine may show, for the link list below.
+function siteLinks(seo: SeoStrings | null, locale: Locale): PlainContent['links'] {
+  const nav = seo?.nav ?? {}
+  return [
+    { name: 'WITD', url: localizedUrl('/', locale) },
+    ...(['shop', 'newDrop', 'meaning', 'about', 'help'] as const)
+      .filter((key) => nav[key])
+      .map((key) => ({ name: nav[key], url: localizedUrl(key === 'newDrop' ? '/new-drop' : `/${key}`, locale) })),
+    ...Object.entries(seo?.categories ?? {}).map(([name, label]) => ({
+      name: label,
+      url: localizedUrl(`/shop/${categorySlug(name)}`, locale),
+    })),
+  ]
+}
+
+// What a listing page lists, for search engines and for reading without
+// scripts. Order and choice follow the shop's own settings. Early-access
+// pieces are never in it.
+async function listing(
+  locale: Locale,
+  seo: SeoStrings | null,
+  heading: string,
+  text: string | undefined,
+  choose: (products: Product[], m: Merchandising) => Product[]
+): Promise<Pick<PageMeta, 'plain'> & { itemList: unknown[] }> {
+  try {
+    const m = await loadMerchandising()
+    const place = new Map((m.catalogOrder ?? []).map((slug, i) => [slug, i]))
+    const open = (await productRepository.findAll())
+      .filter((p) => p.visibility !== 'unlisted')
+      .sort((a, b) => (place.get(a.slug) ?? 999) - (place.get(b.slug) ?? 999))
+    const items = choose(open, m).map((p) => ({
+      name: localizedProductText(p, locale).name,
+      url: localizedUrl(`/product/${encodeURIComponent(p.slug)}`, locale),
+      note: `CA$${p.price}`,
+    }))
+    return {
+      plain: { heading, text, links: [...items, ...siteLinks(seo, locale)] },
+      itemList: items.length > 0 ? [itemListJsonLd(items)] : [],
+    }
+  } catch (err) {
+    // The page itself works without it.
+    console.error('Could not list products for a page', err)
+    return { plain: { heading, text, links: siteLinks(seo, locale) }, itemList: [] }
+  }
+}
+const newest = (products: Product[]) => [...products].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 12)
+const bySlugs = (products: Product[], slugs: string[]) =>
+  slugs.map((slug) => products.find((p) => p.slug === slug)).filter((p): p is Product => Boolean(p))
+
+// The two things a page gets from its first photo.
+function opening(photo: FirstPhoto | undefined, paint: (photo: FirstPhoto) => string | undefined): Pick<PageMeta, 'headHtml' | 'firstPaint'> {
+  return { headHtml: photoPreload(photo, FOR_WIDE_SCREENS), firstPaint: photo && paint(photo) }
+}
+
 // Only the unfiltered first page opens on a card that is known in advance.
-async function shopPreload(req: Request, category?: string): Promise<string | undefined> {
+async function shopPhoto(req: Request, category?: string): Promise<FirstPhoto | undefined> {
   if (Object.keys(req.query).length > 0) return undefined
   try {
     const merchandising = await loadMerchandising()
@@ -56,7 +127,7 @@ async function shopPreload(req: Request, category?: string): Promise<string | un
     const first = merchandising.catalogOrder
       .map((slug) => products.find((p) => p.slug === slug))
       .find((p) => p && (!category || p.category === category))
-    return photoPreload(first, merchandising, CARD_PHOTO)
+    return firstPhoto(first && withFeaturedColor(first, merchandising), merchandising, CARD_PHOTO)
   } catch (err) {
     // A hint is never worth an error page.
     console.error('Could not pick a photo to preload', err)
@@ -121,20 +192,48 @@ export function createSsrCatchAllHandler(distPath: string) {
     if (segments.length <= 1) {
       const page = STATIC_PAGE_SEO[segments[0] ?? '']
       if (page) {
+        const segment = segments[0] ?? ''
+        const title = seo?.meta[page.titleKey]
+        const description = page.descriptionKey ? seo?.meta[page.descriptionKey] : undefined
+        const nav = seo?.nav ?? {}
+        const list =
+          segment === 'shop'
+            ? await listing(locale, seo, nav.shop ?? 'WITD', description, (all) => all)
+            : segment === 'new-drop'
+              ? await listing(locale, seo, nav.newDrop ?? 'WITD', description, (all, m) => {
+                  const drop = publicMerchandising(m).drops?.[0]
+                  return drop ? bySlugs(all, drop.products) : newest(all)
+                })
+              : null
         return res.send(
           renderGenericPageMeta(distPath, canonicalUrl, {
-            title: seo?.meta[page.titleKey],
-            description: page.descriptionKey ? seo?.meta[page.descriptionKey] : undefined,
+            title,
+            description,
             locale,
             noindex: page.noindex,
             barePath: rest,
-            jsonLd: segments.length === 0 ? [websiteJsonLd()] : undefined,
-            headHtml:
-              segments.length === 0
-                ? await heroPreload(distPath)
-                : segments[0] === 'shop'
-                  ? await shopPreload(req)
-                  : undefined,
+            jsonLd: segments.length === 0 ? [websiteJsonLd()] : list?.itemList,
+            plain:
+              list?.plain ??
+              (page.noindex
+                ? undefined
+                : {
+                    heading: title ?? 'WITD',
+                    text: description,
+                    links: [
+                      ...siteLinks(seo, locale),
+                      ...(segment === 'meaning'
+                        ? Object.entries(seo?.themes ?? {}).map(([id, th]) => ({
+                            name: th.name,
+                            url: localizedUrl(`/meaning/${id}`, locale),
+                            note: th.body,
+                          }))
+                        : []),
+                    ],
+                  }),
+            ...(segments.length === 0 && { headHtml: await heroPreload(distPath) }),
+            ...(segment === 'shop' &&
+              opening(await shopPhoto(req), (photo) => seo?.shop && shopFirstPaint(photo, distPath, seo.shop.title, seo.shop.subtitle))),
           }),
         )
       }
@@ -144,20 +243,25 @@ export function createSsrCatchAllHandler(distPath: string) {
     // listing rather than an error, so it is kept out of search results.
     if (segments.length === 2 && segments[0] === 'shop') {
       const known = Object.entries(seo?.categories ?? {}).find(([name]) => categorySlug(name) === segments[1])
+      const description = seo?.meta.categoryDescription?.[segments[1]] ?? seo?.meta.shopDescription
+      const list = known && (await listing(locale, seo, known[1], description, (all) => all.filter((p) => p.category === known[0])))
       return res.send(
         renderGenericPageMeta(distPath, canonicalUrl, {
-          title: known ? `${known[1]} — WITD` : seo?.meta.shopTitle,
-          description: seo?.meta.shopDescription,
+          title: known ? (seo?.meta.categoryTitle?.[segments[1]] ?? `${known[1]} | WITD`) : seo?.meta.shopTitle,
+          description,
+          plain: list?.plain,
           locale,
           noindex: Boolean(seo) && !known,
           barePath: rest,
-          headHtml: known && (await shopPreload(req, known[0])),
-          jsonLd: known
+          ...(known &&
+            opening(await shopPhoto(req, known[0]), (photo) => seo?.shop && shopFirstPaint(photo, distPath, known[1], seo.shop.subtitle))),
+          jsonLd: list
             ? [
+                ...list.itemList,
                 breadcrumbJsonLd([
                   home,
-                  { name: seo!.meta.shopTitle.split(' — ')[0], url: localizedUrl('/shop', locale) },
-                  { name: known[1], url: canonicalUrl },
+                  { name: seo?.nav?.shop ?? 'Shop', url: localizedUrl('/shop', locale) },
+                  { name: known![1], url: canonicalUrl },
                 ]),
               ]
             : undefined,
@@ -169,17 +273,50 @@ export function createSsrCatchAllHandler(distPath: string) {
     if (segments.length === 2 && segments[0] === 'meaning') {
       const theme = seo?.themes[segments[1]]
       if (theme) {
+        const known = pieces(distPath)
+        const list = await listing(locale, seo, theme.name, theme.body, (all) =>
+          all.filter((p) => themesOf(p, known).includes(segments[1]))
+        )
         return res.send(
           renderGenericPageMeta(distPath, canonicalUrl, {
-            title: `${theme.name} — WITD`,
+            title: seo?.meta.themeTitle?.replace('{{name}}', () => theme.name) ?? `${theme.name} | WITD`,
             description: theme.body,
             locale,
             barePath: rest,
+            plain: list.plain,
             jsonLd: [
+              ...list.itemList,
               breadcrumbJsonLd([
                 home,
-                { name: seo!.meta.meaningTitle.split(' — ')[0], url: localizedUrl('/meaning', locale) },
+                { name: seo?.nav?.meaning ?? 'Meaning', url: localizedUrl('/meaning', locale) },
                 { name: theme.name, url: canonicalUrl },
+              ]),
+            ],
+          }),
+        )
+      }
+    }
+
+    // A published release. Drafts and unknown names are a real 404.
+    if (segments.length === 2 && segments[0] === 'new-drop') {
+      const drop = publicMerchandising(await loadMerchandising()).drops?.find((d) => d.slug === segments[1])
+      if (drop) {
+        // Its first paragraph says it all in one line; a search result has no room for more.
+        const text = (drop.manifesto[locale] || drop.manifesto.en)?.split(/\n{2,}/)[0] || seo?.meta.newDropDescription
+        const list = await listing(locale, seo, drop.title, text, (all) => bySlugs(all, drop.products))
+        return res.send(
+          renderGenericPageMeta(distPath, canonicalUrl, {
+            title: `${drop.title} | WITD`,
+            description: text,
+            locale,
+            barePath: rest,
+            plain: list.plain,
+            jsonLd: [
+              ...list.itemList,
+              breadcrumbJsonLd([
+                home,
+                { name: seo?.nav?.newDrop ?? 'New Drop', url: localizedUrl('/new-drop', locale) },
+                { name: drop.title, url: canonicalUrl },
               ]),
             ],
           }),
@@ -205,15 +342,33 @@ export function createSsrCatchAllHandler(distPath: string) {
       } catch {
         return res.status(400).sendFile(path.join(distPath, 'index.html'))
       }
-      const product = await productRepository.findBySlug(slug)
-      if (!product) {
+      const found = await productRepository.findBySlug(slug)
+      if (!found) {
         return res.status(404).sendFile(path.join(distPath, 'index.html'))
       }
+      const merchandising = await loadMerchandising()
+      const product = withFeaturedColor(found, merchandising)
       const categoryName = seo?.categories[product.category] ?? product.category
+      const local = localizedProductText(product, locale)
+      const lead = product.imagesByColor[product.colors[0]]?.[0] ?? product.images[0]
+      const photo = firstPhoto(product, merchandising, GALLERY_PHOTO, String(req.query.color ?? ''))
+      // The page must open even when the reviews can't be read.
+      const reviews = await reviewRepository.approved(product.id).catch(() => [])
       return res.send(
         renderProductMeta(distPath, product, locale, canonicalUrl, {
+          title: productTitle(product, local.name, pieces(distPath)[product.slug]?.gsm, seo?.meta.product),
+          noindex: product.visibility === 'unlisted',
+          plain: {
+            heading: local.name,
+            lines: [`CA$${product.price}`, categoryName, product.colors.join(', '), product.sizes.join(', ')].filter(Boolean),
+            text: local.description,
+            image: lead ? { url: productImageUrl(lead), alt: local.name } : undefined,
+            links: siteLinks(seo, locale),
+          },
           barePath: rest,
-          headHtml: photoPreload(product, await loadMerchandising(), GALLERY_PHOTO, String(req.query.color ?? '')),
+          rating: reviews.length > 0 ? { average: averageRating(reviews), count: reviews.length } : undefined,
+          headHtml: photoPreload(photo, FOR_WIDE_SCREENS),
+          firstPaint: photo && productFirstPaint(photo, distPath),
           jsonLd: [
             breadcrumbJsonLd([
               home,

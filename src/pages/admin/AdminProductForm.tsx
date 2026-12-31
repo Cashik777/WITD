@@ -252,7 +252,7 @@ export default function AdminProductForm() {
                   urlInputRef.current?.select()
                 }
               }}
-              className="px-3 py-1.5 text-[11px] tracking-widest uppercase border border-mist/40 text-mist hover:text-paper hover:border-paper/60 transition-colors whitespace-nowrap"
+              className="px-3 py-1.5 text-[12px] tracking-widest uppercase border border-mist/40 text-mist hover:text-paper hover:border-paper/60 transition-colors whitespace-nowrap"
             >
               {copied ? 'Copied' : 'Copy'}
             </button>
@@ -260,7 +260,7 @@ export default function AdminProductForm() {
               href={`/product/${form.slug}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-1.5 text-[11px] tracking-widest uppercase bg-paper text-black hover:bg-white transition-colors whitespace-nowrap"
+              className="px-3 py-1.5 text-[12px] tracking-widest uppercase bg-paper text-black hover:bg-white transition-colors whitespace-nowrap"
             >
               View
             </a>

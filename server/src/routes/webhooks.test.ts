@@ -21,6 +21,7 @@ const orderRepository = {
   findById: vi.fn(),
   findByTrackingNumber: vi.fn(),
   update: vi.fn(),
+  discordAccountOnlyFrom: vi.fn(),
 }
 vi.mock('../data/db.js', () => ({ orderRepository }))
 
@@ -51,6 +52,11 @@ vi.mock('../data/trafficDb.js', () => ({ trafficRepository }))
 vi.mock('../data/customersDb.js', () => ({
   customerRepository: { setVerificationEmailStatusByEmailId: vi.fn() },
 }))
+
+const removeMemberRole = vi.fn()
+vi.mock('../lib/discord.js', () => ({ isDiscordConfigured: true, removeMemberRole }))
+let endsWithRefund = false
+vi.mock('./merchandising.js', () => ({ loadMerchandising: async () => ({ communityAccess: { days: 0, endsWithRefund } }) }))
 
 let webhookRouter: express.Router
 
@@ -261,6 +267,28 @@ describe('POST /api/webhooks/stripe — checkout.session.completed idempotency',
     expect(res.status).toBe(200)
     expect(fulfillmentProvider.createOrder).not.toHaveBeenCalled()
     expect(orderRepository.update).toHaveBeenCalledWith('order-dup', { duplicatePaymentIntentIds: ['pi_second_charge'] })
+  })
+
+  it('takes community access back after a full refund, only when the owner chose that', async () => {
+    const app = buildApp()
+    orderRepository.findByPaymentIntentId.mockResolvedValue(fakeOrder({ paymentStatus: 'paid' }))
+    orderRepository.discordAccountOnlyFrom.mockResolvedValue('anna')
+    const refund = (id: string, refunded: boolean) =>
+      request(app)
+        .post('/api/webhooks/stripe')
+        .set('Content-Type', 'application/json')
+        .send(JSON.stringify({ id, type: 'charge.refunded', data: { object: { payment_intent: 'pi_1', refunded } } }))
+
+    endsWithRefund = false
+    await refund('evt_access_1', true)
+    endsWithRefund = true
+    await refund('evt_access_2', false)
+    expect(removeMemberRole).not.toHaveBeenCalled()
+
+    // Discord being down must not make the refund look unhandled.
+    removeMemberRole.mockRejectedValueOnce(new Error('down'))
+    expect((await refund('evt_access_3', true)).status).toBe(200)
+    expect(removeMemberRole).toHaveBeenCalledWith('anna')
   })
 
   it('never revives a refunded order when its original payment event is redelivered', async () => {

@@ -13,6 +13,10 @@ const COLLECTION_KEYS: Record<string, string> = {
   'New Drop': 'filters.collectionNewDrop',
   Bestsellers: 'filters.collectionBestsellers',
   Limited: 'filters.collectionLimited',
+  Essentials: 'filters.collectionEssentials',
+  Signature: 'filters.collectionSignature',
+  Heavyweight: 'filters.collectionHeavyweight',
+  Embroidered: 'filters.collectionEmbroidered',
 }
 const AVAILABILITY_KEYS: Record<string, string> = {
   in_stock: 'filters.availabilityInStock',
@@ -44,6 +48,8 @@ export function useFilterLabels() {
           return t(`themes.${value}.name`, { defaultValue: value })
         case 'color':
           return t(`colorFamilies.${value}`, { defaultValue: value })
+        case 'weight':
+          return t(`filters.weightClass.${value}`, { defaultValue: value })
         case 'price':
           return priceLabel(value)
         case 'collection':

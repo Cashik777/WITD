@@ -55,7 +55,7 @@ interface EmailCopy {
   confirmation: { subjectPrefix: string; docTitle: string; title: string; subtitle: string; footer: string }
   inProduction: { subjectPrefix: string; docTitle: string; title: string; subtitle: string; body: string }
   shipped: { subjectPrefix: string; docTitle: string; title: string; subtitle: string; body: (orderNumber: string) => string }
-  delivered: { subjectPrefix: string; docTitle: string; title: string; subtitle: string; body: string }
+  delivered: { subjectPrefix: string; docTitle: string; title: string; subtitle: string; body: string; review: string }
 }
 
 // Real UTF-8 characters throughout, not HTML entities — the subject line is
@@ -129,6 +129,7 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       title: 'Delivered',
       subtitle: 'It found you.',
       body: 'It found you. Keep this order number with your email on hand to verify the purchase for community access.',
+      review: 'Write a review',
     },
   },
   fr: {
@@ -195,6 +196,7 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       title: 'Livrée',
       subtitle: 'Elle vous a trouvé.',
       body: 'Elle vous a trouvé. Gardez ce numéro de commande avec votre e-mail à portée de main pour vérifier l’achat et accéder à la communauté.',
+      review: 'Écrire un avis',
     },
   },
   de: {
@@ -261,6 +263,7 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       title: 'Zugestellt',
       subtitle: 'Es hat Sie gefunden.',
       body: 'Es hat Sie gefunden. Halten Sie diese Bestellnummer zusammen mit Ihrer E-Mail bereit, um den Kauf für den Community-Zugang zu bestätigen.',
+      review: 'Bewertung schreiben',
     },
   },
   es: {
@@ -327,6 +330,7 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       title: 'Entregado',
       subtitle: 'Te encontró.',
       body: 'Te encontró. Ten a mano este número de pedido junto con tu correo para verificar la compra y acceder a la comunidad.',
+      review: 'Escribir una reseña',
     },
   },
 }
@@ -985,6 +989,7 @@ export async function sendDeliveredEmail(order: Order): Promise<void> {
   }
 
   const c = copyFor(order.locale)
+  const reviewUrl = `${SITE_URL}${order.locale === 'en' ? '' : `/${order.locale}`}/review?order=${encodeURIComponent(order.orderNumber)}`
 
   const bodyHtml = `
     ${renderSealBlock(c.shared.orderNo, order.orderNumber)}
@@ -1002,6 +1007,14 @@ export async function sendDeliveredEmail(order: Order): Promise<void> {
         <p style="margin: 0; font-family: ${sans}; font-size: 12px; line-height: 1.8; color: ${mist};">
           ${c.delivered.body}
         </p>
+      </td>
+    </tr>
+
+    <tr>
+      <td align="center" style="padding: 28px 36px 0;">
+        <a href="${reviewUrl}" style="display: inline-block; font-family: ${sans}; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: ${ink}; border: 1px solid ${mist}; padding: 14px 32px;">
+          ${c.delivered.review}
+        </a>
       </td>
     </tr>`
 

@@ -10,6 +10,8 @@ import { Backdrop } from '@/components/Backdrop'
 import { cardPhotos } from '@/lib/productPhotos'
 import { compositionFor, decorations, garmentSpec } from '@/lib/garmentSpecs'
 import { productThemes } from '@/lib/themes'
+import { weightClass } from '@/lib/collections'
+import { sizeChartFor } from '@/lib/sizeCharts'
 import { translateFit, translateMaterials, translateCare } from '@/lib/productSpecLabels'
 import type { useProductPurchase } from '@/hooks/useProductPurchase'
 import { SizeSelector } from './SizeSelector'
@@ -42,8 +44,9 @@ export function ProductInfo({ product, purchase, onOpenGuide }: ProductInfoProps
         <h1 className="font-display text-3xl md:text-5xl text-paper leading-tight text-balance">{name}</h1>
         <WishlistButton product={product} color={color} className="shrink-0 w-11 h-11 -mr-2.5 md:mt-1" />
       </div>
-      <p className="mt-2 text-xl text-paper">{formatPrice(product.price, 'CAD')}</p>
-      <p className="mt-4 md:mt-5 text-base text-paper/80 leading-relaxed max-w-prose">{description}</p>
+      <p className="mt-2 text-2xl text-paper">{formatPrice(product.price, 'CAD')}</p>
+      <KeyFacts product={product} color={color} />
+      <p className="mt-4 md:mt-5 text-base md:text-[17px] text-paper/85 leading-relaxed max-w-prose">{description}</p>
 
       {soldOut && <p className="mt-4 text-sm text-paper border border-line inline-block px-3 py-2">{t('product.soldOut')}</p>}
 
@@ -118,6 +121,32 @@ export function ProductInfo({ product, purchase, onOpenGuide }: ProductInfoProps
   )
 }
 
+// What it is made of, next to the price: for the chosen color, because the
+// same garment is a different blend in some of them.
+function KeyFacts({ product, color }: { product: Product; color: string | null }) {
+  const { t } = useLocale()
+  const spec = garmentSpec(product)
+  if (!spec) return null
+  const weight = weightClass(product)
+  const facts = [
+    spec.gsm && `${spec.gsm} GSM${weight ? `, ${t(`filters.weightClass.${weight}`).toLowerCase()}` : ''}`,
+    spec.construction.includes('brushedFleece') && t('specs.construction.brushedFleece'),
+    compositionFor(spec, color)
+      .map(([pct, fibre]) => `${pct}% ${t(`specs.fibre.${fibre}`)}`)
+      .join(', '),
+    decorations(product).includes('embroidery') && t('specs.decoration.embroidery'),
+  ].filter(Boolean)
+  return (
+    <ul className="mt-4 flex flex-wrap gap-2" aria-label={t('product.materialsAndSpecs')}>
+      {facts.map((fact) => (
+        <li key={String(fact)} className="border border-line bg-[#141311] px-3 py-1.5 text-sm text-paper/90">
+          {fact}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
 function Spec({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-4 py-2">
@@ -132,6 +161,8 @@ function ProductAccordions({ product, color, onOpenGuide }: { product: Product; 
   const policy = shippingPolicy()
   const spec = garmentSpec(product)
   const technique = decorations(product)
+  const fitKey = sizeChartFor(product)?.fit
+  const fit = fitKey ? t(`sizeGuide.fit.${fitKey}`) : translateFit(product.fit, locale)
 
   return (
     <>
@@ -165,7 +196,7 @@ function ProductAccordions({ product, color, onOpenGuide }: { product: Product; 
         </dl>
       </Accordion>
       <Accordion level="h2" title={t('product.fitAndSize')}>
-        <p>{translateFit(product.fit, locale)}</p>
+        <p>{fit}</p>
         <button type="button" onClick={onOpenGuide} className="mt-2 py-2 text-paper underline underline-offset-4 hover:text-paper/70">
           {t('product.viewSizeGuide')}
         </button>

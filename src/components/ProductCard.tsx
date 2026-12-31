@@ -15,6 +15,7 @@ import { localizedProductText } from '@/lib/productText'
 import { useFilterLabels } from '@/hooks/useFilterLabels'
 import { sizeLabel } from '@/lib/sizeLabel'
 import { sizesAvailableForColor } from '@/lib/variantAvailability'
+import { trackEvent } from '@/lib/track'
 
 // More colors than this don't fit one line on a phone; the rest are one tap
 // away on the product page.
@@ -47,6 +48,17 @@ export function ProductCard({ product, color: requestedColor, priority = false, 
   const color = pickedColor ?? requestedColor ?? product.colors[0] ?? null
   const [lead, second] = cardPhotos(product, color)
   const sizes = sizesAvailableForColor(product, color)
+  // One mark at most: what limits the choice first, then what the owner says
+  // about the piece, then its age.
+  const mark = soldOut
+    ? t('product.soldOut')
+    : product.availability === 'low_stock'
+      ? t('product.lowStock')
+      : product.label
+        ? t(`product.label.${product.label}`)
+        : product.new
+          ? t('product.new')
+          : null
   const href =
     color && color !== product.colors[0]
       ? `/product/${product.slug}?color=${encodeURIComponent(color)}`
@@ -105,9 +117,9 @@ export function ProductCard({ product, color: requestedColor, priority = false, 
           </span>
         </LL>
 
-        {(product.new || soldOut || product.availability === 'low_stock') && (
-          <p className="absolute top-3 left-3 text-[11px] tracking-widest uppercase text-paper pointer-events-none">
-            {soldOut ? t('product.soldOut') : product.availability === 'low_stock' ? t('product.lowStock') : t('product.new')}
+        {mark && (
+          <p className="absolute top-3 left-3 text-[12px] tracking-widest uppercase text-paper pointer-events-none">
+            {mark}
           </p>
         )}
 
@@ -116,9 +128,12 @@ export function ProductCard({ product, color: requestedColor, priority = false, 
         {second && !pickingSize && (
           <button
             type="button"
-            onClick={() => show(!flipped)}
+            onClick={() => {
+              show(!flipped)
+              trackEvent('flip_product', 'card')
+            }}
             aria-label={t(flipped ? 'product.showLeadPhoto' : 'product.showOtherPhoto', { name })}
-            className="absolute bottom-0 left-0 min-w-11 h-11 md:pl-2.5 md:pr-3 flex items-center justify-center gap-1.5 bg-ink/80 text-[11px] tracking-widest uppercase text-paper opacity-0 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+            className="absolute bottom-0 left-0 min-w-11 h-11 md:pl-2.5 md:pr-3 flex items-center justify-center gap-1.5 bg-ink/80 text-[12px] tracking-widest uppercase text-paper opacity-0 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
           >
             <FlipIcon className="w-5 h-5 md:w-4 md:h-4" />
             {/* On a phone the word would cover the hem of the garment. */}
@@ -135,7 +150,7 @@ export function ProductCard({ product, color: requestedColor, priority = false, 
             className="absolute right-0 bottom-0 w-11 h-11 flex items-center justify-center bg-paper text-black [@media(hover:hover)]:md:w-full [@media(hover:hover)]:md:opacity-0 [@media(hover:hover)]:md:group-hover:opacity-100 focus-visible:!opacity-100 transition-opacity duration-200"
           >
             <PlusIcon className="w-5 h-5 [@media(hover:hover)]:md:hidden" />
-            <span className="hidden [@media(hover:hover)]:md:inline text-[11px] tracking-widest uppercase">
+            <span className="hidden [@media(hover:hover)]:md:inline text-[12px] tracking-widest uppercase">
               {t('product.quickAdd')}
             </span>
           </button>
@@ -162,7 +177,7 @@ export function ProductCard({ product, color: requestedColor, priority = false, 
                     if (color) addItem(product, s, color, 1)
                     setPickingSize(false)
                   }}
-                  className="min-w-9 h-9 px-2 text-xs border border-black/30 hover:bg-black hover:text-paper transition-colors"
+                  className="min-w-10 h-10 px-2 text-sm border border-black/30 hover:bg-black hover:text-paper transition-colors"
                 >
                   {sizeLabel(s, t)}
                 </button>
@@ -173,12 +188,12 @@ export function ProductCard({ product, color: requestedColor, priority = false, 
       </Backdrop>
 
       <div className="mt-3 md:flex md:items-start md:justify-between md:gap-3">
-        <h3 className="text-sm leading-snug">
+        <h3 className="text-[15px] leading-snug min-w-0 [overflow-wrap:anywhere]">
           <LL to={href} onClick={onSelect} className="text-paper hover:underline underline-offset-4">
             {name}
           </LL>
         </h3>
-        <p className="mt-1 md:mt-0 text-sm text-paper/80 whitespace-nowrap">{formatPrice(product.price, 'CAD')}</p>
+        <p className="mt-1 md:mt-0 text-[15px] text-paper whitespace-nowrap">{formatPrice(product.price, 'CAD')}</p>
       </div>
       {product.bestseller && <p className="mt-1 text-xs text-mist">{t('product.bestseller')}</p>}
 

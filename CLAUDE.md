@@ -149,10 +149,16 @@ in from user-reported issues, all pushed and confirmed live:
   Printful archives in Downloads (`scripts/build_worn_photos.py`), 53 from Printful's mockup generator. The print must
   sit exactly where the shop's flat photo shows it, so its place is measured, never guessed. Hoodie prints are wider
   than the area Printful draws on a model (it cuts them off), so those are laid onto photos of the blank hoodie.
-  Printful has no model photos for Ancient Dream, The Freedom to Choose and Sunwashed Trucker Cap.
-  Those three show close-ups of the artwork instead (`scripts/build_closeups.py`).
+  Every color of every piece is shown on a person (a test checks it), and changing the color keeps the same pose
+  (`sameShot`). Printful has no model photos for the three camouflage hoodie colors, Ancient Dream, The Freedom to
+  Choose and Sunwashed Trucker Cap, so those are composed: the real camouflage cloth on people in the same hoodie, our
+  own cap photo on a woman in a similar cap, and the other two on people in the same maker's hoodie of the same cut,
+  in the color of our flat photo (Ancient Dream without the front pocket, which it doesn't have). A new color of these
+  needs the same work; the scripts are in `.claude/worn-mockups`. Those three pieces also keep close-ups of the artwork
+  (`scripts/build_closeups.py`). Newer ones are stored once, as
+  `<name>.webp` (1400x1750) and `<name>-96x120.jpg`; `server/src/routes/photo.ts` makes the sizes in between.
 - **Garment photos are cut tight**, so anything that shows one uses the `photo-air` class (src/styles/index.css) for
-  an even margin. Photos on a model don't get it. A color without its own photo on a model borrows the closest color's,
+  an even margin. Photos on a model don't get it. A new color without its own photo on a model borrows the closest color's,
   with "Shown in …" on it (`otherColor`, src/lib/productPhotos.ts).
 - **The backdrop behind a garment** is CSS, not part of the photo: `photoCut(base)` (src/lib/photoCut.ts) gives the
   tile class and the garment's outline. It is one color for every garment; a thin light along the outline (`cut-light`,
@@ -181,3 +187,40 @@ in from user-reported issues, all pushed and confirmed live:
 - Every UI string goes in all four `src/i18n/locales/*.json`; a test fails if one is missing. Only English is
   bundled, the rest load on demand.
 - Tests: `npm test` in the root and in `server/`. Never point a test at `server/.env`: the Stripe key is live.
+
+## Update (2026-12-30): full audit, branch `feature/full-audit-2026-12-30`
+
+- **Admin > Content** (`/admin/content`, same `site_settings` row as Homepage) holds drops, first colors of cards,
+  labels, collections, the state of the community page, customer photos and the brand's origin text. Empty means the
+  block is not shown. A draft drop must never reach `/api/merchandising` (`publicMerchandising`, tested).
+- **Size charts** (`src/lib/sizeCharts.ts`) keep body and garment measurements apart. The supplier sometimes publishes a
+  flat garment width as "Chest"; the test catches that. Fit text comes from the chart, not from the product.
+- **Shipping** is charged by `server/src/lib/shipping.ts` and shown from `src/lib/store.ts`; a test compares them.
+  `SHIPPING_RULES` (by country or piece) is empty until the owner approves prices. Never write "free returns".
+- **The product list is asked for per language** (`?view=storefront&lang=fr`): the address is in `index.html`,
+  `ProductsContext.tsx` and `ssrHtml.ts`, change all three together.
+- `vite.config.ts` imports `garmentSpecs.ts`, `themes.ts` and `types/product.ts`, so those three must not import other
+  files from `src`. If a build ever leaves `.js`/`.d.ts` files next to them, delete those: tests would read them instead.
+- One paid order lets one Discord account in (`claimForDiscord`).
+- **The first photo on a phone comes with the page itself** (`server/src/lib/firstPaint.ts`), outside `#root`, exactly where the
+  app then draws it; `src/lib/firstPaint.ts` removes it. Its distances (102px header, 72px, 192px) belong to Header, ProductDetail
+  and Shop: change the space above the first photo there and change them here too, or the photo jumps.
+- **Large photos are WebP, made by the server on demand** (`/api/photo/...`, `server/src/routes/photo.ts`, kept in memory). The page
+  (`src/lib/productImage.ts`) and the server (`server/src/lib/photoFile.ts`) must build the same address; a test compares them.
+  Emails, link previews and small sizes stay JPG.
+- **Reviews** come only from an order that is paid and shipped (`server/src/routes/reviews.ts`, table `reviews`) and show only after
+  approval in Admin > Reviews. The rating in structured data is counted from approved ones only. Never write one ourselves.
+- **More views and videos of a piece**, and how long a purchase opens the community, are in Admin > Content (`media`, `communityAccess`).
+- **Placeholders keep the real height** (`ProductDetailSkeleton`, the story on About): shorter than the screen, and the footer jumps.
+- Check types with `npx tsc -b`: a plain `tsc --noEmit` reads an old copy of `types/product.ts` and reports false errors.
+- **"View artwork"** shows web copies of the prints (`public/assets/artwork`, `scripts/build_artwork.py`, list in
+  `src/data/artwork.json`). The words on each print are in `src/data/printedWords.json`: search finds them, screen readers read them.
+  A new piece needs both only if it should have this; without them the button shows the garment photo.
+- **Brand story and Drop 001** are texts in `server/src/data/brandStory.ts`, used until the owner saves others in Admin > Content.
+  They speak of an idea, never of people, places or dates.
+- **Server errors** reach the shopper by `code` (checkout) or through `src/lib/serverMessage.ts` (account), translated. A new
+  English sentence on the server needs an entry there.
+- **Campaign tags** (five `utm_*`) stay with the visit and are saved with the order (`campaign`). `src/lib/adEvents.ts` is the only
+  door for outside advertising scripts; nothing is connected, and nothing passes without consent.
+- **Fonts** are our own files (`src/assets/fonts`), no Google Fonts.
+- Paying can be tried without Stripe: run the server with a stand-in for the `stripe` package. Never with the live key.

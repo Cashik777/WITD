@@ -148,7 +148,7 @@ export default function AdminTraffic() {
               key={p.key}
               onClick={() => setPeriod(p.key)}
               className={[
-                'px-3 py-1.5 text-[11px] tracking-widest uppercase border transition-colors',
+                'px-3 py-1.5 text-[12px] tracking-widest uppercase border transition-colors',
                 period === p.key
                   ? 'bg-paper text-black border-paper'
                   : 'border-mist/40 text-mist hover:text-paper hover:border-paper/60',

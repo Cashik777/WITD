@@ -32,7 +32,7 @@ export function Accordion({
           <span className="text-paper/70 shrink-0">{open ? <MinusIcon /> : <PlusIcon />}</span>
         </button>
       </Heading>
-      <div id={id} hidden={!open} className="pb-5 text-sm text-paper/80 leading-relaxed">
+      <div id={id} hidden={!open} className="pb-5 text-base text-paper/80 leading-relaxed">
         {children}
       </div>
     </div>

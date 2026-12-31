@@ -10,7 +10,7 @@ import type { Merchandising } from './merchandising.js'
 
 // The same photo the piece's card in the shop leads with.
 export function leadPhoto(product: Product, { backFirst }: Pick<Merchandising, 'backFirst'>): string | undefined {
-  const photos = (product.colors[0] && product.imagesByColor[product.colors[0]]) || product.images
+  const photos = (product.colors?.[0] && product.imagesByColor?.[product.colors[0]]) || product.images
   return backFirst.includes(product.slug) ? (photos[1] ?? photos[0]) : photos[0]
 }
 
@@ -28,7 +28,7 @@ async function load(address: string, distPath: string): Promise<Buffer> {
 // Which outline belongs to a photo from before uploads saved their own. Same
 // list and same code as src/lib/photoCut.ts; Vite copies the list into the build.
 let outlines: Map<string, string> | undefined
-function outlineAddress(base: string, distPath: string): string | undefined {
+export function outlineAddress(base: string, distPath: string): string | undefined {
   if (base.endsWith('-cut')) return base.replace(/-cut$/, '-outline.webp')
   if (!outlines) {
     outlines = new Map()

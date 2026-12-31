@@ -1,6 +1,6 @@
 import { asyncRouter } from '../lib/asyncRouter.js'
 import { settingsRepository } from '../data/settingsDb.js'
-import { DEFAULT_MERCHANDISING, normalizeMerchandising, type Merchandising } from '../lib/merchandising.js'
+import { DEFAULT_MERCHANDISING, normalizeMerchandising, publicMerchandising, type Merchandising } from '../lib/merchandising.js'
 
 export const merchandisingRouter = asyncRouter()
 
@@ -19,5 +19,5 @@ export async function loadMerchandising(): Promise<Merchandising> {
 
 merchandisingRouter.get('/merchandising', async (_req, res) => {
   res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=600')
-  res.json({ merchandising: await loadMerchandising() })
+  res.json({ merchandising: publicMerchandising(await loadMerchandising()) })
 })

@@ -1,7 +1,7 @@
 import type { Product } from '@/types/product'
 
 // Facts about the blank garments, read from the supplier's own catalog
-// (Printful GET /products/{id}, checked 2026-12-28) and nowhere else. A field
+// (Printful GET /products/{id}, checked 2026-12-30) and nowhere else. A field
 // is left out when the supplier does not publish it, and the product page
 // leaves out whatever is missing. Never fill one in by estimate.
 export type Fibre =
@@ -68,6 +68,27 @@ const BLANKS: Record<string, GarmentSpec> = {
     ozPerSqYd: 9.7,
     construction: ['garmentDyed', 'brushedFleece', 'organicCottonFace', 'doubleHood', 'kangarooPocket', 'cottonRib'],
   },
+  // Stanley/Stella SATU018 Freestyler
+  satu018: {
+    composition: [[100, 'organicCotton']],
+    gsm: 240,
+    ozPerSqYd: 7,
+    construction: ['sideSeamed', 'twinNeedle'],
+  },
+  // AS Colour 5082
+  as5082: {
+    composition: [[100, 'cotton']],
+    gsm: 240,
+    ozPerSqYd: 7.1,
+    construction: ['garmentDyed', 'preShrunk', 'droppedShoulders'],
+  },
+  // Stanley/Stella SATU020 Blaster 2.0
+  satu020: {
+    composition: [[100, 'organicCotton']],
+    gsm: 200,
+    ozPerSqYd: 5.9,
+    construction: ['droppedShoulders', 'ribbedCollar'],
+  },
   // Cotton Heritage M7580
   m7580: {
     composition: [[65, 'cotton'], [35, 'polyester']],
@@ -133,6 +154,9 @@ const BLANK_BY_SLUG: Record<string, string> = {
   'distressed-dad-hat': 'otto104',
   'sunwashed-trucker-cap': 'ccst0',
   'cuffed-beanie': 'yp1501',
+  'cut-your-own-strings-heavyweight-tee': 'satu018',
+  'cut-your-own-strings-oversized-faded-tee': 'as5082',
+  'cut-your-own-strings-organic-high-neck-tee': 'satu020',
 }
 
 // How the artwork gets onto the garment, from the print files on each
@@ -150,13 +174,22 @@ const EMBROIDERED_WITH_INK_BACK = new Set([
 
 const TAG_PREFIX = 'blank:'
 
-// A new product shows no spec sheet until someone states its blank, by adding
-// it above or by tagging it "blank:ss4500" (any key of BLANKS) in the admin
-// panel. A guess here would be a false claim about what someone is buying.
-export function garmentSpec(product: Pick<Product, 'slug' | 'tags'>): GarmentSpec | null {
+// A new product shows no spec sheet and no size table (sizeCharts.ts) until
+// someone states its blank, by adding it above or by tagging it "blank:ss4500"
+// (any key of BLANKS) in the admin panel. A guess here would be a false claim
+// about what someone is buying.
+export function blankOf(product: Pick<Product, 'slug' | 'tags'>): string | null {
   const tag = product.tags.find((t) => t.toLowerCase().startsWith(TAG_PREFIX))
   const key = tag ? tag.slice(TAG_PREFIX.length).trim().toLowerCase() : BLANK_BY_SLUG[product.slug]
-  return (key && BLANKS[key]) || null
+  return key && BLANKS[key] ? key : null
+}
+
+// Every product placed by name above; for the page titles the server writes.
+export const PLACED_SLUGS = Object.keys(BLANK_BY_SLUG)
+export const BLANK_KEYS = Object.keys(BLANKS)
+
+export function garmentSpec(product: Pick<Product, 'slug' | 'tags'>): GarmentSpec | null {
+  return BLANKS[blankOf(product) ?? ''] ?? null
 }
 
 export function compositionFor(spec: GarmentSpec, color: string | null): [number, Fibre][] {

@@ -1,284 +1,221 @@
-// Real manufacturer measurements, pulled from Printful's own size-guide
-// pages (printful.com/custom-products/size-guide?productId=<catalog id>)
-// for each distinct blank this catalog actually prints on — not one generic
-// chart reused for every product. Values are the "Measure Yourself" (body)
-// figures Printful publishes where available, in inches; cm is derived at
-// render time the same way SizeGuideModal already does for the unit toggle,
-// never hand-maintained as a second table.
+import type { Product } from '@/types/product'
+import { blankOf } from './garmentSpecs'
+
+// Measurements of every blank this shop prints on, copied from the supplier's
+// own size tables (Printful GET /products/{id}/sizes, checked 2026-12-30), in
+// inches; centimeters are worked out when shown. Never estimate one: leave it
+// out instead. sizeCharts.test.ts checks every chart for the mistakes this
+// file has had before.
 //
-// Keyed by product slug, not category: "Hoodies" alone spans four different
-// blanks (Independent SS4500/IND4000, Stanley/Stella Sculpter/Chaser) with
-// different real measurements, so category isn't precise enough. Every slug
-// not listed here falls back to DEFAULT_CHART (Bella+Canvas 3001, the one
-// blank behind all 24 T-Shirts) — new non-tee products need an entry added
-// here, same as providerVariantMappings needs filling in for fulfillment.
-export type MeasurementKey = 'chest' | 'length' | 'sleeve' | 'waist' | 'inseam' | 'headCircumference'
+// Two kinds of numbers, never mixed in one table:
+// - `body`: around the person, measured with a tape;
+// - `garment`: the piece itself, laid flat. A width is HALF the way round. The
+//   supplier has published such a width under the name "Chest" or "Waist" more
+//   than once (IND4000, 1469), so compare a new number with the others first.
+export type BodyKey = 'chest' | 'waist' | 'head'
+export type GarmentKey = 'width' | 'length' | 'sleeveNeck' | 'sleeveShoulder' | 'waistFlat' | 'inseam'
+export type Inches = number | [number, number]
+export type Garment = 'tee' | 'hoodie' | 'pants' | 'hat'
+
+type Rows<K extends string> = Partial<Record<K, Inches[]>>
 
 export interface SizeChart {
-  // Row order. 'One size' for accessories that aren't sized at all.
+  garmentType: Garment
   sizes: string[]
-  // Which columns to render, in order — a t-shirt doesn't have "inseam",
-  // sweatpants don't have "chest", so this varies per garment rather than
-  // always showing a fixed set of columns.
-  measurements: MeasurementKey[]
-  // size -> measurement -> inches, as a single value or a [min, max] range —
-  // Printful itself publishes some as one and some as the other per garment.
-  values: Record<string, Partial<Record<MeasurementKey, [number] | [number, number]>>>
-  // Garment-specific caveat (e.g. Stanley/Stella's European sizing running
-  // small) — optional, shown under the table instead of a one-size-fits-all
-  // assumed claim about fit.
-  footnoteKey?: string
+  // One number per size, in the order of `sizes`.
+  body?: Rows<BodyKey>
+  garment?: Rows<GarmentKey>
+  // Key under "sizeGuide.fit". It replaces the fit text stored on the product,
+  // so the page and the size guide cannot say different things.
+  fit?: 'unisex' | 'relaxed' | 'european' | 'oversized' | 'oversizedEuropean' | 'oversizedMeasured'
+  // The supplier's body measurements contradict themselves, so the guide says
+  // they are missing instead of showing them.
+  bodyUnverified?: boolean
 }
 
-// No official Printful chart for a few one-size accessories (snapback caps
-// are adjustable, not spec'd) — noteKey-only entries skip the table and
-// just explain that instead of showing fabricated numbers.
-export interface SizeNote {
-  noteKey: string
-}
-
-export const DEFAULT_CHART: SizeChart = {
-  // Bella + Canvas 3001 — all 24 T-Shirts.
-  sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'],
-  measurements: ['chest', 'length'],
-  values: {
-    XS: { chest: [31, 34], length: [27] },
-    S: { chest: [34, 37], length: [28] },
-    M: { chest: [38, 41], length: [29] },
-    L: { chest: [42, 45], length: [30] },
-    XL: { chest: [46, 49], length: [31] },
-    '2XL': { chest: [50, 53], length: [32] },
-    '3XL': { chest: [54, 57], length: [33] },
-    '4XL': { chest: [58, 61], length: [34] },
-    '5XL': { chest: [62, 65], length: [35] },
+const CHARTS: Record<string, SizeChart> = {
+  // Bella + Canvas 3001
+  bc3001: {
+    garmentType: 'tee',
+    sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'],
+    body: { chest: [[31, 34], [34, 37], [38, 41], [42, 45], [46, 49], [50, 53], [54, 57], [58, 61], [62, 65]] },
+    garment: { width: [16.5, 18, 20, 22, 24, 26, 28, 30, 32], length: [27, 28, 29, 30, 31, 32, 33, 34, 35] },
+    fit: 'unisex',
   },
-  footnoteKey: 'product.sizeGuideFootnoteTee',
-}
-
-const SS4500: SizeChart = {
-  // Independent Trading Co. SS4500 — the main hoodie blank.
-  sizes: ['S', 'M', 'L', 'XL', '2XL'],
-  measurements: ['chest', 'length', 'sleeve'],
-  values: {
-    S: { chest: [34, 37], length: [28], sleeve: [34.5] },
-    M: { chest: [38, 41], length: [29], sleeve: [35.5] },
-    L: { chest: [42, 45], length: [30], sleeve: [36.5] },
-    XL: { chest: [46, 49], length: [31], sleeve: [37.5] },
-    '2XL': { chest: [50, 53], length: [32], sleeve: [38.5] },
+  // Independent Trading Co. SS4500
+  ss4500: {
+    garmentType: 'hoodie',
+    sizes: ['S', 'M', 'L', 'XL', '2XL'],
+    body: { chest: [[34, 37], [38, 41], [42, 45], [46, 49], [50, 53]] },
+    garment: { width: [20, 22, 24, 26, 27], length: [28, 29, 30, 31, 32], sleeveNeck: [34.5, 35.5, 36.5, 37.5, 38.5] },
+    fit: 'unisex',
   },
-}
-
-const IND4000: SizeChart = {
-  // Independent Trading Co. IND4000 — witd-hoodie only.
-  sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'],
-  measurements: ['chest', 'length', 'sleeve'],
-  values: {
-    XS: { chest: [20.5], length: [27.5], sleeve: [34.5] },
-    S: { chest: [21], length: [28.5], sleeve: [35.5] },
-    M: { chest: [23], length: [29.5], sleeve: [36.5] },
-    L: { chest: [24.5], length: [30.5], sleeve: [37.5] },
-    XL: { chest: [26.5], length: [31.5], sleeve: [38.5] },
-    '2XL': { chest: [27.5], length: [32.5], sleeve: [39.5] },
-    '3XL': { chest: [28.5], length: [33.5], sleeve: [40.5] },
+  // Independent Trading Co. IND4000. The supplier's "Chest" for it is the flat
+  // width under another name, so there are no body measurements.
+  ind4000: {
+    garmentType: 'hoodie',
+    sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'],
+    garment: {
+      width: [21, 22, 23, 24.5, 26, 27.5, 28.5],
+      length: [27.5, 28.5, 29.5, 30.5, 31.5, 32.5, 33.5],
+      sleeveNeck: [34.5, 35.5, 36.5, 37.5, 38.5, 39.5, 40.5],
+    },
+    fit: 'relaxed',
   },
-}
-
-const STANLEY_STELLA_SCULPTER: SizeChart = {
-  // Stanley/Stella Sculpter (STSU278) — ancient-dream only.
-  sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'],
-  measurements: ['chest', 'length', 'sleeve'],
-  values: {
-    XS: { chest: [25, 28], length: [23.5], sleeve: [20] },
-    S: { chest: [29, 32], length: [25.25], sleeve: [21.75] },
-    M: { chest: [33, 36], length: [26.5], sleeve: [22.5] },
-    L: { chest: [33, 36], length: [27.5], sleeve: [23.25] },
-    XL: { chest: [37, 40], length: [28.75], sleeve: [23.5] },
-    '2XL': { chest: [44, 46], length: [29.75], sleeve: [23.5] },
-    '3XL': { chest: [47, 49], length: [30.75], sleeve: [23.5] },
+  // Stanley/Stella Sculpter, SASU057 in America and STSU278 in Europe. The
+  // garment is the maker's own table for SASU057, the same as Printful's. The
+  // body chest Printful gives for it contradicts itself (M and L the same, a
+  // hole before 2XL), so it comes from the maker's unisex chart as published
+  // by SanMar, GotApparel and Robert's Medical, all three alike.
+  stsu278: {
+    garmentType: 'hoodie',
+    sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'],
+    body: { chest: [[34, 35], [36, 37], [38, 40], [41, 43], [44, 47], [48, 51], [52, 55]] },
+    garment: {
+      width: [23.25, 24, 25.5, 27.25, 29.25, 31, 33],
+      length: [23.5, 25.25, 26.5, 27.5, 28.75, 29.75, 30.75],
+      sleeveShoulder: [20, 21.75, 22.5, 23.25, 23.5, 23.5, 23.5],
+    },
+    fit: 'oversizedMeasured',
   },
-  footnoteKey: 'product.sizeGuideRunsSmall',
-}
-
-const STANLEY_STELLA_CHASER: SizeChart = {
-  // Stanley/Stella Chaser (STSU282) — the-freedom-to-choose only.
-  sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'],
-  measurements: ['chest', 'length', 'sleeve'],
-  values: {
-    XS: { chest: [31, 34], length: [26], sleeve: [22.25] },
-    S: { chest: [35, 38], length: [26.75], sleeve: [22.75] },
-    M: { chest: [39, 41], length: [27.5], sleeve: [23] },
-    L: { chest: [42, 45], length: [28.25], sleeve: [23.5] },
-    XL: { chest: [46, 48], length: [29.5], sleeve: [23.75] },
-    '2XL': { chest: [49, 51], length: [30.5], sleeve: [24] },
-    '3XL': { chest: [52, 54], length: [31.5], sleeve: [24.25] },
+  // Stanley/Stella STSU282 Chaser Vintage
+  stsu282: {
+    garmentType: 'hoodie',
+    sizes: ['S', 'M', 'L', 'XL', '2XL', '3XL'],
+    body: { chest: [[35, 38], [39, 41], [42, 45], [46, 48], [49, 51], [52, 54]] },
+    garment: {
+      width: [22.5, 24, 25.5, 27.5, 29.5, 31.5],
+      length: [26.75, 27.5, 28.25, 29.5, 30.5, 31.5],
+      sleeveShoulder: [22.75, 23, 23.5, 23.75, 24, 24.25],
+    },
+    fit: 'european',
   },
-  footnoteKey: 'product.sizeGuideRunsSmall',
-}
-
-const COTTON_HERITAGE_M7580: SizeChart = {
-  // everyday-sweatpants only.
-  sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL'],
-  measurements: ['waist', 'inseam'],
-  values: {
-    XS: { waist: [28], inseam: [28] },
-    S: { waist: [30], inseam: [29] },
-    M: { waist: [32], inseam: [30] },
-    L: { waist: [34], inseam: [31] },
-    XL: { waist: [36], inseam: [32] },
-    '2XL': { waist: [38], inseam: [33] },
+  // Stanley/Stella SATU018 Freestyler
+  satu018: {
+    garmentType: 'tee',
+    sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL'],
+    body: { chest: [[35, 38], [39, 41], [42, 45], [46, 48], [49, 51], [52, 54]] },
+    garment: {
+      width: [20.5, 21.25, 22.75, 24.5, 26.5, 28.25],
+      length: [28.25, 29.25, 30, 30.75, 32, 32.75],
+      sleeveShoulder: [9.5, 9.75, 9.75, 10, 10.25, 10.5],
+    },
+    fit: 'unisex',
   },
-}
-
-const COMFORT_COLORS_1469: SizeChart = {
-  // garment-dyed-sweatpants only.
-  sizes: ['S', 'M', 'L', 'XL', '2XL'],
-  measurements: ['waist', 'inseam'],
-  values: {
-    S: { waist: [15], inseam: [27.75] },
-    M: { waist: [16], inseam: [28.25] },
-    L: { waist: [17], inseam: [28.75] },
-    XL: { waist: [18], inseam: [29.25] },
-    '2XL': { waist: [19.5], inseam: [29.75] },
+  // AS Colour 5082. No body measurements published.
+  as5082: {
+    garmentType: 'tee',
+    sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL', '3XL'],
+    garment: {
+      width: [18.5, 20, 21.5, 23.25, 24.75, 26.25, 28],
+      length: [26.75, 27.75, 29, 30.5, 31.75, 33.25, 34],
+      sleeveShoulder: [8.5, 9, 9.5, 9.5, 10.25, 10.8, 11],
+    },
+    fit: 'oversized',
   },
-}
-
-const INDEPENDENT_PRM50PTPD: SizeChart = {
-  // pigment-dyed-sweatpants only.
-  sizes: ['S', 'M', 'L', 'XL', '2XL'],
-  measurements: ['waist', 'inseam'],
-  values: {
-    S: { waist: [28, 31], inseam: [29.5] },
-    M: { waist: [31, 33], inseam: [30] },
-    L: { waist: [33, 35], inseam: [30] },
-    XL: { waist: [35, 38], inseam: [30.5] },
-    '2XL': { waist: [38, 42], inseam: [30.5] },
+  // Stanley/Stella SATU020 Blaster 2.0
+  satu020: {
+    garmentType: 'tee',
+    sizes: ['S', 'M', 'L', 'XL', '2XL'],
+    body: { chest: [39, 43, 47, 51, 55] },
+    garment: {
+      width: [24.8, 26.38, 27.95, 29.92, 31.89],
+      length: [28.74, 29.53, 30.31, 31.5, 32.48],
+      sleeveShoulder: [9.45, 9.65, 9.84, 10.04, 10.24],
+    },
+    fit: 'oversizedEuropean',
   },
-}
-
-const STANLEY_STELLA_FREESTYLER: SizeChart = {
-  // Stanley/Stella SATU018/STTU788 Freestyler Heavyweight —
-  // cut-your-own-strings-heavyweight-tee only. Printful's own product
-  // description calls out the heavier fabric and a classic crew neck/
-  // set-in sleeves, nothing oversized — true to size, like every other tee
-  // here (see product.fit on this one).
-  sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL'],
-  measurements: ['chest', 'length', 'sleeve'],
-  values: {
-    XS: { chest: [35, 38], length: [28.25], sleeve: [9.5] },
-    S: { chest: [39, 41], length: [29.25], sleeve: [9.75] },
-    M: { chest: [42, 45], length: [30], sleeve: [9.75] },
-    L: { chest: [46, 48], length: [30.75], sleeve: [10] },
-    XL: { chest: [49, 51], length: [32], sleeve: [10.25] },
-    '2XL': { chest: [52, 54], length: [32.75], sleeve: [10.5] },
+  // Cotton Heritage M7580
+  m7580: {
+    garmentType: 'pants',
+    sizes: ['XS', 'S', 'M', 'L', 'XL', '2XL'],
+    body: { waist: [28, 30, 32, 34, 36, 38] },
+    garment: { inseam: [28, 29, 30, 31, 32, 33] },
   },
-}
-
-const AS_COLOUR_OVERSIZED_FADED: SizeChart = {
-  // AS Colour 5082 — cut-your-own-strings-oversized-faded-tee only.
-  // Printful's own size table reports chest as "Width" (garment measured
-  // flat, i.e. half the chest circumference) rather than "Chest" like every
-  // other chart here — doubled below so this column means the same thing
-  // as everyone else's "chest" instead of silently being half of it.
-  sizes: ['S', 'M', 'L', 'XL', '2XL', '3XL'],
-  measurements: ['chest', 'length', 'sleeve'],
-  values: {
-    S: { chest: [40], length: [27.75], sleeve: [9] },
-    M: { chest: [43], length: [29], sleeve: [9.5] },
-    L: { chest: [46.5], length: [30.5], sleeve: [9.5] },
-    XL: { chest: [49.5], length: [31.75], sleeve: [10.25] },
-    '2XL': { chest: [52.5], length: [33.25], sleeve: [10.8] },
-    '3XL': { chest: [56], length: [34], sleeve: [11] },
+  // Comfort Colors 1469. The supplier's "Waist" of 15 inches is the waistband
+  // laid flat.
+  cc1469: {
+    garmentType: 'pants',
+    sizes: ['S', 'M', 'L', 'XL', '2XL'],
+    garment: { waistFlat: [15, 16, 17, 18, 19.5], inseam: [27.75, 28.25, 28.75, 29.25, 29.75] },
   },
-  // Printful's own listing for this blank describes it as a genuinely
-  // oversized/loose-fit cut — unlike every Bella+Canvas tee elsewhere in
-  // this catalog, "size down for a closer fit" is actually true here.
-  footnoteKey: 'product.sizeGuideOversizedFit',
-}
-
-const STANLEY_STELLA_HIGH_NECK: SizeChart = {
-  // Stanley/Stella SATU020 Organic Oversized High Neck Blaster 2.0 —
-  // cut-your-own-strings-organic-high-neck-tee only. Printful's own listing
-  // explicitly describes this blank as an oversized fit with dropped
-  // shoulders.
-  sizes: ['S', 'M', 'L', 'XL', '2XL'],
-  measurements: ['chest', 'length', 'sleeve'],
-  values: {
-    S: { chest: [39], length: [28.74], sleeve: [9.45] },
-    M: { chest: [43], length: [29.53], sleeve: [9.65] },
-    L: { chest: [47], length: [30.31], sleeve: [9.84] },
-    XL: { chest: [51], length: [31.5], sleeve: [10.04] },
-    '2XL': { chest: [55], length: [32.48], sleeve: [10.24] },
+  // Independent Trading Co. PRM50PTPD
+  prm50: {
+    garmentType: 'pants',
+    sizes: ['S', 'M', 'L', 'XL', '2XL'],
+    body: { waist: [[28, 31], [31, 33], [33, 35], [35, 38], [38, 42]] },
+    garment: { inseam: [29.5, 30, 30, 30.5, 30.5] },
   },
-  footnoteKey: 'product.sizeGuideOversizedFit',
+  // Otto Cap 104-1018
+  otto104: { garmentType: 'hat', sizes: ['One size'], body: { head: [[19, 22]] } },
+  // Yupoong 1501KC
+  yp1501: { garmentType: 'hat', sizes: ['One size'], body: { head: [[20.75, 23]] } },
+  // Comfort Colors CCST0. One number in its description, no range.
+  ccst0: { garmentType: 'hat', sizes: ['One size'], garment: {} },
 }
 
-const OTTO_CAP_DAD_HAT: SizeChart = {
-  // distressed-dad-hat only.
-  sizes: ['One size'],
-  measurements: ['headCircumference'],
-  values: { 'One size': { headCircumference: [19, 22] } },
+export const ALL_CHARTS = CHARTS
+
+export interface ProductSizeChart extends SizeChart {
+  // Sizes this piece is sold in that the supplier's table has no numbers for.
+  missing: string[]
 }
 
-const YUPOONG_BEANIE: SizeChart = {
-  // cuffed-beanie only.
-  sizes: ['One size'],
-  measurements: ['headCircumference'],
-  values: { 'One size': { headCircumference: [20.75, 23] } },
+// Only the sizes this piece is sold in, in the chart's order. Null when nobody
+// has stated which blank the piece is printed on: the guide then says so
+// rather than borrowing another garment's numbers.
+export function sizeChartFor(product: Pick<Product, 'slug' | 'tags' | 'sizes'>): ProductSizeChart | null {
+  const chart = CHARTS[blankOf(product) ?? '']
+  if (!chart) return null
+  const keep = chart.sizes.map((size, i) => [size, i] as const).filter(([size]) => product.sizes.includes(size))
+  const pick = <K extends string>(rows?: Rows<K>): Rows<K> | undefined =>
+    rows &&
+    (Object.fromEntries(Object.entries(rows).map(([key, values]) => [key, keep.map(([, i]) => (values as Inches[])[i])])) as Rows<K>)
+  return {
+    ...chart,
+    sizes: keep.map(([size]) => size),
+    body: pick(chart.body),
+    garment: pick(chart.garment),
+    missing: product.sizes.filter((size) => !chart.sizes.includes(size)),
+  }
 }
 
-const SIZE_CHARTS_BY_SLUG: Record<string, SizeChart> = {
-  'illusion-of-knowing': SS4500,
-  'beyond-the-known': SS4500,
-  'pure-intention': SS4500,
-  'elastic-reality': SS4500,
-  'self-written': SS4500,
-  'infinite-potential': SS4500,
-  'self-in-others': SS4500,
-  'no-excuses': SS4500,
-  'just-ask': SS4500,
-  'the-art-of-unity': SS4500,
-  'cultivating-reality': SS4500,
-  'fearless-heart': SS4500,
-  'the-illusion-of-choice': SS4500,
-  'beyond-the-comfort-of-ignorance': SS4500,
-  'self-made': SS4500,
-  'the-law-of-abundance': SS4500,
-  'absolute-will': SS4500,
-  'beyond-duality': SS4500,
-  'the-art-of-playing': SS4500,
-  'who-watches-whom': SS4500,
-  'same-cage-different-reality': SS4500,
-  'orange-paradise': SS4500,
-  'witd-hoodie': IND4000,
-  'ancient-dream': STANLEY_STELLA_SCULPTER,
-  'the-freedom-to-choose': STANLEY_STELLA_CHASER,
-  'everyday-sweatpants': COTTON_HERITAGE_M7580,
-  'garment-dyed-sweatpants': COMFORT_COLORS_1469,
-  'pigment-dyed-sweatpants': INDEPENDENT_PRM50PTPD,
-  'distressed-dad-hat': OTTO_CAP_DAD_HAT,
-  'cuffed-beanie': YUPOONG_BEANIE,
-  'cut-your-own-strings-heavyweight-tee': STANLEY_STELLA_FREESTYLER,
-  'cut-your-own-strings-oversized-faded-tee': AS_COLOUR_OVERSIZED_FADED,
-  'cut-your-own-strings-organic-high-neck-tee': STANLEY_STELLA_HIGH_NECK,
+export type Unit = 'in' | 'cm'
+
+export function formatInches(value: Inches, unit: Unit): string {
+  const show = (n: number) => (unit === 'in' ? String(Math.round(n * 100) / 100) : String(Math.round(n * 2.54)))
+  return Array.isArray(value) ? `${show(value[0])}–${show(value[1])}` : show(value)
 }
 
-// Printful doesn't publish spec'd measurements for this one (adjustable
-// snapback) — a note instead of a table beats inventing numbers.
-const SIZE_NOTES_BY_SLUG: Record<string, SizeNote> = {
-  'sunwashed-trucker-cap': { noteKey: 'product.sizeGuideOneSizeAdjustable' },
-}
-
-// category is the safety net: a hoodie slug someone forgets to add here
-// (like the 15 that silently showed tee sizing up to 5XL before this fix)
-// still lands on the real hoodie range instead of the T-shirt chart — wrong
-// by a size or two at worst, never wrong by a whole garment category.
-export function getSizeChart(slug: string, category?: string): SizeChart | SizeNote {
-  if (SIZE_NOTES_BY_SLUG[slug]) return SIZE_NOTES_BY_SLUG[slug]
-  if (SIZE_CHARTS_BY_SLUG[slug]) return SIZE_CHARTS_BY_SLUG[slug]
-  if (category === 'Hoodies') return SS4500
-  return DEFAULT_CHART
-}
-
-export function isSizeNote(chart: SizeChart | SizeNote): chart is SizeNote {
-  return 'noteKey' in chart
+// What is wrong with a chart, in words. Used by the tests; run a new blank
+// through it before trusting the supplier's table.
+export function chartProblems(chart: SizeChart): string[] {
+  const problems: string[] = []
+  const low = (v: Inches) => (Array.isArray(v) ? v[0] : v)
+  const high = (v: Inches) => (Array.isArray(v) ? v[1] : v)
+  if (new Set(chart.sizes).size !== chart.sizes.length) problems.push('a size is listed twice')
+  for (const [group, rows] of [['body', chart.body], ['garment', chart.garment]] as const) {
+    for (const [key, values] of Object.entries(rows ?? {}) as [string, Inches[]][]) {
+      const name = `${group} ${key}`
+      if (values.length !== chart.sizes.length) {
+        problems.push(`${name}: ${values.length} numbers for ${chart.sizes.length} sizes`)
+        continue
+      }
+      values.forEach((value, i) => {
+        if (low(value) > high(value)) problems.push(`${name}: ${chart.sizes[i]} runs backwards`)
+        if (i === 0) return
+        const before = values[i - 1]
+        const [a, b] = [chart.sizes[i - 1], chart.sizes[i]]
+        if (group === 'body') {
+          if (low(value) === low(before) && high(value) === high(before)) problems.push(`${name}: ${a} and ${b} are the same`)
+          else if (low(value) < high(before)) problems.push(`${name}: ${a} and ${b} overlap`)
+          if (Array.isArray(value) && low(value) - high(before) > 2) problems.push(`${name}: nothing fits between ${a} and ${b}`)
+        } else if (low(value) < low(before)) problems.push(`${name}: ${b} is smaller than ${a}`)
+      })
+      // No adult has a chest or waist this small: it is a flat half-width.
+      if ((key === 'chest' || key === 'waist') && low(values[0]) < 24) problems.push(`${name}: looks like a flat width`)
+      if (key === 'width' && low(values[0]) > 30) problems.push(`${name}: looks like the whole way round`)
+    }
+  }
+  return problems
 }

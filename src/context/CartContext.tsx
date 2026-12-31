@@ -1,10 +1,12 @@
-import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { CartLine } from '@/types/cart'
 import type { Product } from '@/types/product'
 import { useLocale } from '@/hooks/useLocale'
 import { localizedProductText } from '@/lib/productText'
 import { useProducts } from '@/hooks/useProducts'
 import { track, trackEvent } from '@/lib/track'
+import { adEvent } from '@/lib/adEvents'
+import { amountToFreeShipping } from '@/lib/store'
 
 // Only tells cart lines apart. randomUUID is missing on iPhones before iOS 15.4
 // and on any page opened without https.
@@ -72,6 +74,31 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   }, [lines])
 
+  // The same cart in every open tab. `storage` fires only in the other tabs. A
+  // tab the browser had put to sleep misses it, so it also looks again when it
+  // comes back into view.
+  useEffect(() => {
+    const reread = () =>
+      setLines((mine) => {
+        const saved = loadInitial()
+        return JSON.stringify(saved) === JSON.stringify(mine) ? mine : saved
+      })
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY || e.key === null) reread()
+    }
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') reread()
+    }
+    window.addEventListener('storage', onStorage)
+    window.addEventListener('pageshow', onVisible)
+    document.addEventListener('visibilitychange', onVisible)
+    return () => {
+      window.removeEventListener('storage', onStorage)
+      window.removeEventListener('pageshow', onVisible)
+      document.removeEventListener('visibilitychange', onVisible)
+    }
+  }, [])
+
   const addItem = useCallback((product: Product, size: string, color: string, quantity = 1, open = true) => {
     const addedLine: CartLine = {
       id: newLineId(),
@@ -101,6 +128,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setIsOpen(true)
     }
     track('add_to_cart', product.id)
+    adEvent('add_to_cart', [{ id: product.id, quantity, price: product.price }])
   }, [locale])
 
   const removeItem = useCallback((productId: string, size: string, color: string) => {
@@ -171,6 +199,12 @@ export function CartProvider({ children }: { children: ReactNode }) {
     () => lines.reduce((sum, l) => sum + (getProductById(l.productId)?.price ?? l.cadPrice) * l.quantity, 0),
     [lines, getProductById]
   )
+  const unlocked = subtotal > 0 && amountToFreeShipping(subtotal) === 0
+  const wasUnlocked = useRef(unlocked)
+  useEffect(() => {
+    if (unlocked && !wasUnlocked.current) trackEvent('shipping_threshold_reached')
+    wasUnlocked.current = unlocked
+  }, [unlocked])
   const itemCount = useMemo(() => lines.reduce((sum, l) => sum + l.quantity, 0), [lines])
 
   const value: CartContextValue = {

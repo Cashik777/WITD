@@ -126,7 +126,8 @@ export function ShopDropButton({
       className={`relative inline-flex items-center justify-center overflow-hidden ${className ?? ''}`}
       onMouseEnter={playCycle}
     >
-      <span className="opacity-0">{t('hero.shopDrop')}</span>
+      {/* Holds the button's size. Only the visible copy below is read out. */}
+      <span className="opacity-0" aria-hidden="true">{t('hero.shopDrop')}</span>
       <span
         className="absolute inset-0 flex items-center justify-center transition-all duration-200"
         style={{ opacity: showEye ? 0 : 1, transform: showEye ? 'scale(0.75)' : 'scale(1)' }}

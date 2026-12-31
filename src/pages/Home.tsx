@@ -33,7 +33,7 @@ export default function Home() {
       <section className="max-w-content mx-auto px-5 md:px-8 py-16 md:py-24">
         <div className="flex items-end justify-between gap-4 mb-8 md:mb-10">
           <h2 className="font-display text-3xl md:text-4xl text-paper">{t('home.newDrop')}</h2>
-          <LL to="/shop?sort=newest" className="py-2 text-sm text-paper underline underline-offset-4 hover:text-paper/70">
+          <LL to="/new-drop" className="py-2 text-sm text-paper underline underline-offset-4 hover:text-paper/70">
             {t('home.viewAll')}
           </LL>
         </div>
@@ -41,6 +41,7 @@ export default function Home() {
       </section>
 
       <ShopByCategory />
+      <ShopByMeaning />
       <DiscoverTeaser />
 
       <section id="quest" className="bg-[#0F0F0D] border-y border-line scroll-mt-28">
@@ -58,11 +59,10 @@ export default function Home() {
         </div>
       </section>
 
-      <ShopByMeaning />
       <FeaturedPieces products={featured} />
       <TheDetails />
-      <CommunitySection />
       <PeopleOfWitd />
+      <CommunitySection />
       <Newsletter />
 
       <StickyMobileShopBar />

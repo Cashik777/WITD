@@ -146,14 +146,15 @@ export function CartItem({ line }: { line: CartLine }) {
 
         {editing && product && (
           <div ref={editorRef} className="mt-3 p-3 bg-[#151412] border border-line scroll-mt-32 scroll-mb-4 [[data-cart-scroll]_&]:scroll-m-2">
-            <p className="text-[10px] tracking-widest uppercase text-mist mb-2.5">{t('cart.editVariant')}</p>
+            <p className="text-xs tracking-widest uppercase text-mist mb-2.5">{t('cart.editVariant')}</p>
             <div className="flex flex-wrap gap-2">
               {product.colors.map((c) => (
                 <button
                   key={c}
                   onClick={() => pickColor(c)}
                   aria-label={colorLabel(c)}
-                  className={`w-7 h-7 shrink-0 rounded-full border-2 transition-colors ${
+                  aria-pressed={draftColor === c}
+                  className={`w-9 h-9 shrink-0 rounded-full border-2 transition-colors ${
                     draftColor === c ? 'border-paper' : 'border-transparent hover:border-mist'
                   }`}
                 >
@@ -166,7 +167,7 @@ export function CartItem({ line }: { line: CartLine }) {
                 <button
                   key={s}
                   onClick={() => pickSize(s)}
-                  className={`px-2.5 py-1.5 text-[11px] border transition-colors ${
+                  className={`min-w-11 h-11 px-2.5 text-sm border transition-colors ${
                     s === line.size && draftColor === line.color
                       ? 'bg-paper text-black border-paper'
                       : 'border-mist/50 text-paper hover:border-paper'

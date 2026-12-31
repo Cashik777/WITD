@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { LL } from '@/components/LL'
-import { track } from '@/lib/track'
+import { track, trackEvent } from '@/lib/track'
+import { adEvent } from '@/lib/adEvents'
 import { useCart } from '@/hooks/useCart'
 import { useCustomerAuth } from '@/hooks/useCustomerAuth'
 import { formatPrice } from '@/lib/format'
@@ -17,7 +18,7 @@ function CheckoutSteps({ current }: { current: number }) {
   const { t } = useLocale()
   const steps = [t('checkout.stepCart'), t('checkout.stepDetails'), t('checkout.stepPayment'), t('checkout.stepDone')]
   return (
-    <ol className="flex items-center gap-2 text-xs tracking-widest uppercase mb-10">
+    <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tracking-wide sm:tracking-widest uppercase mb-10">
       {steps.map((step, i) => (
         <li key={step} className="flex items-center gap-2">
           <span className={i <= current ? 'text-paper' : 'text-mist/50'}>{step}</span>
@@ -27,6 +28,11 @@ function CheckoutSteps({ current }: { current: number }) {
     </ol>
   )
 }
+
+// What the server may answer instead of a payment page (`code` in
+// server/src/routes/checkout.ts and lib/couponValidation.ts). The words are in
+// the translation files under checkout.errors.
+const KNOWN_ERRORS = new Set(['tooMany', 'emptyCart', 'email', 'gone', 'quantity', 'variant', 'soldOut', 'failed', 'couponInvalid', 'couponUsed', 'couponExpired', 'couponFirstOrder'])
 
 export default function Checkout() {
   const { t, locale } = useLocale()
@@ -41,10 +47,13 @@ export default function Checkout() {
     return product ? localizedProductText(product, locale).name : fallback
   }
   const PAYMENTS_NOT_OPEN_MESSAGE = t('checkout.paymentsNotOpen')
+  const { lines } = useCart()
   useEffect(() => {
     track('checkout_started')
+    adEvent('begin_checkout', lines.map((l) => ({ id: l.productId, quantity: l.quantity, price: l.cadPrice })))
+    // Once per visit to this page, not once per change of the cart.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const { lines } = useCart()
   const { email: accountEmail } = useCustomerAuth()
   const [email, setEmail] = useState('')
   const [couponCode, setCouponCode] = useState('')
@@ -109,8 +118,9 @@ export default function Checkout() {
         .then((data) => {
           if (ignore || !data) return
           setDiscountPercentOff(data.percentOff ?? 0)
-          setCouponError(couponCode.trim() ? data.gameError : null)
-          setWelcomeCouponError(welcomeCouponCode.trim() ? data.welcomeError : null)
+          const reason = (code?: string | null) => (code ? t(`checkout.errors.${KNOWN_ERRORS.has(code) ? code : 'couponInvalid'}`) : null)
+          setCouponError(couponCode.trim() ? reason(data.gameErrorCode) : null)
+          setWelcomeCouponError(welcomeCouponCode.trim() ? reason(data.welcomeErrorCode) : null)
         })
         .catch(() => {
           /* Preview is a nice-to-have — a failed lookup just leaves the
@@ -123,7 +133,7 @@ export default function Checkout() {
       ignore = true
       window.clearTimeout(timer)
     }
-  }, [couponCode, welcomeCouponCode, email])
+  }, [couponCode, welcomeCouponCode, email, t])
 
   // Logged-in customers shouldn't have to retype an email we already know —
   // prefill (and lock) it from their account instead. useState's initializer
@@ -194,11 +204,18 @@ export default function Checkout() {
       if (!res.ok) {
         if (res.status === 503) throw new Error(PAYMENTS_NOT_OPEN_MESSAGE)
         const body = await res.json().catch(() => ({}))
-        throw new Error(body.error || t('checkout.checkoutUnavailable', { status: res.status }))
+        const line = lines.find((l) => l.productId === body.product)
+        throw new Error(
+          KNOWN_ERRORS.has(body.code)
+            ? t(`checkout.errors.${body.code}`, { name: line ? lineName(line.productId, line.name) : '' })
+            : t('checkout.checkoutUnavailable', { status: res.status })
+        )
       }
 
       const { url } = await res.json()
       if (!url) throw new Error(t('checkout.noCheckoutUrl'))
+      // Address and card are entered on Stripe's page, which this site can't see.
+      trackEvent('payment_opened')
       window.location.href = url
     } catch (err) {
       setError(err instanceof Error ? err.message : t('checkout.somethingWentWrong'))
@@ -262,7 +279,7 @@ export default function Checkout() {
                 <span className="text-paper">&minus;{formatPrice(discount, 'CAD')}</span>
               </div>
             )}
-            <p className="text-[11px] text-mist leading-relaxed pt-1">{t('checkout.billedInCad')}</p>
+            <p className="text-xs text-mist leading-relaxed pt-1">{t('checkout.billedInCad')}</p>
           </div>
         )}
       </div>
@@ -307,7 +324,7 @@ export default function Checkout() {
           <p className="mt-3 text-xs text-mist leading-relaxed">{t('checkout.securityNote')}</p>
 
           {error && (
-            <div className="mt-6 border border-line px-4 py-3 text-sm text-paper/80">
+            <div role="alert" className="mt-6 border border-line px-4 py-3 text-sm text-paper/80">
               <p>{error}</p>
               {error !== PAYMENTS_NOT_OPEN_MESSAGE && (
                 <p className="mt-1 text-xs text-mist">{t('checkout.errorHelp', { email: CONTACT_EMAIL })}</p>
@@ -354,7 +371,7 @@ export default function Checkout() {
             <span className="text-paper">{t('cart.total')}</span>
             <span className="text-paper">{formatPrice(total, 'CAD')}</span>
           </div>
-          <p className="text-[11px] text-mist leading-relaxed">{t('checkout.billedInCad')}</p>
+          <p className="text-xs text-mist leading-relaxed">{t('checkout.billedInCad')}</p>
         </div>
       </div>
     </div>

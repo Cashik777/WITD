@@ -2,7 +2,7 @@ import { asyncRouter } from '../lib/asyncRouter.js'
 import rateLimit from 'express-rate-limit'
 import { productRepository } from '../data/productsDb.js'
 import { trafficRepository, STORE_EVENTS, type StoreEvent } from '../data/trafficDb.js'
-import { resolveSource } from '../lib/traffic.js'
+import { resolveCampaign, resolveSource } from '../lib/traffic.js'
 import { rateLimitKey } from '../lib/rateLimit.js'
 import { SESSION_COOKIE } from '../lib/requireAdmin.js'
 
@@ -72,6 +72,7 @@ trackRouter.post('/track', trackLimiter, async (req, res) => {
     const code = typeof req.body?.code === 'string' ? req.body.code : undefined
     const referrer = typeof req.body?.referrer === 'string' ? req.body.referrer : undefined
     const source = resolveSource(req, res, { code, referrer })
+    resolveCampaign(req, res, req.body?.tags)
     const internal = Boolean(req.body?.internal)
 
     const date = new Date().toISOString().slice(0, 10)

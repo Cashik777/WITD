@@ -93,21 +93,24 @@ export async function exchangeCodeForToken(code: string): Promise<string> {
   return data.access_token
 }
 
-// Joins the authorizing user to the WITD guild (if not already a member)
-// and assigns the VERIFIED role — the "add guild member" call only applies
-// `roles` on first join, so an existing member needs a separate role PUT.
-export async function addMemberToGuildWithRole(accessToken: string): Promise<void> {
+// Whose Discord account just agreed.
+export async function discordUserId(accessToken: string): Promise<string> {
   const meRes = await discordFetch('/api/v10/users/@me', {
     headers: { Authorization: `Bearer ${accessToken}` },
   })
   if (!meRes.ok) throw new Error('Could not identify Discord user.')
-  const me = (await meRes.json()) as { id: string }
+  return ((await meRes.json()) as { id: string }).id
+}
 
+// Joins that account to the WITD guild (if not already a member) and assigns
+// the VERIFIED role. The "add guild member" call only applies `roles` on
+// first join, so an existing member needs a separate role PUT.
+export async function addMemberToGuildWithRole(accessToken: string, userId: string): Promise<void> {
   const guildId = process.env.DISCORD_GUILD_ID
   const roleId = process.env.DISCORD_ROLE_ID
   const botAuth = `Bot ${process.env.DISCORD_BOT_TOKEN}`
 
-  const joinRes = await discordFetch(`/api/v10/guilds/${guildId}/members/${me.id}`, {
+  const joinRes = await discordFetch(`/api/v10/guilds/${guildId}/members/${userId}`, {
     method: 'PUT',
     headers: { Authorization: botAuth, 'Content-Type': 'application/json' },
     body: JSON.stringify({ access_token: accessToken, roles: [roleId] }),
@@ -115,7 +118,7 @@ export async function addMemberToGuildWithRole(accessToken: string): Promise<voi
 
   if (joinRes.status === 204) {
     // Already a member — `roles` in the join body is ignored in this case.
-    const roleRes = await discordFetch(`/api/v10/guilds/${guildId}/members/${me.id}/roles/${roleId}`, {
+    const roleRes = await discordFetch(`/api/v10/guilds/${guildId}/members/${userId}/roles/${roleId}`, {
       method: 'PUT',
       headers: { Authorization: botAuth },
     })
@@ -123,6 +126,16 @@ export async function addMemberToGuildWithRole(accessToken: string): Promise<voi
   } else if (!joinRes.ok) {
     throw new Error(`Could not add member to guild (${joinRes.status}): ${await joinRes.text()}`)
   }
+}
+
+// Takes the VERIFIED role back. They stay on the server, without the private channels.
+export async function removeMemberRole(userId: string): Promise<void> {
+  const res = await discordFetch(`/api/v10/guilds/${process.env.DISCORD_GUILD_ID}/members/${userId}/roles/${process.env.DISCORD_ROLE_ID}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bot ${process.env.DISCORD_BOT_TOKEN}` },
+  })
+  // 404: they already left.
+  if (!res.ok && res.status !== 404) throw new Error(`Could not take the role back (${res.status}): ${await res.text()}`)
 }
 
 export function guildChannelUrl(): string {
