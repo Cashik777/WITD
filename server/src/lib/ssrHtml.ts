@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs'
 import path from 'path'
 import type { Product } from '../models/Product.js'
+import { RETURN_DAYS, SHIPS_TO, shippingFor } from './shipping.js'
 import { SEO_LOCALES, SITE_URL, localizedUrl, type Locale } from './seo.js'
 
 export { SITE_URL, type Locale }
@@ -235,7 +236,33 @@ function offer(product: Product, url: string) {
     price: product.price.toFixed(2),
     availability: availabilitySchema(product.availability),
     itemCondition: 'https://schema.org/NewCondition',
+    shippingDetails: { '@id': '#shipping' },
+    hasMerchantReturnPolicy: { '@id': '#returns' },
   }
+}
+
+// Written once per page; every offer on it points here. Who pays the return
+// postage is decided case by case, so no fee is stated: Google would show
+// either answer to shoppers as a promise.
+function deliveryJsonLd(product: Product) {
+  return [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'OfferShippingDetails',
+      '@id': '#shipping',
+      shippingRate: { '@type': 'MonetaryAmount', value: shippingFor(product.price), currency: 'CAD' },
+      shippingDestination: SHIPS_TO.map((country) => ({ '@type': 'DefinedRegion', addressCountry: country })),
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'MerchantReturnPolicy',
+      '@id': '#returns',
+      applicableCountry: SHIPS_TO,
+      returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+      merchantReturnDays: RETURN_DAYS,
+      returnMethod: 'https://schema.org/ReturnByMail',
+    },
+  ]
 }
 
 // A piece in one colour is a plain Product. In several colours it is a
@@ -271,6 +298,7 @@ function productJsonLd(product: Product, name: string, description: string, cano
       return {
         '@type': 'Product',
         name: `${name} — ${color}`,
+        description,
         sku: `${product.sku}-${color.replace(/[^A-Za-z0-9]+/g, '-').toUpperCase()}`,
         color,
         image: (product.imagesByColor[color] ?? product.images).map(productImageUrl),
@@ -301,7 +329,7 @@ export function renderProductMeta(
     locale,
     // Early-access pieces are for people who were given the link.
     noindex: page.noindex || product.visibility === 'unlisted',
-    jsonLd: [productJsonLd(product, name, description, canonicalUrl, images, page.rating), ...(page.jsonLd ?? [])],
+    jsonLd: [productJsonLd(product, name, description, canonicalUrl, images, page.rating), ...deliveryJsonLd(product), ...(page.jsonLd ?? [])],
   })
   html = replaceMetaContent(html, 'property="og:type"', 'product')
   html = replaceMetaContent(html, 'property="og:url"', canonicalUrl)

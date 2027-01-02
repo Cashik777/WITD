@@ -13,7 +13,7 @@ import { variantKey } from '../models/Product.js'
 import { getLiveAvailability } from '../lib/printfulStock.js'
 import { rateLimitKey } from '../lib/rateLimit.js'
 import { resolveCampaign, resolveSource } from '../lib/traffic.js'
-import { shippingFor, storefrontPath } from '../lib/shipping.js'
+import { SHIPS_TO, shippingFor, storefrontPath } from '../lib/shipping.js'
 
 export const checkoutRouter = asyncRouter()
 
@@ -382,12 +382,7 @@ async function buildSessionParams(args: {
         : [{ shipping_rate_data: { type: 'fixed_amount', fixed_amount: { amount: 0, currency }, display_name: 'Free Shipping' } }],
     // Every country the storefront actually ships to.
     shipping_address_collection: {
-      allowed_countries: [
-        'CA', 'US', 'GB',
-        'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU',
-        'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES',
-        'SE', 'IS', 'LI', 'NO', 'CH',
-      ],
+      allowed_countries: [...SHIPS_TO],
     },
     success_url: `${FRONTEND_URL}${storefrontPath('/order-confirmation', locale)}?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${FRONTEND_URL}${storefrontPath('/cart', locale)}`,

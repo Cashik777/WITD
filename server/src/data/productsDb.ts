@@ -1,6 +1,7 @@
 import { randomUUID } from 'crypto'
 import { readFileSync } from 'fs'
 import type { Product } from '../models/Product.js'
+import { withReadableNames } from '../lib/productName.js'
 import { PostgresProductRepository } from './PostgresProductRepository.js'
 
 // ---------------------------------------------------------------------------
@@ -303,7 +304,7 @@ export function seedProducts(): Product[] {
 function inMemorySeed(): Product[] {
   const file = process.env.SEED_PRODUCTS_FILE
   if (!file) return seedProducts()
-  return (JSON.parse(readFileSync(file, 'utf8')) as { products: Product[] }).products
+  return (JSON.parse(readFileSync(file, 'utf8')) as { products: Product[] }).products.map(withReadableNames)
 }
 
 class InMemoryProductRepository implements ProductRepository {

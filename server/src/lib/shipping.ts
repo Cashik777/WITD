@@ -5,6 +5,18 @@ import type { OrderLocale } from '../models/Order.js'
 // the two copies differ. An order of exactly the threshold ships free.
 export const SHIPPING_POLICY = { freeThreshold: 150, flatRate: 30 }
 
+// Where an order can be sent: the only countries the payment page accepts, and
+// the ones search engines are told about.
+export const SHIPS_TO = [
+  'CA', 'US', 'GB',
+  'AT', 'BE', 'BG', 'HR', 'CY', 'CZ', 'DK', 'EE', 'FI', 'FR', 'DE', 'GR', 'HU',
+  'IE', 'IT', 'LV', 'LT', 'LU', 'MT', 'NL', 'PL', 'PT', 'RO', 'SK', 'SI', 'ES',
+  'SE', 'IS', 'LI', 'NO', 'CH',
+] as const
+
+// Counted from delivery. The same number as store.returnWindowDays.
+export const RETURN_DAYS = 14
+
 // Other prices for some countries or pieces. Empty on purpose: everybody pays
 // the flat rate until the owner approves something else. Regions are matched in
 // order, and `extra` is added per order when one of those pieces is in it.

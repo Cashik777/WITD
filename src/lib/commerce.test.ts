@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { Product } from '@/types/product'
-import { SHIPPING_POLICY, SHIPPING_RULES, shippingFor, storefrontPath } from '../../server/src/lib/shipping'
+import { RETURN_DAYS, SHIPPING_POLICY, SHIPPING_RULES, SHIPS_TO, shippingFor, storefrontPath } from '../../server/src/lib/shipping'
 import en from '@/i18n/locales/en.json'
 import fr from '@/i18n/locales/fr.json'
 import de from '@/i18n/locales/de.json'
 import es from '@/i18n/locales/es.json'
 import { localizePath } from './locale'
 import { cartSuggestions } from './recommendations'
-import { CONTACT_EMAIL, amountToFreeShipping, calculateShipping, shippingPolicy, socialLinks } from './store'
+import { CONTACT_EMAIL, amountToFreeShipping, calculateShipping, shippingPolicy, socialLinks, store } from './store'
 import page from '../../index.html?raw'
 import { photoSrcSet, productImage } from './productImage'
 import { CONTACT_EMAIL as SERVER_CONTACT } from '../../server/src/lib/contact'
@@ -19,6 +19,12 @@ describe('shipping', () => {
   it('is worked out the same way by the page and by the server', () => {
     expect(shippingPolicy()).toEqual({ shippingFlatRate: SHIPPING_POLICY.flatRate, freeShippingThreshold: SHIPPING_POLICY.freeThreshold })
     for (const amount of [42, 149.99, 150, 150.01, 400]) expect(calculateShipping(amount), String(amount)).toBe(shippingFor(amount))
+  })
+
+  it('goes to the same 34 countries as before, each named once, and search engines get the page\'s own return window', () => {
+    expect(new Set(SHIPS_TO).size).toBe(34)
+    expect(SHIPS_TO).toHaveLength(34)
+    expect(RETURN_DAYS).toBe(store.returnWindowDays)
   })
 
   it('is free from exactly the threshold on', () => {

@@ -93,6 +93,9 @@ const BLANKS: Record<string, GarmentSpec> = {
   m7580: {
     composition: [[65, 'cotton'], [35, 'polyester']],
     compositionByColor: { 'Charcoal Heather': [[55, 'cotton'], [45, 'polyester']] },
+    // Not in the supplier's API; 8.5 oz at Blankstyle and eGrandstand, read 2027-01-02.
+    gsm: 288,
+    ozPerSqYd: 8.5,
     construction: ['cottonFace', 'threeEndFleece', 'elasticWaist', 'crossPockets', 'backPocket', 'ribbedCuffs'],
   },
   // Comfort Colors 1469
@@ -117,6 +120,9 @@ const BLANKS: Record<string, GarmentSpec> = {
   // Comfort Colors CCST0
   ccst0: {
     composition: [[100, 'cottonTwill']],
+    // Not in the supplier's API; 8.5 oz at Blankstyle, read 2027-01-02.
+    gsm: 288,
+    ozPerSqYd: 8.5,
     construction: ['pigmentDyed', 'unstructuredCap', 'meshBack', 'snapback'],
   },
   // Yupoong 1501KC
@@ -171,6 +177,17 @@ const EMBROIDERED_WITH_INK_BACK = new Set([
   'snake-catcher-tee', 'life-is-a-reflection-of-what-you-believe-tee', 'where-are-we-running-tee',
   'a-wolf-in-sheep-s-clothing-tee',
 ])
+
+// The photos show only the edge of the sleeve, so the page has to say it.
+// From the print files on each Printful product, read 2027-01-02.
+const MARK_ON_SLEEVE = new Set([
+  'unbound', 'only-now', 'the-one', 'the-guide', 'everhome', 'look-again', 'beyond-instinct', 'the-golden-rule',
+  'oneness', 'no-limits', 'the-unbearable',
+])
+
+export function hasSleeveMark(product: Pick<Product, 'slug'>): boolean {
+  return MARK_ON_SLEEVE.has(product.slug)
+}
 
 const TAG_PREFIX = 'blank:'
 

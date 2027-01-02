@@ -1,6 +1,6 @@
 import { HELP_SECTIONS } from '../data/help'
 import { formatPrice } from './format'
-import { PLACED_SLUGS, compositionFor, garmentSpec } from './garmentSpecs'
+import { PLACED_SLUGS, compositionFor, garmentSpec, hasSleeveMark } from './garmentSpecs'
 import { CONTACT_EMAIL, shippingPolicy, store } from './store'
 
 // The words of the pages that say something, for whoever reads them without
@@ -123,6 +123,7 @@ export function plainSpecs(texts: Texts): Record<string, string[]> {
           `${t('specs.composition')}: ${fibres(compositionFor(spec, null))}`,
           ...Object.keys(spec.compositionByColor ?? {}).map((color) => `${color}: ${fibres(compositionFor(spec, color))}`),
           ...(spec.gsm && spec.ozPerSqYd ? [`${t('specs.weight')}: ${t('specs.weightValue', { gsm: spec.gsm, oz: spec.ozPerSqYd })}`] : []),
+          ...(hasSleeveMark({ slug }) ? [`${t('specs.artwork')}: ${t('specs.sleeveMark')}`] : []),
           ...(spec.construction.length > 0 ? [`${t('specs.make')}: ${spec.construction.map((id) => t(`specs.construction.${id}`)).join(', ')}`] : []),
         ],
       ]

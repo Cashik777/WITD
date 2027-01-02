@@ -230,6 +230,11 @@ in from user-reported issues, all pushed and confirmed live:
   and the shop's grid follows the filters a moment later (`useDeferredValue` in `Catalog.tsx`).
 - The page uses the whole iPhone screen (`viewport-fit=cover`), so anything fixed to an edge needs `env(safe-area-inset-*)`.
   Form fields are 16 px or larger: below that an iPhone zooms the page on tap.
+- **What is printed where** comes from the files on each Printful product, not from the photos: 11 tees also carry the mark on the
+  left sleeve (`hasSleeveMark` in `src/lib/garmentSpecs.ts`). Checked against Printful 2027-01-02: all 3479 color and size pairs
+  lead to the right item, and all 60 prints match the photos. Do the same for every new piece. "Beyond the Comfort of Ignorance"
+  is called "Beyond the Known" inside Printful; the print is right.
+- Six names stored in capitals are shown as ordinary titles by `server/src/lib/productName.ts`.
 - Check types with `npx tsc -b`: a plain `tsc --noEmit` reads an old copy of `types/product.ts` and reports false errors.
 - **"View artwork"** shows web copies of the prints (`public/assets/artwork`, `scripts/build_artwork.py`, list in
   `src/data/artwork.json`). The words on each print are in `src/data/printedWords.json`: search finds them, screen readers read them.

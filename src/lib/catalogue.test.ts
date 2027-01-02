@@ -66,6 +66,10 @@ describe('fabric weight', () => {
       if (category === 'T-Shirts' && gsm && gsm > 200) expect(weight, slug).toMatch(/heavyweight/)
     }
   })
+  it('is not claimed for the two pieces whose weight nobody publishes', () => {
+    for (const slug of ['distressed-dad-hat', 'cuffed-beanie']) expect(garmentSpec({ slug, tags: [] })?.gsm, slug).toBeUndefined()
+    expect(garmentSpec({ slug: 'everyday-sweatpants', tags: [] })?.gsm).toBe(288)
+  })
   it('can be filtered by', () => {
     const heavy = applyFilters(products, { ...emptyFilters, weight: ['heavyweight'] })
     expect(heavy.length).toBeGreaterThan(0)

@@ -1,3 +1,4 @@
+import { withReadableNames } from '../lib/productName.js'
 import type pg from 'pg'
 import { getPool } from '../lib/pgPool.js'
 import type { Product } from '../models/Product.js'
@@ -143,19 +144,19 @@ export class PostgresProductRepository implements ProductRepository {
   async findAll(): Promise<Product[]> {
     await this.ready
     const { rows } = await this.pool.query('SELECT * FROM products ORDER BY created_at ASC')
-    return rows.map(rowToProduct)
+    return rows.map((row) => withReadableNames(rowToProduct(row)))
   }
 
   async findById(id: string): Promise<Product | null> {
     await this.ready
     const { rows } = await this.pool.query('SELECT * FROM products WHERE id = $1', [id])
-    return rows[0] ? rowToProduct(rows[0]) : null
+    return rows[0] ? withReadableNames(rowToProduct(rows[0])) : null
   }
 
   async findBySlug(slug: string): Promise<Product | null> {
     await this.ready
     const { rows } = await this.pool.query('SELECT * FROM products WHERE slug = $1', [slug])
-    return rows[0] ? rowToProduct(rows[0]) : null
+    return rows[0] ? withReadableNames(rowToProduct(rows[0])) : null
   }
 
   async create(product: Product): Promise<Product> {

@@ -110,6 +110,26 @@ describe('renderProductMeta', () => {
     expect(jsonLd.offers.availability).toBe('https://schema.org/OutOfStock')
   })
 
+  it('tells search engines what delivery costs and how long a return can wait, for every color', () => {
+    const blocks = (price: number) => {
+      const html = ssrHtml.renderProductMeta(distPath, fakeProduct({ price, colors: ['Black', 'White'] }), 'en', 'https://wakeinthedream.com/product/test-tee')
+      return [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]))
+    }
+    const [group, shipping, returns] = blocks(65)
+    expect(group.hasVariant).toHaveLength(2)
+    for (const variant of group.hasVariant) {
+      expect(variant.description).toBe('A perfectly normal description.')
+      expect(variant.offers.shippingDetails['@id']).toBe(shipping['@id'])
+      expect(variant.offers.hasMerchantReturnPolicy['@id']).toBe(returns['@id'])
+    }
+    expect(shipping.shippingRate).toMatchObject({ value: 30, currency: 'CAD' })
+    expect(shipping.shippingDestination).toHaveLength(returns.applicableCountry.length)
+    expect(returns.merchantReturnDays).toBe(14)
+    // Decided case by case, so neither "free" nor "the customer pays" may be claimed.
+    expect(returns).not.toHaveProperty('returnFees')
+    expect(blocks(182)[1].shippingRate.value).toBe(0)
+  })
+
   it('uses the locale-specific translation when present, falling back to English fields otherwise', () => {
     const product = fakeProduct({
       translations: { fr: { name: 'Le Tee', description: 'Une description en français.' } },

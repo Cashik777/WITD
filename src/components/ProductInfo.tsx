@@ -8,7 +8,7 @@ import { photoSrcSet, productImage } from '@/lib/productImage'
 import { photoCut } from '@/lib/photoCut'
 import { Backdrop } from '@/components/Backdrop'
 import { cardPhotos } from '@/lib/productPhotos'
-import { compositionFor, decorations, garmentSpec } from '@/lib/garmentSpecs'
+import { compositionFor, decorations, garmentSpec, hasSleeveMark } from '@/lib/garmentSpecs'
 import { productThemes } from '@/lib/themes'
 import { weightClass } from '@/lib/collections'
 import { sizeChartFor } from '@/lib/sizeCharts'
@@ -135,6 +135,7 @@ function KeyFacts({ product, color }: { product: Product; color: string | null }
       .map(([pct, fibre]) => `${pct}% ${t(`specs.fibre.${fibre}`)}`)
       .join(', '),
     decorations(product).includes('embroidery') && t('specs.decoration.embroidery'),
+    hasSleeveMark(product) && t('specs.sleeveMark'),
   ].filter(Boolean)
   return (
     <ul className="mt-4 flex flex-wrap gap-2" aria-label={t('product.materialsAndSpecs')}>
@@ -179,7 +180,9 @@ function ProductAccordions({ product, color, onOpenGuide }: { product: Product; 
             <Spec label={t('specs.weight')}>{t('specs.weightValue', { gsm: spec.gsm, oz: spec.ozPerSqYd })}</Spec>
           )}
           {technique.length > 0 && (
-            <Spec label={t('specs.artwork')}>{technique.map((d) => t(`specs.decoration.${d}`)).join(', ')}</Spec>
+            <Spec label={t('specs.artwork')}>
+              {[...technique.map((d) => t(`specs.decoration.${d}`)), ...(hasSleeveMark(product) ? [t('specs.sleeveMark')] : [])].join(', ')}
+            </Spec>
           )}
           {spec && (
             <Spec label={t('specs.make')}>
