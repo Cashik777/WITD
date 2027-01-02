@@ -187,6 +187,13 @@ describe('product photos', () => {
     expect(bases.filter((base) => !existsSync(`public/photo/products/${base}-900.webp`))).toEqual([])
   })
 
+  it('never asks a phone for the largest photo, which is slow to come', () => {
+    const files = ['pages/NewDrop.tsx', 'components/HomeSections.tsx', 'components/ProductGallery.tsx']
+    const lines = files.flatMap((file) => readFileSync(`src/${file}`, 'utf8').match(/\(min-width[^'"]*(?:92|100)vw/g) ?? [])
+    expect(lines).toHaveLength(4)
+    expect(lines.filter((line) => !line.includes('(min-resolution: 2.5dppx) 66vw'))).toEqual([])
+  })
+
   it('announces the same photo from the server as the gallery then asks for', () => {
     const line = (file: string) => /'(\(min-width: 768px\)[^']*100vw)'/.exec(readFileSync(file, 'utf8'))?.[1]
     expect(line('server/src/lib/ssrRouteHandler.ts')).toBe(line('src/components/ProductGallery.tsx'))

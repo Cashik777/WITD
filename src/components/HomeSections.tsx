@@ -125,7 +125,7 @@ function FeaturedTile({ product, large }: { product: Product; large: boolean }) 
             <img
               src={productImage(lead.base, 600, 750)}
               srcSet={srcSet(lead.base)}
-              sizes={large ? '(min-width: 768px) 50vw, 92vw' : '(min-width: 768px) 24vw, 46vw'}
+              sizes={large ? '(min-width: 768px) 50vw, (min-resolution: 2.5dppx) 66vw, 92vw' : '(min-width: 768px) 24vw, 46vw'}
               alt=""
               loading="lazy"
               style={photoCut(lead.base).style}

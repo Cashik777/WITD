@@ -32,7 +32,7 @@ export default function CartPage() {
           </LL>
         </div>
       ) : (
-        <div className="grid md:grid-cols-[1fr_360px] gap-12">
+        <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_360px] gap-12">
           <div>
             {lines.map((line) => (
               <CartItem key={line.id} line={line} />

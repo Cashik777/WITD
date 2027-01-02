@@ -48,7 +48,7 @@ function Lead({ product }: { product: Product }) {
           <img
             src={productImage(photo.base, 900, 1125)}
             srcSet={photoSrcSet(photo.base, 600, 900, 1400)}
-            sizes="(min-width: 768px) 46vw, 92vw"
+            sizes="(min-width: 768px) 46vw, (min-resolution: 2.5dppx) 66vw, 92vw"
             alt=""
             fetchPriority="high"
             style={photoCut(photo.base).style}
@@ -106,7 +106,7 @@ function Release({ drop, others }: { drop: Drop; others: Drop[] }) {
                 <img
                   src={productImage(base, 600, 750)}
                   srcSet={photoSrcSet(base, 600, 900, 1400)}
-                  sizes="(min-width: 1024px) 32vw, 92vw"
+                  sizes="(min-width: 1024px) 32vw, (min-resolution: 2.5dppx) 66vw, 92vw"
                   width={600}
                   height={750}
                   alt={t('newDrop.photoAlt', { title: drop.title, number: i + 1 })}

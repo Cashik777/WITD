@@ -23,7 +23,7 @@ const QUALITY = { '96x120': 75, '400x500': 80, '600x750': 82, '900x1125': 80, '1
 type Size = keyof typeof QUALITY
 // Which ready widths will do for a size, best first. A slightly larger photo
 // that is there beats the exact one that has to be made.
-const READY: Partial<Record<Size, number[]>> = { '96x120': [96], '400x500': [600, 900], '600x750': [600, 900], '900x1125': [900] }
+const READY: Partial<Record<Size, number[]>> = { '96x120': [96], '400x500': [600, 900], '600x750': [600, 900], '900x1125': [900], '1400x1750': [1400] }
 // The stored photo a size is made from.
 const storedSize = (size: string) => (size === '900x1125' ? '1400x1750' : size)
 

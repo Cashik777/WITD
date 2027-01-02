@@ -8,12 +8,59 @@ import { sizeLabel } from '@/lib/sizeLabel'
 import { useProducts } from '@/hooks/useProducts'
 import { localizedProductText } from '@/lib/productText'
 import { sizesAvailableForColor } from '@/lib/variantAvailability'
-import { MinusIcon, PlusIcon, CloseIcon, PencilIcon } from './icons'
+import { MinusIcon, PlusIcon, CloseIcon, PencilIcon, FlipIcon } from './icons'
 import { SwatchDot } from './SwatchDot'
 import { LL } from './LL'
 import { productImage } from '@/lib/productImage'
 import { photoCut } from '@/lib/photoCut'
+import { cardPhotos } from '@/lib/productPhotos'
+import { trackEvent } from '@/lib/track'
 import type { Product } from '@/types/product'
+
+// The piece as the shop shows it, artwork side first. Tapping it turns it over.
+function CartPhoto({ line, product, name }: { line: CartLine; product?: Product; name: string }) {
+  const { t } = useLocale()
+  const [turned, setTurned] = useState(false)
+  const [lead, other] = product ? cardPhotos(product, line.color) : []
+  const base = lead?.base ?? line.image
+
+  const photo = (from: string, shown: boolean, alt: string) => (
+    <img
+      src={productImage(from, 400, 500)}
+      alt={alt}
+      loading="lazy"
+      style={photoCut(from).style}
+      className={`absolute inset-0 w-full h-full object-contain photo-air transition-opacity duration-300 ease-witd ${shown ? 'opacity-100' : 'opacity-0'}`}
+    />
+  )
+  const tile = (
+    <span className={`relative block w-24 h-[120px] ${photoCut(base).tile} backdrop-plain overflow-hidden`}>
+      <span className="cut-light">
+        {photo(base, !turned || !other, other ? '' : name)}
+        {other && photo(other.base, turned, '')}
+      </span>
+    </span>
+  )
+  if (!lead || !other) return <div className="shrink-0">{tile}</div>
+
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        setTurned(!turned)
+        trackEvent('flip_product', 'cart')
+      }}
+      aria-label={t(turned ? 'product.showLeadPhoto' : 'product.showOtherPhoto', { name })}
+      className="self-start shrink-0 w-24 text-paper/80 hover:text-paper"
+    >
+      {tile}
+      <span className="mt-2 flex items-center justify-center gap-1.5 text-xs">
+        <FlipIcon className="w-4 h-4" />
+        {t(`product.view.${(turned ? lead : other).view}`)}
+      </span>
+    </button>
+  )
+}
 
 export function CartItem({ line }: { line: CartLine }) {
   const { updateQuantity, removeItem, updateVariant, closeCart } = useCart()
@@ -101,11 +148,7 @@ export function CartItem({ line }: { line: CartLine }) {
 
   return (
     <div ref={rowRef} className="flex gap-4 py-5 border-b border-line scroll-mt-32 scroll-mb-4 [[data-cart-scroll]_&]:scroll-m-0">
-      <div className={`w-20 h-24 ${photoCut(line.image).tile} backdrop-plain shrink-0 overflow-hidden`}>
-        <span className="cut-light">
-          <img src={productImage(line.image, 200, 240)} alt={name} style={photoCut(line.image).style} className="w-full h-full object-contain photo-air" />
-        </span>
-      </div>
+      <CartPhoto line={line} product={product} name={name} />
 
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between gap-3">
