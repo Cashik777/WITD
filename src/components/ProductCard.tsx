@@ -5,6 +5,7 @@ import type { Product } from '@/types/product'
 import { formatPrice } from '@/lib/format'
 import { useAddToCart } from '@/hooks/useAddToCart'
 import { SwatchDot } from './SwatchDot'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { WishlistButton } from './WishlistButton'
 import { CloseIcon, FlipIcon, PlusIcon } from './icons'
 import { cardImage } from '@/lib/cardImage'
@@ -16,10 +17,6 @@ import { useFilterLabels } from '@/hooks/useFilterLabels'
 import { sizeLabel } from '@/lib/sizeLabel'
 import { sizesAvailableForColor } from '@/lib/variantAvailability'
 import { trackEvent } from '@/lib/track'
-
-// More colors than this don't fit one line on a phone; the rest are one tap
-// away on the product page.
-const MAX_SWATCHES = 5
 
 export interface ProductCardProps {
   product: Product
@@ -42,6 +39,7 @@ export function ProductCard({ product, color: requestedColor, priority = false, 
   const addItem = useAddToCart()
   const { t, locale } = useLocale()
   const { colorLabel } = useFilterLabels()
+  const wide = useMediaQuery('(min-width: 768px)')
 
   const { name } = localizedProductText(product, locale)
   const soldOut = product.availability === 'sold_out'
@@ -64,10 +62,9 @@ export function ProductCard({ product, color: requestedColor, priority = false, 
       ? `/product/${product.slug}?color=${encodeURIComponent(color)}`
       : `/product/${product.slug}`
 
-  // The color being shown always gets a dot, even if it is far down the list.
-  const swatches = product.colors.slice(0, MAX_SWATCHES)
-  if (color && !swatches.includes(color)) swatches[swatches.length - 1] = color
-  const hiddenColors = product.colors.length - swatches.length
+  // A phone shows one row that moves sideways, so the color somebody filtered
+  // by comes first there instead of waiting out of sight.
+  const swatches = !wide && requestedColor ? [requestedColor, ...product.colors.filter((c) => c !== requestedColor)] : product.colors
 
   useEffect(() => setSecondReady(false), [second?.base])
   useEffect(() => {
@@ -100,7 +97,7 @@ export function ProductCard({ product, color: requestedColor, priority = false, 
 
   return (
     <article
-      className="group relative"
+      className="group relative max-md:self-stretch max-md:flex max-md:flex-col"
       onPointerEnter={(e) => e.pointerType === 'mouse' && show(true)}
       onPointerLeave={(e) => e.pointerType === 'mouse' && show(false)}
       onKeyDown={(e) => e.key === 'Escape' && pickingSize && closeSizes()}
@@ -198,7 +195,15 @@ export function ProductCard({ product, color: requestedColor, priority = false, 
       {product.bestseller && <p className="mt-1 text-xs text-mist">{t('product.bestseller')}</p>}
 
       {product.colors.length > 1 && (
-        <div className="mt-1 -ml-1.5 flex flex-wrap items-center" role="group" aria-label={t('product.color')}>
+        // On a phone: one line of large dots on every card, at the same height on
+        // both cards of a row (mt-auto), swiped sideways when there are more.
+        <div
+          className={`-ml-1.5 flex items-center max-md:mt-auto max-md:pt-1 max-md:overflow-x-auto max-md:overscroll-x-contain max-md:[scrollbar-width:none] max-md:[&::-webkit-scrollbar]:hidden md:mt-1 md:flex-wrap ${
+            swatches.length > 4 ? 'max-md:pr-5 max-md:[mask-image:linear-gradient(to_right,#000_calc(100%-22px),transparent)]' : ''
+          }`}
+          role="group"
+          aria-label={t('product.color')}
+        >
           {swatches.map((c) => (
             <button
               key={c}
@@ -207,21 +212,16 @@ export function ProductCard({ product, color: requestedColor, priority = false, 
               aria-label={colorLabel(c)}
               aria-pressed={c === color}
               title={colorLabel(c)}
-              className="w-7 h-7 shrink-0 flex items-center justify-center"
+              className="w-[min(36px,10.7vw)] h-11 md:w-7 md:h-7 shrink-0 flex items-center justify-center md:hover:scale-110 transition-transform duration-150"
             >
               <SwatchDot
                 color={c}
-                className={`block w-3.5 h-3.5 rounded-full border border-paper/25 ${
+                className={`block w-[26px] h-[26px] md:w-[18px] md:h-[18px] rounded-full border border-paper/40 ${
                   c === color ? 'ring-1 ring-paper ring-offset-2 ring-offset-black' : ''
                 }`}
               />
             </button>
           ))}
-          {hiddenColors > 0 && (
-            <span className="ml-1 text-xs text-mist" aria-label={t('product.moreColors', { count: hiddenColors })}>
-              +{hiddenColors}
-            </span>
-          )}
         </div>
       )}
     </article>
