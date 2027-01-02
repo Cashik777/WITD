@@ -82,7 +82,7 @@ export default function VerifyPurchase() {
                 value={orderNumber}
                 onChange={(e) => setOrderNumber(e.target.value)}
                 placeholder={t('verifyPurchase.orderNumberPlaceholder')}
-                className="w-full bg-transparent border border-mist/50 focus:border-paper px-4 py-3 text-sm text-paper placeholder:text-mist outline-none transition-colors uppercase"
+                className="w-full bg-transparent border border-mist/50 focus:border-paper px-4 py-3 text-base text-paper placeholder:text-mist outline-none transition-colors uppercase"
               />
             </div>
             <div>
@@ -95,7 +95,7 @@ export default function VerifyPurchase() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder={t('product.emailPlaceholder')}
-                className="w-full bg-transparent border border-mist/50 focus:border-paper px-4 py-3 text-sm text-paper placeholder:text-mist outline-none transition-colors"
+                className="w-full bg-transparent border border-mist/50 focus:border-paper px-4 py-3 text-base text-paper placeholder:text-mist outline-none transition-colors"
               />
             </div>
 

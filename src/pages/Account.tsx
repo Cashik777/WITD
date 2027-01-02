@@ -105,13 +105,15 @@ function OrderHistory() {
           )
         })}
       </div>
-      {error && <p className="mt-3 text-xs text-[#B5674F]">{error}</p>}
+      {error && <p role="alert" className="mt-3 text-sm text-[#D98A72]">{error}</p>}
     </div>
   )
 }
 
 const input =
-  'w-full bg-transparent border border-mist/50 focus:border-paper px-4 py-3 text-sm text-paper placeholder:text-mist outline-none transition-colors'
+  'w-full bg-transparent border border-mist/50 focus:border-paper px-4 py-3 mt-2 text-base text-paper placeholder:text-mist outline-none transition-colors'
+
+const fieldLabel = 'block text-sm text-paper'
 
 function ProfileForm() {
   const { t } = useLocale()
@@ -143,19 +145,20 @@ function ProfileForm() {
       <Accordion title={t('account.myProfile')}>
         <p className="text-xs text-mist mb-5">{t('account.profileOptional')}</p>
         <form onSubmit={handleSubmit} className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg">
-          <input placeholder={t('account.firstName')} value={firstName} onChange={(e) => setFirstName(e.target.value)} className={input} />
-          <input placeholder={t('account.lastName')} value={lastName} onChange={(e) => setLastName(e.target.value)} className={input} />
-          <input
-            placeholder={t('account.age')}
-            type="number"
-            min={1}
-            max={120}
-            value={age}
-            onChange={(e) => setAge(e.target.value)}
-            className={`${input} sm:col-span-1`}
-          />
-          {error && <p className="text-xs text-[#B5674F] sm:col-span-2">{error}</p>}
-          {saved && !error && <p className="text-xs text-paper/60 sm:col-span-2">{t('account.saved')}</p>}
+          <label className={fieldLabel}>
+            {t('account.firstName')}
+            <input autoComplete="given-name" value={firstName} onChange={(e) => setFirstName(e.target.value)} className={input} />
+          </label>
+          <label className={fieldLabel}>
+            {t('account.lastName')}
+            <input autoComplete="family-name" value={lastName} onChange={(e) => setLastName(e.target.value)} className={input} />
+          </label>
+          <label className={fieldLabel}>
+            {t('account.age')}
+            <input type="number" inputMode="numeric" min={1} max={120} value={age} onChange={(e) => setAge(e.target.value)} className={input} />
+          </label>
+          {error && <p role="alert" className="text-sm text-[#D98A72] sm:col-span-2">{error}</p>}
+          {saved && !error && <p role="status" className="text-sm text-paper/80 sm:col-span-2">{t('account.saved')}</p>}
           <button
             type="submit"
             disabled={saving}
@@ -210,18 +213,20 @@ function VerifyEmailForm() {
         {t('account.codeSentToAfter')}
       </p>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <input
-          type="text"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          required
-          placeholder={t('account.sixDigitCode')}
-          value={code}
-          onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-          className={`${input} tracking-[0.3em] text-center`}
-        />
-        {error && <p className="text-xs text-[#B5674F]">{error}</p>}
-        {notice && <p className="text-xs text-paper/60">{notice}</p>}
+        <label className={fieldLabel}>
+          {t('account.sixDigitCode')}
+          <input
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            required
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            className={`${input} tracking-[0.3em] text-center`}
+          />
+        </label>
+        {error && <p role="alert" className="text-sm text-[#D98A72]">{error}</p>}
+        {notice && <p role="status" className="text-sm text-paper/80">{notice}</p>}
         <button
           type="submit"
           disabled={loading || code.length !== 6}
@@ -274,36 +279,39 @@ function AuthForms() {
     <div className="max-w-sm mx-auto">
       <div className="flex gap-6 mb-6 justify-center">
         <button
+          type="button"
+          aria-pressed={mode === 'login'}
           onClick={() => setMode('login')}
-          className={`text-xs tracking-widest uppercase pb-1 border-b ${mode === 'login' ? 'text-paper border-paper' : 'text-paper/50 border-transparent'}`}
+          className={`text-xs tracking-widest uppercase py-2.5 border-b ${mode === 'login' ? 'text-paper border-paper' : 'text-paper/60 border-transparent'}`}
         >
           {t('account.logIn')}
         </button>
         <button
+          type="button"
+          aria-pressed={mode === 'register'}
           onClick={() => setMode('register')}
-          className={`text-xs tracking-widest uppercase pb-1 border-b ${mode === 'register' ? 'text-paper border-paper' : 'text-paper/50 border-transparent'}`}
+          className={`text-xs tracking-widest uppercase py-2.5 border-b ${mode === 'register' ? 'text-paper border-paper' : 'text-paper/60 border-transparent'}`}
         >
           {t('account.createAccount')}
         </button>
       </div>
       <form onSubmit={handleSubmit} className="space-y-4">
-        <input
-          type="email"
-          required
-          placeholder={t('account.email')}
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          className={input}
-        />
-        <input
-          type="password"
-          required
-          placeholder={mode === 'register' ? t('account.passwordMin') : t('account.password')}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className={input}
-        />
-        {error && <p className="text-xs text-[#B5674F]">{error}</p>}
+        <label className={fieldLabel}>
+          {t('account.email')}
+          <input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} className={input} />
+        </label>
+        <label className={fieldLabel}>
+          {mode === 'register' ? t('account.passwordMin') : t('account.password')}
+          <input
+            type="password"
+            autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={input}
+          />
+        </label>
+        {error && <p role="alert" className="text-sm text-[#D98A72]">{error}</p>}
         <button
           type="submit"
           disabled={loading}

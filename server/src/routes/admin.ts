@@ -1,4 +1,5 @@
 import { asyncRouter } from '../lib/asyncRouter.js'
+import { tellWaiting } from '../lib/restock.js'
 import multer from 'multer'
 import { randomUUID } from 'crypto'
 import { requireAdmin } from '../lib/requireAdmin.js'
@@ -138,6 +139,7 @@ adminRouter.put('/products/:id', async (req, res) => {
     const patch = productFromBody(req.body, existing)
     const updated = await productRepository.update(req.params.id, patch)
     res.json({ product: updated })
+    if (updated) tellWaiting(updated).catch((err) => console.error('Restock emails failed', err))
   } catch (err) {
     console.error('Update product failed', err)
     res.status(500).json({ error: 'Could not update product.' })

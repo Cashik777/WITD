@@ -11,7 +11,7 @@ import { useDocumentMeta } from '@/hooks/useDocumentMeta'
 import { CartItem } from '@/components/CartItem'
 
 export default function CartPage() {
-  const { lines, subtotal } = useCart()
+  const { lines, itemCount, subtotal } = useCart()
   const { t } = useLocale()
   useDocumentMeta(t('meta.cartTitle'))
   // CAD — the real checkout total (see server/src/routes/checkout.ts), not
@@ -34,6 +34,7 @@ export default function CartPage() {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_360px] gap-12">
           <div>
+            <h2 className="sr-only">{t('cart.titleWithCount', { count: itemCount })}</h2>
             {lines.map((line) => (
               <CartItem key={line.id} line={line} />
             ))}

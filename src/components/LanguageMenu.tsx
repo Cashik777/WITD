@@ -19,7 +19,7 @@ export function LanguageMenu() {
         aria-label={`${t('header.language')}: ${locale.toUpperCase()}`}
         aria-expanded={open}
         type="button"
-        className="flex items-center gap-1 px-2 h-11 text-[12px] tracking-widest uppercase text-paper hover:opacity-70 transition-opacity"
+        className="flex items-center gap-1 px-2 h-11 text-xs tracking-widest uppercase text-paper hover:opacity-70 transition-opacity"
       >
         {localeLabels[locale]}
         <ChevronDown className={`w-3 h-3 transition-transform ${open ? 'rotate-180' : ''}`} />

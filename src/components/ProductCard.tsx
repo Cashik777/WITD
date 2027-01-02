@@ -3,7 +3,7 @@ import { LL } from './LL'
 import { useLocale } from '@/hooks/useLocale'
 import type { Product } from '@/types/product'
 import { formatPrice } from '@/lib/format'
-import { useCart } from '@/hooks/useCart'
+import { useAddToCart } from '@/hooks/useAddToCart'
 import { SwatchDot } from './SwatchDot'
 import { WishlistButton } from './WishlistButton'
 import { CloseIcon, FlipIcon, PlusIcon } from './icons'
@@ -39,7 +39,7 @@ export function ProductCard({ product, color: requestedColor, priority = false, 
   const [pickingSize, setPickingSize] = useState(false)
   const sizePanel = useRef<HTMLDivElement>(null)
   const quickAddRef = useRef<HTMLButtonElement>(null)
-  const { addItem } = useCart()
+  const addItem = useAddToCart()
   const { t, locale } = useLocale()
   const { colorLabel } = useFilterLabels()
 
@@ -118,7 +118,7 @@ export function ProductCard({ product, color: requestedColor, priority = false, 
         </LL>
 
         {mark && (
-          <p className="absolute top-3 left-3 text-[12px] tracking-widest uppercase text-paper pointer-events-none">
+          <p className="absolute top-3 left-3 text-xs tracking-widest uppercase text-paper pointer-events-none">
             {mark}
           </p>
         )}
@@ -132,8 +132,8 @@ export function ProductCard({ product, color: requestedColor, priority = false, 
               show(!flipped)
               trackEvent('flip_product', 'card')
             }}
-            aria-label={t(flipped ? 'product.showLeadPhoto' : 'product.showOtherPhoto', { name })}
-            className="absolute bottom-0 left-0 min-w-11 h-11 md:pl-2.5 md:pr-3 flex items-center justify-center gap-1.5 bg-ink/80 text-[12px] tracking-widest uppercase text-paper opacity-0 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+            aria-label={`${t(`product.view.${(flipped ? lead : second).view}`)}. ${t(flipped ? 'product.showLeadPhoto' : 'product.showOtherPhoto', { name })}`}
+            className="absolute bottom-0 left-0 min-w-11 h-11 md:pl-2.5 md:pr-3 flex items-center justify-center gap-1.5 bg-ink/80 text-xs tracking-widest uppercase text-paper opacity-0 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
           >
             <FlipIcon className="w-5 h-5 md:w-4 md:h-4" />
             {/* On a phone the word would cover the hem of the garment. */}
@@ -150,7 +150,7 @@ export function ProductCard({ product, color: requestedColor, priority = false, 
             className="absolute right-0 bottom-0 w-11 h-11 flex items-center justify-center bg-paper text-black [@media(hover:hover)]:md:w-full [@media(hover:hover)]:md:opacity-0 [@media(hover:hover)]:md:group-hover:opacity-100 focus-visible:!opacity-100 transition-opacity duration-200"
           >
             <PlusIcon className="w-5 h-5 [@media(hover:hover)]:md:hidden" />
-            <span className="hidden [@media(hover:hover)]:md:inline text-[12px] tracking-widest uppercase">
+            <span className="hidden [@media(hover:hover)]:md:inline text-xs tracking-widest uppercase">
               {t('product.quickAdd')}
             </span>
           </button>

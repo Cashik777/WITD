@@ -2,17 +2,7 @@ import { LL } from './LL'
 import { WitdSymbol } from './WitdSymbol'
 import { useLocale } from '@/hooks/useLocale'
 import { useProducts } from '@/hooks/useProducts'
-
-const socialLinks = [
-  { label: 'Instagram', href: 'https://www.instagram.com/wakeinthedream/' },
-  { label: 'Threads', href: 'https://www.threads.net/@wakeinthedream' },
-  { label: 'TikTok', href: 'https://www.tiktok.com/@wake.in.the.dream' },
-  { label: 'Snapchat', href: 'https://www.snapchat.com/add/wakeinthedream' },
-  { label: 'X', href: 'https://x.com/WakeInTheDream' },
-  { label: 'YouTube', href: 'https://www.youtube.com/channel/UCZBcpjr5Cs3xxTqEB1xvYtA' },
-  { label: 'Facebook', href: 'https://www.facebook.com/profile.php?id=61595196042873' },
-  { label: 'Pinterest', href: 'https://ca.pinterest.com/WakeInTheDream/' },
-]
+import { socialLinks } from '@/lib/store'
 
 function useColumns() {
   const { t } = useLocale()
@@ -77,7 +67,7 @@ export function Footer() {
             <ul>
               {col.links.map((link) => (
                 <li key={link.label}>
-                  <LL to={link.to} className="relative inline-block py-1.5 group text-sm text-mist hover:text-paper transition-colors duration-200">
+                  <LL to={link.to} className="relative inline-block py-2.5 md:py-1.5 group text-sm text-mist hover:text-paper transition-colors duration-200">
                     {link.label}
                     <span className="absolute left-0 bottom-0.5 h-px w-full bg-paper scale-x-0 origin-left transition-transform duration-300 ease-witd group-hover:scale-x-100" />
                   </LL>
@@ -99,7 +89,7 @@ export function Footer() {
               href={social.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="relative inline-block py-1.5 group text-xs text-mist hover:text-paper transition-colors duration-200"
+              className="relative inline-block min-w-6 text-center py-3 md:py-1.5 group text-xs text-mist hover:text-paper transition-colors duration-200"
             >
               {social.label}
               <span className="absolute left-0 -bottom-0.5 h-px w-full bg-paper scale-x-0 origin-left transition-transform duration-300 ease-witd group-hover:scale-x-100" />

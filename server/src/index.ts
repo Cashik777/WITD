@@ -5,7 +5,6 @@ import { existsSync } from 'fs'
 import express from 'express'
 import cors from 'cors'
 import cookieParser from 'cookie-parser'
-import helmet from 'helmet'
 import { checkoutRouter } from './routes/checkout.js'
 import { webhookRouter } from './routes/webhooks.js'
 import { ordersRouter } from './routes/orders.js'
@@ -19,6 +18,7 @@ import { merchandisingRouter } from './routes/merchandising.js'
 import { outlineRouter } from './routes/outline.js'
 import { createPhotoRouter } from './routes/photo.js'
 import { reviewsRouter } from './routes/reviews.js'
+import { restockRouter } from './routes/restock.js'
 import { createShareRouter } from './routes/share.js'
 import { adminAuthRouter } from './routes/adminAuth.js'
 import { adminRouter } from './routes/admin.js'
@@ -29,6 +29,7 @@ import { trackRouter } from './routes/track.js'
 import { isStripeConfigured } from './lib/stripe.js'
 import { isAuthConfigured } from './lib/auth.js'
 import { createSsrCatchAllHandler } from './lib/ssrRouteHandler.js'
+import { securityHeaders } from './lib/securityHeaders.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const app = express()
@@ -44,13 +45,7 @@ const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:5173'
 // prefer over req.ip anyway).
 app.set('trust proxy', 1)
 
-// contentSecurityPolicy and crossOriginEmbedderPolicy are off: the frontend
-// relies on React inline style props (blocked by a default style-src) and
-// loads product photos cross-origin (blocked by default COEP) — a
-// default-strict CSP would break real pages, not just tighten headers.
-// Everything else here (HSTS, nosniff, frameguard, hidePoweredBy, referrer
-// policy) is safe with zero risk of breakage.
-app.use(helmet({ contentSecurityPolicy: false, crossOriginEmbedderPolicy: false }))
+app.use(securityHeaders)
 app.use(cors({ origin: FRONTEND_URL, credentials: true }))
 app.use(cookieParser())
 
@@ -79,6 +74,7 @@ app.use('/api', merchandisingRouter)
 app.use('/api', outlineRouter)
 app.use('/api', createPhotoRouter(path.resolve(__dirname, '../../dist')))
 app.use('/api', reviewsRouter)
+app.use('/api', restockRouter)
 app.use('/api', createShareRouter(path.resolve(__dirname, '../../dist')))
 app.use('/api/admin', adminAuthRouter)
 app.use('/api/admin', adminRouter)

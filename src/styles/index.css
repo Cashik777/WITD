@@ -59,6 +59,15 @@
     @apply bg-black text-paper antialiased;
     font-family: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
     overflow-x: hidden;
+    /* The page may use the whole screen of an iPhone (viewport-fit=cover in
+       index.html), so it keeps clear of the notch when held sideways. */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  /* Side panels and windows also stay above the bar at the bottom edge. */
+  [role='dialog'] {
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
 
   .font-display {
@@ -68,11 +77,6 @@
   /* Set by hooks/useDialog.ts while a drawer or overlay is open. */
   html {
     color-scheme: dark;
-  }
-
-  html.dialog-open {
-    overflow: hidden;
-    padding-right: var(--scrollbar, 0);
   }
 
   /* Product photos are cut tight around the garment, so shown edge to edge it

@@ -55,8 +55,9 @@ export function Header() {
 
   return (
     <>
-      <div className="site-bar sticky top-0 z-50 bg-black border-b border-line">
-        <p className="max-w-content mx-auto px-5 md:px-8 h-9 flex items-center justify-center text-center text-[12px] tracking-wide text-paper/70">
+      <div
+        role="region" aria-label={t('footer.shipping')} className="site-bar sticky top-0 z-50 bg-black border-b border-line">
+        <p className="max-w-content mx-auto px-5 md:px-8 h-9 flex items-center justify-center text-center text-xs min-[400px]:tracking-wide text-paper/70">
           {t('header.freeShipping', { amount: formatPrice(policy.freeShippingThreshold, 'CAD') })} &nbsp;/&nbsp;{' '}
           {t('header.freeReturns', { days: store.returnWindowDays })}
         </p>
@@ -127,7 +128,7 @@ export function Header() {
             >
               <BagIcon />
               {itemCount > 0 && (
-                <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-paper text-black text-[10px] leading-4 text-center font-sans font-medium">
+                <span className="absolute top-1 right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-paper text-black text-[12px] leading-[18px] text-center font-sans font-medium">
                   {itemCount}
                 </span>
               )}

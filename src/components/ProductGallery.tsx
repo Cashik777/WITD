@@ -66,7 +66,8 @@ const srcSet = (base: string) => photoSrcSet(base, 600, 900, GALLERY_WIDTH)
 const galleryImage = (base: string) => ({ src: productImage(base, 900, 1125), srcSet: srcSet(base), sizes: PHOTO_SIZES })
 
 // The other colors' version of the photo on screen, fetched one after another
-// once the page is at rest, so a color shows the moment it is chosen. Other
+// once the colors come into view, so a color shows the moment it is chosen and
+// nobody who never gets that far downloads them. Other
 // shots than the first only for somebody who does change colors.
 function useOtherColors(shown: ProductPhoto[], active: number, others: ProductPhoto[][]) {
   const imagesKey = shown.map((p) => p.base).join('|')
@@ -87,9 +88,20 @@ function useOtherColors(shown: ProductPhoto[], active: number, others: ProductPh
     const begin = () => {
       for (let line = 0; line < 3; line++) void next()
     }
-    const id = window.setTimeout(begin, 500)
+    let id: number | undefined
+    const choices = document.getElementById('color-selector')
+    const seen = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return
+        seen.disconnect()
+        id = window.setTimeout(begin, 300)
+      },
+      { rootMargin: '0px 0px 60px' }
+    )
+    if (choices) seen.observe(choices)
     return () => {
       stopped = true
+      seen.disconnect()
       window.clearTimeout(id)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

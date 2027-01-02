@@ -41,6 +41,7 @@ interface CartContextValue {
 }
 
 export const CartContext = createContext<CartContextValue | null>(null)
+export const AddToCartContext = createContext<CartContextValue['addItem'] | null>(null)
 
 function loadInitial(): CartLine[] {
   if (typeof window === 'undefined') return []
@@ -222,5 +223,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
     itemCount,
   }
 
-  return <CartContext.Provider value={value}>{children}</CartContext.Provider>
+  return (
+    <AddToCartContext.Provider value={addItem}>
+      <CartContext.Provider value={value}>{children}</CartContext.Provider>
+    </AddToCartContext.Provider>
+  )
 }

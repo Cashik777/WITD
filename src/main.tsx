@@ -2,6 +2,7 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
+import { LocaleProvider } from '@/context/LocaleContext'
 import { CartProvider } from '@/context/CartContext'
 import { ProductsProvider } from '@/context/ProductsContext'
 import { CustomerAuthProvider } from '@/context/CustomerAuthContext'
@@ -30,15 +31,17 @@ function start() {
           quick succession would both start from the same old address, and the
           first one would be lost. */}
       <BrowserRouter useTransitions={false}>
-        <ProductsProvider>
-          <CustomerAuthProvider>
-            <WishlistProvider>
-              <CartProvider>
-                <App />
-              </CartProvider>
-            </WishlistProvider>
-          </CustomerAuthProvider>
-        </ProductsProvider>
+        <LocaleProvider>
+          <ProductsProvider>
+            <CustomerAuthProvider>
+              <WishlistProvider>
+                <CartProvider>
+                  <App />
+                </CartProvider>
+              </WishlistProvider>
+            </CustomerAuthProvider>
+          </ProductsProvider>
+        </LocaleProvider>
       </BrowserRouter>
     </React.StrictMode>
   )

@@ -380,7 +380,8 @@
       "founders_choice": "Choix du fondateur",
       "signature": "Signature",
       "featured": "À la une"
-    }
+    },
+    "notifyMeNote": "Nous utilisons l’adresse pour ce seul e-mail, puis nous la supprimons."
   },
   "home": {
     "newDrop": "Nouvelle Collection",
@@ -435,6 +436,8 @@
       "accountInfoBody": "— e-mail et mot de passe haché si vous créez un compte, ainsi que prénom, nom et âge si vous choisissez de les ajouter. Rien de tout cela n'est requis pour passer commande ; la commande en tant qu'invité est le mode par défaut.",
       "paymentInfoLabel": "Informations de paiement",
       "paymentInfoBody": "— nous ne voyons ni ne stockons jamais les détails de votre carte. Le paiement est géré par notre prestataire de paiement ; nous recevons uniquement la confirmation qu'un paiement a réussi.",
+      "restockLabel": "Alertes de retour en stock",
+      "restockBody": "— si vous demandez à être prévenu du retour d’une pièce épuisée, nous gardons votre e-mail et la pièce concernée jusqu’à l’envoi de ce seul message, puis nous les supprimons.",
       "discordLabel": "Discord (facultatif)",
       "discordBody": "— si vous connectez Discord pour vérifier l'accès communauté, nous recevons votre identifiant utilisateur Discord et la confirmation que vous détenez le rôle concerné. Nous ne lisons pas vos messages ni votre activité sur le serveur.",
       "cookiesLabel": "Cookies du site",

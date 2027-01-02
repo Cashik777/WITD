@@ -22,7 +22,7 @@ export function Pagination({ page, totalPages, onChange }: PaginationProps) {
       <button
         onClick={() => onChange(page - 1)}
         disabled={page === 1}
-        className="px-3 py-2 text-xs tracking-widest uppercase border border-line text-paper/70 hover:border-mist disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:border-line"
+        className="px-3 h-11 md:h-9 text-xs tracking-widest uppercase border border-line text-paper/70 hover:border-mist disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:border-line"
       >
         {t('shop.prevPage')}
       </button>
@@ -31,7 +31,7 @@ export function Pagination({ page, totalPages, onChange }: PaginationProps) {
           key={p}
           onClick={() => onChange(p)}
           aria-current={p === page ? 'page' : undefined}
-          className={`w-9 h-9 text-xs border transition-colors ${
+          className={`w-11 h-11 md:w-9 md:h-9 text-xs border transition-colors ${
             p === page ? 'bg-paper text-black border-paper' : 'border-line text-paper/70 hover:border-mist'
           }`}
         >
@@ -41,7 +41,7 @@ export function Pagination({ page, totalPages, onChange }: PaginationProps) {
       <button
         onClick={() => onChange(page + 1)}
         disabled={page === totalPages}
-        className="px-3 py-2 text-xs tracking-widest uppercase border border-line text-paper/70 hover:border-mist disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:border-line"
+        className="px-3 h-11 md:h-9 text-xs tracking-widest uppercase border border-line text-paper/70 hover:border-mist disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:border-line"
       >
         {t('shop.nextPage')}
       </button>

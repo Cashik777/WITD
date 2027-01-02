@@ -23,7 +23,7 @@ export function ColorSelector({ colors, selected, onSelect }: ColorSelectorProps
           Add to Cart button noticeably further down the page before the
           customer ever sees them. Desktop has the width to spare, so it
           keeps wrapping there instead of scrolling. */}
-      <div className="flex flex-nowrap md:flex-wrap gap-2.5 overflow-x-auto md:overflow-visible py-1 -mx-5 px-5 md:mx-0 md:px-0" role="group" aria-label={t('product.color')}>
+      <div id="color-selector" className="flex flex-nowrap md:flex-wrap gap-2.5 overflow-x-auto md:overflow-visible py-1 -mx-5 px-5 md:mx-0 md:px-0" role="group" aria-label={t('product.color')}>
         {colors.map((color) => (
           <button
             key={color}
@@ -32,7 +32,7 @@ export function ColorSelector({ colors, selected, onSelect }: ColorSelectorProps
             title={colorLabel(color)}
             onClick={() => onSelect(color)}
             aria-label={colorLabel(color)}
-            className={`w-9 h-9 shrink-0 rounded-full border-2 transition-all duration-150 ${
+            className={`w-10 h-10 md:w-9 md:h-9 shrink-0 rounded-full border-2 transition-all duration-150 ${
               selected === color ? 'border-paper scale-110' : 'border-transparent hover:border-mist'
             }`}
           >

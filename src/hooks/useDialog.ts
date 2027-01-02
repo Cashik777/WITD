@@ -46,16 +46,21 @@ export function useDialog<T extends HTMLElement>(open: boolean, onClose: () => v
     }
 
     // The scrollbar's width is kept as padding so the page doesn't jump
-    // sideways when it disappears.
+    // sideways when it disappears. Set straight on the element: as a custom
+    // property it made the browser restyle every element on the page.
     const root = document.documentElement
     if (openDialogs++ === 0) {
-      root.style.setProperty('--scrollbar', `${window.innerWidth - root.clientWidth}px`)
-      root.classList.add('dialog-open')
+      const scrollbar = window.innerWidth - root.clientWidth
+      root.style.overflow = 'hidden'
+      if (scrollbar > 0) root.style.paddingRight = `${scrollbar}px`
     }
     document.addEventListener('keydown', onKeyDown)
     return () => {
       document.removeEventListener('keydown', onKeyDown)
-      if (--openDialogs === 0) root.classList.remove('dialog-open')
+      if (--openDialogs === 0) {
+        root.style.overflow = ''
+        root.style.paddingRight = ''
+      }
       if (returnTo?.isConnected) returnTo.focus({ preventScroll: true })
     }
   }, [open])

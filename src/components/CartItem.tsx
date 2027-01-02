@@ -42,6 +42,7 @@ function CartPhoto({ line, product, name }: { line: CartLine; product?: Product;
     </span>
   )
   if (!lead || !other) return <div className="shrink-0">{tile}</div>
+  const side = t(`product.view.${(turned ? lead : other).view}`)
 
   return (
     <button
@@ -50,13 +51,13 @@ function CartPhoto({ line, product, name }: { line: CartLine; product?: Product;
         setTurned(!turned)
         trackEvent('flip_product', 'cart')
       }}
-      aria-label={t(turned ? 'product.showLeadPhoto' : 'product.showOtherPhoto', { name })}
+      aria-label={`${side}. ${t(turned ? 'product.showLeadPhoto' : 'product.showOtherPhoto', { name })}`}
       className="self-start shrink-0 w-24 text-paper/80 hover:text-paper"
     >
       {tile}
       <span className="mt-2 flex items-center justify-center gap-1.5 text-xs">
         <FlipIcon className="w-4 h-4" />
-        {t(`product.view.${(turned ? lead : other).view}`)}
+        {side}
       </span>
     </button>
   )
@@ -169,7 +170,7 @@ export function CartItem({ line }: { line: CartLine }) {
                 <button
                   onClick={toggleEdit}
                   aria-label={t('cart.editVariant')}
-                  className="inline-flex align-middle ml-2 p-1 -my-1 border border-mist/50 rounded text-paper hover:border-paper hover:bg-white/5"
+                  className="relative inline-flex align-middle ml-2 p-1.5 -my-1.5 after:absolute after:-inset-2 border border-mist/50 rounded text-paper hover:border-paper hover:bg-white/5"
                 >
                   <PencilIcon className="w-4 h-4" />
                 </button>
@@ -180,7 +181,7 @@ export function CartItem({ line }: { line: CartLine }) {
             <button
               onClick={() => removeItem(line.productId, line.size, line.color)}
               aria-label={t('cart.removeItem')}
-              className="p-2.5 -m-2.5 text-mist hover:text-paper"
+              className="p-3.5 -m-3.5 text-mist hover:text-paper"
             >
               <CloseIcon className="w-4 h-4" />
             </button>
@@ -233,7 +234,7 @@ export function CartItem({ line }: { line: CartLine }) {
           <div className="flex items-center border border-line">
             <button
               onClick={() => updateQuantity(line.productId, line.size, line.color, line.quantity - 1)}
-              className="w-9 h-9 flex items-center justify-center text-paper/80 hover:text-paper"
+              className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center text-paper/80 hover:text-paper"
               aria-label={t('cart.decreaseQuantity')}
             >
               <MinusIcon className="w-3.5 h-3.5" />
@@ -241,7 +242,7 @@ export function CartItem({ line }: { line: CartLine }) {
             <span className="w-7 text-center text-sm text-paper" aria-live="polite">{line.quantity}</span>
             <button
               onClick={() => updateQuantity(line.productId, line.size, line.color, line.quantity + 1)}
-              className="w-9 h-9 flex items-center justify-center text-paper/80 hover:text-paper"
+              className="w-11 h-11 md:w-9 md:h-9 flex items-center justify-center text-paper/80 hover:text-paper"
               aria-label={t('cart.increaseQuantity')}
             >
               <PlusIcon className="w-3.5 h-3.5" />

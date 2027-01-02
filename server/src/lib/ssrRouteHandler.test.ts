@@ -86,6 +86,9 @@ beforeAll(async () => {
         themes: { freedom: { name: freedom, body: 'Fewer walls.' } },
         categories: { Hoodies: 'Hoodies', 'T-Shirts': 'T-Shirts' },
         nav: { shop, newDrop: 'New Drop', meaning: 'Meaning', about: 'About', help: 'Help' },
+        pages: { help: [{ heading: 'How much is shipping?', text: 'CA$30 <flat>' }], about: [{ heading: 'The Dream', text: 'Most of life.' }] },
+        specs: { 'ancient-dream': ['Fabric: 80% organic cotton'] },
+        care: 'Care',
         quiz: { shareText: 'My idea: {{name}}.', wear: { hoodies: 'worn as a hoodie' } },
       })
     )
@@ -126,6 +129,35 @@ describe('SSR catch-all handler — /product/:slug', () => {
     const res = await request(app).get('/product/test-tee')
     expect(res.status).toBe(200)
     expect(res.text).toContain('<title>Test Tee | WITD</title>')
+  })
+})
+
+describe('SSR catch-all handler — what a page says without scripts', () => {
+  it('has the answers on the help page, and the brand story on About', async () => {
+    const help = await request(buildApp()).get('/help')
+    expect(help.text).toContain('<h2>How much is shipping?</h2><p>CA$30 &lt;flat&gt;</p>')
+    const about = await request(buildApp()).get('/about')
+    const story = (DEFAULT_MERCHANDISING.origin.en ?? '').split(/\n{2,}/)[0]
+    expect(story.length).toBeGreaterThan(20)
+    expect(about.text).toContain(story.replace(/'/g, '&#39;'))
+    expect(about.text).toContain('<h2>The Dream</h2>')
+  })
+
+  it('says what a piece is made of and what it is about', async () => {
+    productRepository.findBySlug.mockResolvedValue(fakeProduct({ slug: 'ancient-dream', idea: 'Something older dreamed you.', tags: ['theme:freedom'], careInstructions: 'Wash cold.' }))
+    const { text } = await request(buildApp()).get('/product/ancient-dream')
+    for (const part of ['Something older dreamed you.', 'Fabric: 80% organic cotton', 'Care: Wash cold.', 'https://wakeinthedream.com/meaning/freedom']) expect(text).toContain(part)
+  })
+})
+
+describe('SSR catch-all handler — further pages of a list', () => {
+  it('gives page 2 an address of its own, but not filters or pages that do not exist', async () => {
+    productRepository.findAll.mockResolvedValue(Array.from({ length: 30 }, (_, i) => fakeProduct({ id: `p${i}`, slug: `tee-${i}` })))
+    const canonical = async (url: string) => /rel="canonical" href="([^"]+)"/.exec((await request(buildApp()).get(url)).text)?.[1]
+    const shop = 'https://wakeinthedream.com/shop'
+    expect(await canonical('/shop?page=2')).toBe(`${shop}?page=2`)
+    expect(await canonical('/fr/shop/t-shirts?page=2')).toBe('https://wakeinthedream.com/fr/shop/t-shirts?page=2')
+    for (const query of ['?page=1', '?page=3', '?page=x', '?color=black', '?color=black&page=2']) expect(await canonical(`/shop${query}`)).toBe(shop)
   })
 })
 

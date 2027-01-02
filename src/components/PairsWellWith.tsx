@@ -63,7 +63,7 @@ function Suggestion({ product, closesGap }: { product: Product; closesGap: boole
                 addItem(product, s, color, 1)
                 setPicking(false)
               }}
-              className="min-w-9 h-9 px-2 text-xs border border-mist/50 text-paper hover:border-paper"
+              className="min-w-11 h-11 md:min-w-9 md:h-9 px-2 text-xs border border-mist/50 text-paper hover:border-paper"
             >
               {sizeLabel(s, t)}
             </button>

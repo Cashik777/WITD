@@ -1,5 +1,8 @@
 import type { Order } from '../models/Order.js'
+import type { Product } from '../models/Product.js'
 import { productRepository } from '../data/productsDb.js'
+import { localizedUrl } from './seo.js'
+import { escapeHtml, localizedProductText } from './ssrHtml.js'
 
 const RESEND_API_KEY = process.env.RESEND_API_KEY
 const EMAIL_FROM = process.env.EMAIL_FROM || 'WITD <noreply@wakeinthedream.com>'
@@ -52,6 +55,7 @@ interface EmailCopy {
     newDropEyebrow: string
     newDropCtaLabel: string
   }
+  restock: { subjectPrefix: string; docTitle: string; title: string; subtitle: string; body: string; ctaLabel: string }
   confirmation: { subjectPrefix: string; docTitle: string; title: string; subtitle: string; footer: string }
   inProduction: { subjectPrefix: string; docTitle: string; title: string; subtitle: string; body: string }
   shipped: { subjectPrefix: string; docTitle: string; title: string; subtitle: string; body: (orderNumber: string) => string }
@@ -99,6 +103,14 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       ctaLabel: 'Connect All the Dots',
       newDropEyebrow: 'Before anyone else sees it',
       newDropCtaLabel: 'See the Drop',
+    },
+    restock: {
+      subjectPrefix: 'Back in stock',
+      docTitle: 'Back in Stock — WITD',
+      title: 'It Came Back',
+      subtitle: 'You asked us to tell you.',
+      body: 'This is the one email you asked for. We have deleted your address from the list for this piece.',
+      ctaLabel: 'See the Piece',
     },
     confirmation: {
       subjectPrefix: 'Order confirmed',
@@ -167,6 +179,14 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       newDropEyebrow: 'Avant que quiconque d’autre ne le voie',
       newDropCtaLabel: 'Voir le Drop',
     },
+    restock: {
+      subjectPrefix: 'De retour en stock',
+      docTitle: 'De retour en stock — WITD',
+      title: 'De retour',
+      subtitle: 'Vous nous aviez demandé de vous prévenir.',
+      body: 'C’est le seul e-mail que vous aviez demandé. Nous avons supprimé votre adresse de la liste pour cette pièce.',
+      ctaLabel: 'Voir la pièce',
+    },
     confirmation: {
       subjectPrefix: 'Commande confirmée',
       docTitle: 'Commande Confirmée — WITD',
@@ -205,7 +225,7 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       trackingNo: 'Sendungsnr.',
       shippingTo: 'Versand An',
       qty: 'Menge',
-      tagline: 'Der Traum endet nicht. Du erwachst in ihm.',
+      tagline: 'Der Traum endet nicht. Sie erwachen in ihm.',
       subtotal: 'Zwischensumme',
       discount: 'Rabatt',
       shipping: 'Versand',
@@ -233,6 +253,14 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       ctaLabel: 'Alle Punkte Verbinden',
       newDropEyebrow: 'Bevor es sonst jemand sieht',
       newDropCtaLabel: 'Den Drop Ansehen',
+    },
+    restock: {
+      subjectPrefix: 'Wieder vorrätig',
+      docTitle: 'Wieder vorrätig — WITD',
+      title: 'Wieder da',
+      subtitle: 'Sie wollten, dass wir Bescheid geben.',
+      body: 'Das ist die eine E-Mail, um die Sie gebeten haben. Ihre Adresse haben wir von der Liste für dieses Teil gelöscht.',
+      ctaLabel: 'Zum Teil',
     },
     confirmation: {
       subjectPrefix: 'Bestellung bestätigt',
@@ -300,6 +328,14 @@ const EMAIL_COPY: Record<Locale, EmailCopy> = {
       ctaLabel: 'Conectar Todos los Puntos',
       newDropEyebrow: 'Antes de que nadie más lo vea',
       newDropCtaLabel: 'Ver el Drop',
+    },
+    restock: {
+      subjectPrefix: 'Disponible de nuevo',
+      docTitle: 'Disponible de nuevo — WITD',
+      title: 'Ha vuelto',
+      subtitle: 'Nos pediste que te avisáramos.',
+      body: 'Este es el único correo que pediste. Hemos borrado tu dirección de la lista de esta prenda.',
+      ctaLabel: 'Ver la prenda',
     },
     confirmation: {
       subjectPrefix: 'Pedido confirmado',
@@ -530,6 +566,34 @@ export async function sendVerificationEmail(to: string, code: string, locale: st
   })
 
   return sendEmail(to, c.verification.subject, html)
+}
+
+// The one email a shopper asked for on a sold-out piece (lib/restock.ts).
+export async function sendRestockEmail(to: string, product: Product, locale: string = 'en'): Promise<string> {
+  const lang: Locale = (locale as Locale) in EMAIL_COPY ? (locale as Locale) : 'en'
+  const c = copyFor(lang).restock
+  const { name } = localizedProductText(product, lang)
+  const url = `${localizedUrl(`/product/${encodeURIComponent(product.slug)}`, lang)}?s=em`
+  const photo = product.imagesByColor[product.colors[0]]?.[0] ?? product.images[0]
+  const bodyHtml = `
+    <tr>
+      <td align="center" style="padding: 0 36px;">
+        ${photo ? `<img src="${escapeHtml(productImage(photo, 200, 240))}" width="140" height="168" alt="" style="display: block; border: 1px solid ${line};" />` : ''}
+        <p style="margin: 16px 0 0; font-family: ${serif}; font-size: 20px; color: ${ink};">${escapeHtml(name)}</p>
+      </td>
+    </tr>
+    <tr>
+      <td align="center" style="padding: 24px 36px 0;">
+        <a href="${url}" style="display: inline-block; font-family: ${sans}; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: ${ink}; border: 1px solid ${mist}; padding: 14px 32px;">${c.ctaLabel}</a>
+      </td>
+    </tr>
+    <tr>
+      <td style="padding: 28px 36px 0;">
+        <p style="margin: 0; text-align: center; font-family: ${sans}; font-size: 12px; line-height: 1.8; color: ${mist};">${c.body}</p>
+      </td>
+    </tr>`
+  const html = renderEmailShell({ lang, docTitle: c.docTitle, title: c.title, subtitle: c.subtitle, bodyHtml, tagline: copyFor(lang).shared.tagline })
+  return sendEmail(to, `${c.subjectPrefix}: ${name}`, html)
 }
 
 // Fired once from routes/newsletter.ts, only for a genuinely new subscriber

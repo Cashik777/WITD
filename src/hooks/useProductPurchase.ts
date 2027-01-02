@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { Product } from '@/types/product'
-import { useCart } from './useCart'
+import { useAddToCart } from './useAddToCart'
 import { useLocale } from './useLocale'
 import { sizesAvailableForColor } from '@/lib/variantAvailability'
 import { colorFamilies } from '@/lib/colorFamilies'
@@ -26,7 +26,7 @@ export function useProductPurchase(product: Product | undefined, initialColor?: 
   const size = pickedSize ?? (product?.sizes.length === 1 ? product.sizes[0] : null)
   const [needsSize, setNeedsSize] = useState(false)
   const [liveAvailability, setLiveAvailability] = useState<Record<string, boolean> | null>(null)
-  const { addItem } = useCart()
+  const addItem = useAddToCart()
   const navigate = useNavigate()
   const { path } = useLocale()
 

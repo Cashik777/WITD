@@ -87,7 +87,7 @@ async function listing(
   heading: string,
   text: string | undefined,
   choose: (products: Product[], m: Merchandising) => Product[]
-): Promise<Pick<PageMeta, 'plain'> & { itemList: unknown[] }> {
+): Promise<Pick<PageMeta, 'plain'> & { itemList: unknown[]; count: number }> {
   try {
     const m = await loadMerchandising()
     const place = new Map((m.catalogOrder ?? []).map((slug, i) => [slug, i]))
@@ -102,11 +102,31 @@ async function listing(
     return {
       plain: { heading, text, links: [...items, ...siteLinks(seo, locale)] },
       itemList: items.length > 0 ? [itemListJsonLd(items)] : [],
+      count: items.length,
     }
   } catch (err) {
     // The page itself works without it.
     console.error('Could not list products for a page', err)
-    return { plain: { heading, text, links: siteLinks(seo, locale) }, itemList: [] }
+    return { plain: { heading, text, links: siteLinks(seo, locale) }, itemList: [], count: 0 }
+  }
+}
+// Further pages of a list (/shop?page=2) show other pieces, so each is a page
+// of its own to a search engine. Filters and sorting only rearrange the list
+// and stay under its plain address. 28 is PAGE_SIZE in src/components/Catalog.tsx.
+function pageQuery(req: Request, count: number): string {
+  const page = Number(req.query.page)
+  const real = Object.keys(req.query).length === 1 && Number.isInteger(page) && page > 1 && page <= Math.ceil(count / 28)
+  return real ? `?page=${page}` : ''
+}
+// The brand's own story, which the owner edits in the admin panel.
+async function origin(locale: Locale): Promise<{ text: string }[]> {
+  try {
+    const { origin: story } = await loadMerchandising()
+    const text = story[locale] || story.en
+    return text ? [{ text }] : []
+  } catch (err) {
+    console.error('Could not read the story for a page', err)
+    return []
   }
 }
 const newest = (products: Product[]) => [...products].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 12)
@@ -205,13 +225,14 @@ export function createSsrCatchAllHandler(distPath: string) {
                   return drop ? bySlugs(all, drop.products) : newest(all)
                 })
               : null
+        const nth = segment === 'shop' ? pageQuery(req, list?.count ?? 0) : ''
         return res.send(
-          renderGenericPageMeta(distPath, canonicalUrl, {
+          renderGenericPageMeta(distPath, canonicalUrl + nth, {
             title,
             description,
             locale,
             noindex: page.noindex,
-            barePath: rest,
+            barePath: rest + nth,
             jsonLd: segments.length === 0 ? [websiteJsonLd()] : list?.itemList,
             plain:
               list?.plain ??
@@ -220,6 +241,7 @@ export function createSsrCatchAllHandler(distPath: string) {
                 : {
                     heading: title ?? 'WITD',
                     text: description,
+                    sections: [...(segment === 'about' ? await origin(locale) : []), ...(seo?.pages?.[segment] ?? [])],
                     links: [
                       ...siteLinks(seo, locale),
                       ...(segment === 'meaning'
@@ -245,14 +267,15 @@ export function createSsrCatchAllHandler(distPath: string) {
       const known = Object.entries(seo?.categories ?? {}).find(([name]) => categorySlug(name) === segments[1])
       const description = seo?.meta.categoryDescription?.[segments[1]] ?? seo?.meta.shopDescription
       const list = known && (await listing(locale, seo, known[1], description, (all) => all.filter((p) => p.category === known[0])))
+      const nth = pageQuery(req, (list && list.count) || 0)
       return res.send(
-        renderGenericPageMeta(distPath, canonicalUrl, {
+        renderGenericPageMeta(distPath, canonicalUrl + nth, {
           title: known ? (seo?.meta.categoryTitle?.[segments[1]] ?? `${known[1]} | WITD`) : seo?.meta.shopTitle,
           description,
           plain: list?.plain,
           locale,
           noindex: Boolean(seo) && !known,
-          barePath: rest,
+          barePath: rest + nth,
           ...(known &&
             opening(await shopPhoto(req, known[0]), (photo) => seo?.shop && shopFirstPaint(photo, distPath, known[1], seo.shop.subtitle))),
           jsonLd: list
@@ -363,7 +386,17 @@ export function createSsrCatchAllHandler(distPath: string) {
             lines: [`CA$${product.price}`, categoryName, product.colors.join(', '), product.sizes.join(', ')].filter(Boolean),
             text: local.description,
             image: lead ? { url: productImageUrl(lead), alt: local.name } : undefined,
-            links: siteLinks(seo, locale),
+            sections: [
+              ...(local.idea ? [{ text: local.idea }] : []),
+              ...(seo?.specs?.[product.slug] ?? []).map((text) => ({ text })),
+              ...(seo?.care && product.careInstructions && locale === 'en' ? [{ text: `${seo.care}: ${product.careInstructions}` }] : []),
+            ],
+            links: [
+              ...themesOf(product, pieces(distPath)).flatMap((id) =>
+                seo?.themes[id] ? [{ name: seo.themes[id].name, url: localizedUrl(`/meaning/${id}`, locale) }] : []
+              ),
+              ...siteLinks(seo, locale),
+            ],
           },
           barePath: rest,
           rating: reviews.length > 0 ? { average: averageRating(reviews), count: reviews.length } : undefined,

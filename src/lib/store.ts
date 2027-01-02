@@ -30,6 +30,19 @@ export const store = {
 
 export const CONTACT_EMAIL = 'hello@wakeinthedream.com'
 
+// In the order the footer shows them. index.html tells search engines the same
+// list (sameAs); commerce.test.ts checks that the two agree.
+export const socialLinks = [
+  { label: 'Instagram', href: 'https://www.instagram.com/wakeinthedream/' },
+  { label: 'Threads', href: 'https://www.threads.net/@wakeinthedream' },
+  { label: 'TikTok', href: 'https://www.tiktok.com/@wake.in.the.dream' },
+  { label: 'Snapchat', href: 'https://www.snapchat.com/add/wakeinthedream' },
+  { label: 'X', href: 'https://x.com/WakeInTheDream' },
+  { label: 'YouTube', href: 'https://www.youtube.com/channel/UCZBcpjr5Cs3xxTqEB1xvYtA' },
+  { label: 'Facebook', href: 'https://www.facebook.com/profile.php?id=61595196042873' },
+  { label: 'Pinterest', href: 'https://ca.pinterest.com/WakeInTheDream/' },
+]
+
 export function shippingPolicy() {
   return SHIPPING_POLICY
 }

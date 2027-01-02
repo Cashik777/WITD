@@ -60,8 +60,12 @@ sitemapRouter.get('/sitemap.xml', async (_req, res) => {
 
   const drops = publicMerchandising(merchandising).drops?.map((d) => `/new-drop/${d.slug}`) ?? []
 
+  // Pages that list pieces changed when the newest change to a piece was made.
+  const latest = products.map((p) => p.updatedAt?.slice(0, 10) ?? '').sort().at(-1) || undefined
+  const lists = new Set(['/', '/shop', '/new-drop', ...categories, ...themes])
+
   const body = [
-    ...[...pages, ...categories, ...themes, ...drops].flatMap((p) => entries(p)),
+    ...[...pages, ...categories, ...themes, ...drops].flatMap((p) => entries(p, lists.has(p) ? { lastmod: latest } : {})),
     ...products.flatMap((p) =>
       entries(`/product/${p.slug}`, {
         lastmod: p.updatedAt?.slice(0, 10),

@@ -221,7 +221,7 @@
     "join": "Beitreten",
     "somethingWentWrong": "Etwas ist schiefgelaufen.",
     "tooMany": "Zu viele Versuche. Bitte in ein paar Minuten erneut versuchen.",
-    "badEmail": "Bitte prüfe die E-Mail-Adresse."
+    "badEmail": "Bitte prüfen Sie die E-Mail-Adresse."
   },
   "manifesto": {
     "line1": "Sie sind nicht Ihre Umstände.",
@@ -251,7 +251,7 @@
     "logo": {
       "alt": "Das WITD-Zeichen. Seine Linien bilden die Buchstaben W, I, T und D.",
       "choose": "Einen Buchstaben im Zeichen zeigen",
-      "all": "Vier Buchstaben teilen sich ein Zeichen: Wake In The Dream. Wähle einen Buchstaben, um zu sehen, wo er steht. Rot, Grün und Blau sind die Farben, aus denen ein Bildschirm jedes Bild mischt.",
+      "all": "Vier Buchstaben teilen sich ein Zeichen: Wake In The Dream. Wählen Sie einen Buchstaben, um zu sehen, wo er steht. Rot, Grün und Blau sind die Farben, aus denen ein Bildschirm jedes Bild mischt.",
       "w": "W für Wake. Die rote Linie läuft über die ganze Breite des Zeichens, zweimal hinab und hinauf.",
       "i": "I für In. Der schwarze Strich mit dem Punkt steht in der Mitte, wie die Pupille eines Auges: der Beobachter.",
       "t": "T für The. Die blaue Linie liegt oben quer, mit einem kurzen Stamm in der Mitte.",
@@ -264,15 +264,15 @@
     "openingSoon": "Der WITD-Community-Bereich öffnet bald.",
     "alreadyOwn": "Besitzen Sie schon ein Stück?",
     "verifyPurchase": "Verifizieren Sie Ihren Kauf",
-    "soonBody": "Ein eigener Ort, um Menschen zu treffen, die denken wie du, ist in Arbeit.",
-    "waitlistBody": "Ein eigener Ort, um Menschen zu treffen, die denken wie du, ist in Arbeit. Hinterlass deine E-Mail und wir schreiben dir, wenn er öffnet.",
+    "soonBody": "Ein eigener Ort, um Menschen zu treffen, die denken wie Sie, ist in Arbeit.",
+    "waitlistBody": "Ein eigener Ort, um Menschen zu treffen, die denken wie Sie, ist in Arbeit. Hinterlassen Sie Ihre E-Mail und wir schreiben Ihnen, wenn er öffnet.",
     "joinWaitlist": "Auf die Warteliste",
-    "waitlistDone": "Du stehst auf der Liste. Wir schreiben dir, wenn es losgeht.",
-    "waitlistNote": "Damit abonnierst du auch den WITD-Newsletter. Du kannst dich jederzeit abmelden.",
+    "waitlistDone": "Sie stehen auf der Liste. Wir schreiben Ihnen, wenn es losgeht.",
+    "waitlistNote": "Damit abonnieren Sie auch den WITD-Newsletter. Sie können sich jederzeit abmelden.",
     "liveTitle": "Der Community-Bereich ist offen.",
     "liveBody": "Er ist für alle, die ein WITD-Teil besitzen. Bestellnummer und E-Mail genügen.",
     "enterWithOrder": "Mit Bestellung eintreten",
-    "insideNow": "Was dich erwartet",
+    "insideNow": "Was Sie erwartet",
     "insideLater": "Was wir dort planen",
     "benefits": {
       "early": "Früher Zugang zu neuen Kollektionen und limitierten Teilen.",
@@ -380,7 +380,8 @@
       "founders_choice": "Wahl des Gründers",
       "signature": "Signature",
       "featured": "Im Fokus"
-    }
+    },
+    "notifyMeNote": "Wir nutzen die Adresse nur für diese eine E-Mail und löschen sie danach."
   },
   "home": {
     "newDrop": "Neue Kollektion",
@@ -412,10 +413,10 @@
     "peopleAlt": "WITD, getragen von {{name}}"
   },
   "ideaQuest": {
-    "connectAllDots": "Verbinde alle Punkte",
-    "youGot": "Du hast",
-    "offFirstOrder": "+{{percent}}% auf deine erste Bestellung",
-    "unlocking": "Dein Code wird freigeschaltet…",
+    "connectAllDots": "Verbinden Sie alle Punkte",
+    "youGot": "Sie haben",
+    "offFirstOrder": "+{{percent}}% auf Ihre erste Bestellung",
+    "unlocking": "Ihr Code wird freigeschaltet…",
     "offUnlocked": "{{percent}}% freigeschaltet — zum Kopieren tippen",
     "copied": "Kopiert!",
     "couldNotReachServer": "Server konnte nicht erreicht werden",
@@ -435,6 +436,8 @@
       "accountInfoBody": "— E-Mail und ein gehashtes Passwort, wenn Sie ein Konto erstellen, sowie Vorname, Nachname und Alter, wenn Sie diese hinzufügen möchten. Nichts davon ist für den Checkout erforderlich; der Gast-Checkout ist die Standardoption.",
       "paymentInfoLabel": "Zahlungsinformationen",
       "paymentInfoBody": "— wir sehen oder speichern Ihre Kartendaten niemals. Die Zahlung wird von unserem Zahlungsdienstleister abgewickelt; wir erhalten nur die Bestätigung, dass eine Zahlung erfolgreich war.",
+      "restockLabel": "Benachrichtigung bei Verfügbarkeit",
+      "restockBody": "— wenn Sie erfahren möchten, wann ein ausverkauftes Teil wieder da ist, speichern wir Ihre E-Mail und das Teil, bis diese eine Nachricht verschickt ist. Danach löschen wir beides.",
       "discordLabel": "Discord (optional)",
       "discordBody": "— wenn Sie Discord verbinden, um den Community-Zugang zu verifizieren, erhalten wir Ihre Discord-Benutzer-ID und die Bestätigung, dass Sie die entsprechende Rolle besitzen. Wir lesen weder Ihre Nachrichten noch Ihre Server-Aktivität.",
       "cookiesLabel": "Website-Cookies",
@@ -548,8 +551,8 @@
     "errorMissingParams": "Beim Zurückkehren von Discord ist ein Fehler aufgetreten. Bitte versuchen Sie es erneut.",
     "errorGeneric": "Etwas ist schiefgelaufen.",
     "errorGenericRetry": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut.",
-    "errorAlreadyUsed": "Diese Bestellung hat die Tür schon einmal geöffnet. Wenn du das nicht warst, schreib uns.",
-    "errorNotOpen": "Dein Kauf ist bestätigt, aber der Bereich ist noch nicht offen. Schau später wieder vorbei.",
+    "errorAlreadyUsed": "Diese Bestellung hat die Tür schon einmal geöffnet. Wenn Sie das nicht waren, schreiben Sie uns.",
+    "errorNotOpen": "Ihr Kauf ist bestätigt, aber der Bereich ist noch nicht offen. Schauen Sie später wieder vorbei.",
     "errorTooMany": "Zu viele Versuche. Bitte in ein paar Minuten erneut versuchen.",
     "errorTooLate": "Die Frist, mit dieser Bestellung beizutreten, ist abgelaufen."
   },
@@ -562,7 +565,7 @@
     "cartTitle": "Warenkorb | WITD",
     "checkoutTitle": "Kasse | WITD",
     "communityTitle": "Community | WITD",
-    "communityDescription": "Die WITD-Community: ein Ort für Menschen, die genauer auf ihr eigenes Leben achten. Trag dich in die Warteliste ein.",
+    "communityDescription": "Die WITD-Community: ein Ort für Menschen, die genauer auf ihr eigenes Leben achten. Tragen Sie sich in die Warteliste ein.",
     "privacyTitle": "Datenschutzerklärung | WITD",
     "privacyDescription": "Was WITD erfasst, wenn Sie wakeinthedream.com nutzen, warum, und mit wem es geteilt wird.",
     "termsTitle": "Nutzungsbedingungen | WITD",
@@ -573,7 +576,7 @@
     "searchTitle": "Suche | WITD",
     "shopTitle": "Shop: Hoodies, T-Shirts mit Print & Streetwear | WITD",
     "shopDescription": "T-Shirts, Hoodies, Jogginghosen und Accessoires für alle, die im Traum wach sind.",
-    "verifyPurchaseTitle": "Verifiziere deinen Kauf | WITD",
+    "verifyPurchaseTitle": "Verifizieren Sie Ihren Kauf | WITD",
     "meaningTitle": "Nach Bedeutung | WITD",
     "meaningDescription": "Erwachen, Freiheit, Zeit, Illusion, Einheit. Finden Sie WITD-Stücke nach der Idee dahinter.",
     "discoverTitle": "Finden Sie Ihr Stück | WITD",

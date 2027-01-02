@@ -13,6 +13,7 @@ export function localizedProductText(product: Product, locale: Locale) {
   return {
     name: tr?.name || product.name,
     description: tr?.description || product.description,
+    idea: tr?.idea || product.idea,
   }
 }
 
@@ -118,6 +119,7 @@ export interface PlainContent {
   text?: string
   image?: { url: string; alt: string }
   lines?: string[]
+  sections?: { heading?: string; text: string }[]
   links: { name: string; url: string; note?: string }[]
 }
 
@@ -172,7 +174,7 @@ function withBody(html: string, page: PageMeta): string {
   return extra.length > 0 ? html.replace('<div id="root"></div>', (root) => [root, ...extra].join('\n    ')) : html
 }
 
-function plainHtml({ heading, text, image, lines, links }: PlainContent): string {
+function plainHtml({ heading, text, image, lines, sections, links }: PlainContent): string {
   const item = (l: PlainContent['links'][number]) =>
     `<li><a href="${escapeHtml(l.url)}">${escapeHtml(l.name)}</a>${l.note ? ` ${escapeHtml(l.note)}` : ''}</li>`
   return [
@@ -181,6 +183,7 @@ function plainHtml({ heading, text, image, lines, links }: PlainContent): string
     ...(lines ?? []).map((l) => `<p>${escapeHtml(l)}</p>`),
     ...(text ? [`<p>${escapeHtml(text)}</p>`] : []),
     ...(image ? [`<img src="${escapeHtml(image.url)}" alt="${escapeHtml(image.alt)}" width="400" height="500" />`] : []),
+    ...(sections ?? []).map((s) => `${s.heading ? `<h2>${escapeHtml(s.heading)}</h2>` : ''}${s.text.split(/\n{2,}/).map((p) => `<p>${escapeHtml(p)}</p>`).join('')}`),
     `<ul>${links.map(item).join('')}</ul>`,
     '</main></noscript>',
   ].join('')

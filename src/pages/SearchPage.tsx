@@ -93,7 +93,10 @@ export default function SearchPage() {
         ) : loading ? (
           <ProductGridSkeleton count={8} />
         ) : found ? (
-          <ProductGrid products={results} priorityCount={4} onSelect={() => trackEvent('select_item', 'search')} />
+          <>
+            <h2 className="sr-only">{t('nav.shop')}</h2>
+            <ProductGrid products={results} priorityCount={4} onSelect={() => trackEvent('select_item', 'search')} />
+          </>
         ) : (
           <Suggestions />
         )}

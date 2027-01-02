@@ -161,7 +161,7 @@ in from user-reported issues, all pushed and confirmed live:
   `scripts/build_ready_photos.py`. Run it after adding pieces or photos: a photo without a ready file still works, but
   the small live server has to fetch and convert it while the shopper waits, 2-7 s when several are asked for at once
   (measured 2026-12-31). Phones get the 900 px file, the 1400 px one comes with zooming (ready-made only for the photos a page opens with), and the gallery fetches the
-  other colors' photos ahead of time (`useOtherColors`).
+  other colors' photos once the swatches come into view (`useOtherColors`).
 - **Garment photos are cut tight**, so anything that shows one uses the `photo-air` class (src/styles/index.css) for
   an even margin. Photos on a model don't get it. A new color without its own photo on a model borrows the closest color's,
   with "Shown in …" on it (`otherColor`, src/lib/productPhotos.ts).
@@ -217,6 +217,19 @@ in from user-reported issues, all pushed and confirmed live:
   approval in Admin > Reviews. The rating in structured data is counted from approved ones only. Never write one ourselves.
 - **More views and videos of a piece**, and how long a purchase opens the community, are in Admin > Content (`media`, `communityAccess`).
 - **Placeholders keep the real height** (`ProductDetailSkeleton`, the story on About): shorter than the screen, and the footer jumps.
+- **Page text without scripts** (2027-01-02): `src/lib/plainPages.ts` writes the words of About, Help, legal, community and home,
+  and what each piece is made of, into `dist/seo/*.json` at build time; the server puts them in `<noscript>`. A new section on
+  one of those pages belongs there too. `/shop?page=N` has its own canonical; filters keep the plain one.
+- Security headers are in `server/src/lib/securityHeaders.ts`. A wrong option there stops the server at startup, which unit
+  tests of other files don't show: start the built server once before a release.
+- **Back in stock** (2027-01-02): "Notify me" on a sold-out piece saves the address (`server/src/routes/restock.ts`, table
+  `restock_requests`). Saving the piece as in stock in the admin panel sends each of them one email and deletes the address
+  (`server/src/lib/restock.ts`). Changing availability in the database by hand sends nothing.
+- **A tap must show within 200 ms on a slow phone.** What made it slow was redrawing things that hadn't changed: every component reads
+  the language from one place (`src/context/LocaleContext.tsx`), cards and the product page use `useAddToCart`, not `useCart`,
+  and the shop's grid follows the filters a moment later (`useDeferredValue` in `Catalog.tsx`).
+- The page uses the whole iPhone screen (`viewport-fit=cover`), so anything fixed to an edge needs `env(safe-area-inset-*)`.
+  Form fields are 16 px or larger: below that an iPhone zooms the page on tap.
 - Check types with `npx tsc -b`: a plain `tsc --noEmit` reads an old copy of `types/product.ts` and reports false errors.
 - **"View artwork"** shows web copies of the prints (`public/assets/artwork`, `scripts/build_artwork.py`, list in
   `src/data/artwork.json`). The words on each print are in `src/data/printedWords.json`: search finds them, screen readers read them.

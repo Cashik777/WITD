@@ -22,6 +22,10 @@ export interface SeoStrings {
   themes: Record<string, { name: string; body: string }>
   categories: Record<string, string>
   quiz?: { shareText: string; wear: Record<string, string> }
+  // What the pages say, and what each piece is made of (src/lib/plainPages.ts).
+  pages?: Record<string, { heading?: string; text: string }[]>
+  specs?: Record<string, string[]>
+  care?: string
 }
 
 const cache = new Map<string, SeoStrings | null>()

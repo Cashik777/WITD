@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react'
 import { readFileSync } from 'fs'
 import path from 'path'
 import { PLACED_SLUGS, garmentSpec } from './src/lib/garmentSpecs'
+import { plainPages, plainSpecs } from './src/lib/plainPages'
 import { productThemes } from './src/lib/themes'
 
 const LOCALES = ['en', 'fr', 'de', 'es']
@@ -56,6 +57,9 @@ function seoStrings(): Plugin {
             ),
             shop: { title: all.shop.title, subtitle: all.shop.subtitle },
             categories: Object.fromEntries(Object.entries(CATEGORY_KEYS).map(([name, key]) => [name, all.filters[key]])),
+            pages: plainPages(all),
+            specs: plainSpecs(all),
+            care: all.specs.care,
             quiz: {
               shareText: all.quiz.shareText,
               wear: Object.fromEntries(Object.entries(all.quiz.wear as Record<string, { as: string }>).map(([id, w]) => [id, w.as])),

@@ -380,7 +380,8 @@
       "founders_choice": "Elección del fundador",
       "signature": "Signature",
       "featured": "Destacado"
-    }
+    },
+    "notifyMeNote": "Usamos la dirección solo para este correo y luego la borramos."
   },
   "home": {
     "newDrop": "Nueva Colección",
@@ -435,6 +436,8 @@
       "accountInfoBody": "— correo electrónico y una contraseña cifrada si creas una cuenta, además de nombre, apellido y edad si decides añadirlos. Nada de esto es obligatorio para pagar; la compra como invitado es la opción predeterminada.",
       "paymentInfoLabel": "Información de pago",
       "paymentInfoBody": "— nunca vemos ni almacenamos los datos de tu tarjeta. El pago lo gestiona nuestro procesador de pagos; solo recibimos la confirmación de que un pago se realizó correctamente.",
+      "restockLabel": "Avisos de reposición",
+      "restockBody": "— si pides que te avisemos cuando vuelva una prenda agotada, guardamos tu correo y la prenda hasta enviar ese único mensaje y luego borramos ambos.",
       "discordLabel": "Discord (opcional)",
       "discordBody": "— si conectas Discord para verificar el acceso a la comunidad, recibimos tu ID de usuario de Discord y la confirmación de que tienes el rol correspondiente. No leemos tus mensajes ni tu actividad en el servidor.",
       "cookiesLabel": "Cookies del sitio",

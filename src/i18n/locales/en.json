@@ -380,7 +380,8 @@
       "founders_choice": "Founder's Choice",
       "signature": "Signature",
       "featured": "Featured"
-    }
+    },
+    "notifyMeNote": "We use the address for this one email, then delete it."
   },
   "home": {
     "newDrop": "New Drop",
@@ -435,6 +436,8 @@
       "accountInfoBody": "— email and a hashed password if you create an account, plus first name, last name, and age if you choose to add them. None of this is required to check out; guest checkout is the default.",
       "paymentInfoLabel": "Payment info",
       "paymentInfoBody": "— we never see or store your card details. Payment is handled by our payment processor; we only receive confirmation that a payment succeeded.",
+      "restockLabel": "Restock emails",
+      "restockBody": "— if you ask to be told when a sold-out piece is back, we keep your email and the piece until that one message is sent, then delete both.",
       "discordLabel": "Discord (optional)",
       "discordBody": "— if you connect Discord to verify community access, we receive your Discord user ID and confirmation that you hold the relevant role. We don't read your messages or server activity.",
       "cookiesLabel": "Site cookies",

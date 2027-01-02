@@ -57,6 +57,9 @@ export function Privacy() {
           <span className="text-paper/85">{t('legal.privacy.reviewsLabel')}</span> {t('legal.privacy.reviewsBody')}
         </p>
         <p>
+          <span className="text-paper/85">{t('legal.privacy.restockLabel')}</span> {t('legal.privacy.restockBody')}
+        </p>
+        <p>
           <span className="text-paper/85">{t('legal.privacy.discordLabel')}</span> {t('legal.privacy.discordBody')}
         </p>
         <p>

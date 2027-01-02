@@ -11,5 +11,5 @@
     "baseUrl": ".",
     "paths": { "@/*": ["src/*"] }
   },
-  "include": ["vite.config.ts", "src/lib/garmentSpecs.ts", "src/lib/themes.ts", "src/types/product.ts"]
+  "include": ["vite.config.ts", "src/lib/garmentSpecs.ts", "src/lib/plainPages.ts", "src/lib/format.ts", "src/lib/store.ts", "src/data/help.ts", "src/lib/themes.ts", "src/types/product.ts"]
 }

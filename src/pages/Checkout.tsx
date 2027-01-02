@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { LL } from '@/components/LL'
 import { track, trackEvent } from '@/lib/track'
 import { adEvent } from '@/lib/adEvents'
@@ -21,12 +21,18 @@ function CheckoutSteps({ current }: { current: number }) {
     <ol className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs tracking-wide sm:tracking-widest uppercase mb-10">
       {steps.map((step, i) => (
         <li key={step} className="flex items-center gap-2">
-          <span className={i <= current ? 'text-paper' : 'text-mist/50'}>{step}</span>
-          {i < steps.length - 1 && <span className="text-mist/30">&rarr;</span>}
+          <span className={i <= current ? 'text-paper' : 'text-mist'} aria-current={i === current ? 'step' : undefined}>{step}</span>
+          {i < steps.length - 1 && <span aria-hidden="true" className="text-mist/50">&rarr;</span>}
         </li>
       ))}
     </ol>
   )
+}
+
+// Enter after a code must not open the payment page: the discount is worked out
+// right here first.
+const keepOnPage = (e: KeyboardEvent) => {
+  if (e.key === 'Enter') e.preventDefault()
 }
 
 // What the server may answer instead of a payment page (`code` in
@@ -60,6 +66,8 @@ export default function Checkout() {
   const [welcomeCouponCode, setWelcomeCouponCode] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [emailError, setEmailError] = useState(false)
+  const emailField = useRef<HTMLInputElement>(null)
   const [summaryOpen, setSummaryOpen] = useState(false)
   const [discountPercentOff, setDiscountPercentOff] = useState(0)
   const [couponError, setCouponError] = useState<string | null>(null)
@@ -173,9 +181,12 @@ export default function Checkout() {
 
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
 
-  const handleCheckout = async () => {
+  const handleCheckout = async (e: FormEvent) => {
+    e.preventDefault()
+    if (loading) return
     if (!emailValid) {
-      setError(t('checkout.enterValidEmail'))
+      setEmailError(true)
+      emailField.current?.focus()
       return
     }
     setLoading(true)
@@ -241,6 +252,8 @@ export default function Checkout() {
 
       <div className="md:hidden mb-8 border border-line">
         <button
+          type="button"
+          aria-expanded={summaryOpen}
           onClick={() => setSummaryOpen((o) => !o)}
           className="w-full flex items-center justify-between gap-4 text-left px-4 py-3.5 text-xs tracking-widest uppercase text-paper"
         >
@@ -285,41 +298,62 @@ export default function Checkout() {
       </div>
 
       <div className="grid md:grid-cols-[1fr_400px] gap-12">
-        <div>
-          <label className="block text-xs tracking-widest uppercase text-paper mb-3">{t('checkout.email')}</label>
+        <form onSubmit={handleCheckout} noValidate>
+          <label htmlFor="checkout-email" className="block text-xs tracking-widest uppercase text-paper mb-3">{t('checkout.email')}</label>
           <input
+            ref={emailField}
+            id="checkout-email"
             type="email"
+            autoComplete="email"
+            aria-required="true"
+            aria-invalid={emailError && !emailValid}
+            aria-describedby="checkout-email-note"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             readOnly={Boolean(accountEmail)}
             placeholder={t('product.emailPlaceholder')}
-            className={`w-full bg-transparent border border-mist/50 focus:border-paper px-4 py-3 text-sm text-paper placeholder:text-mist outline-none transition-colors ${accountEmail ? 'opacity-70 cursor-not-allowed' : ''}`}
+            className={`w-full bg-transparent border border-mist/50 focus:border-paper px-4 py-3 text-base text-paper placeholder:text-mist outline-none transition-colors ${accountEmail ? 'opacity-70 cursor-not-allowed' : ''}`}
           />
           {accountEmail && <p className="mt-2 text-xs text-mist">{t('checkout.usingAccountEmail')}</p>}
+          <div id="checkout-email-note" role="alert">
+            {emailError && !emailValid && <p className="mt-2 text-sm text-[#D98A72]">{t('checkout.enterValidEmail')}</p>}
+          </div>
 
-          <label className="block text-xs tracking-widest uppercase text-paper mb-3 mt-6">{t('checkout.couponCode')}</label>
+          <label htmlFor="checkout-coupon" className="block text-xs tracking-widest uppercase text-paper mb-3 mt-6">{t('checkout.couponCode')}</label>
           <input
+            id="checkout-coupon"
             type="text"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            onKeyDown={keepOnPage}
+            aria-describedby="checkout-coupon-note"
             value={couponCode}
             onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
             placeholder={t('checkout.optional')}
-            className="w-full bg-transparent border border-mist/50 focus:border-paper px-4 py-3 text-sm text-paper placeholder:text-mist outline-none transition-colors tracking-widest"
+            className="w-full bg-transparent border border-mist/50 focus:border-paper px-4 py-3 text-base text-paper placeholder:text-mist outline-none transition-colors tracking-widest"
           />
-          {couponError && <p className="mt-2 text-xs text-paper/70">{couponError}</p>}
+          <div id="checkout-coupon-note" role="status">{couponError && <p className="mt-2 text-sm text-[#D98A72]">{couponError}</p>}</div>
 
           {/* A separate slot, not a second line in the same box — this code
               and the one above stack on a first order (one of each kind;
               see server/src/routes/checkout.ts), so each needs its own
               field rather than forcing one box to hold two codes. */}
-          <label className="block text-xs tracking-widest uppercase text-paper mb-3 mt-6">{t('checkout.welcomeCouponCode')}</label>
+          <label htmlFor="checkout-welcome" className="block text-xs tracking-widest uppercase text-paper mb-3 mt-6">{t('checkout.welcomeCouponCode')}</label>
           <input
+            id="checkout-welcome"
             type="text"
+            autoComplete="off"
+            autoCapitalize="characters"
+            spellCheck={false}
+            onKeyDown={keepOnPage}
+            aria-describedby="checkout-welcome-note"
             value={welcomeCouponCode}
             onChange={(e) => setWelcomeCouponCode(e.target.value.toUpperCase())}
             placeholder={t('checkout.optional')}
-            className="w-full bg-transparent border border-mist/50 focus:border-paper px-4 py-3 text-sm text-paper placeholder:text-mist outline-none transition-colors tracking-widest"
+            className="w-full bg-transparent border border-mist/50 focus:border-paper px-4 py-3 text-base text-paper placeholder:text-mist outline-none transition-colors tracking-widest"
           />
-          {welcomeCouponError && <p className="mt-2 text-xs text-paper/70">{welcomeCouponError}</p>}
+          <div id="checkout-welcome-note" role="status">{welcomeCouponError && <p className="mt-2 text-sm text-[#D98A72]">{welcomeCouponError}</p>}</div>
 
           <p className="mt-3 text-xs text-mist leading-relaxed">{t('checkout.securityNote')}</p>
 
@@ -333,13 +367,13 @@ export default function Checkout() {
           )}
 
           <button
-            onClick={handleCheckout}
-            disabled={loading || !emailValid}
+            type="submit"
+            disabled={loading}
             className="mt-8 w-full md:w-auto px-10 py-4 bg-paper text-black text-xs tracking-widest uppercase hover:bg-white transition-colors disabled:opacity-50"
           >
             {loading ? t('checkout.redirecting') : t('checkout.continueToPayment')}
           </button>
-        </div>
+        </form>
 
         <div className="hidden md:block border border-line p-6 h-fit space-y-4">
           <h2 className="text-xs tracking-widest uppercase text-paper">{t('cart.orderSummary')}</h2>

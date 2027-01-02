@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import type { Product, SortOption } from '@/types/product'
 import { ProductGrid, ProductGridSkeleton, ProductsLoadError } from './ProductGrid'
@@ -11,6 +11,7 @@ import { ChevronDown, CloseIcon } from './icons'
 import { LL } from './LL'
 import { useProducts } from '@/hooks/useProducts'
 import { useLocale } from '@/hooks/useLocale'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { useDropdown } from '@/hooks/useDropdown'
 import { useSortLabels } from '@/hooks/useSortLabels'
 import { useFilterLabels } from '@/hooks/useFilterLabels'
@@ -73,7 +74,6 @@ export function Catalog({ products, basePath, pathCategory, lockedGroups = [], l
   )
   const totalPages = Math.max(1, Math.ceil(result.length / PAGE_SIZE))
   const page = Math.min(state.page, totalPages)
-  const shown = result.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   // Refining replaces the current history entry: "back" leaves the shop in
   // one step instead of undoing checkboxes one at a time.
@@ -109,7 +109,29 @@ export function Catalog({ products, basePath, pathCategory, lockedGroups = [], l
     .flatMap((group) => filters[group].map((value) => ({ group, value })))
   const clearAll = () => go({ filters: emptyFilters })
   const clearFilters = () => go({ filters: { ...emptyFilters, category: inTabs ? filters.category : [] } })
-  const colorFor = (product: Product) => colorForFamilies(product, filters.color)
+  const beside = useMediaQuery('(min-width: 1024px)')
+
+  // The pieces follow a moment after the tap that changed them: the tick, the
+  // count and the chips show first, however many cards there are to draw.
+  const plain = basePath === '/shop' && page === 1 && chips.length === 0
+  const wanted = useMemo(
+    () => ({ shown: result.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE), colors: filters.color, plain }),
+    [result, page, filters.color, plain]
+  )
+  const settled = useDeferredValue(wanted)
+  const cards = settled.shown.length > 0 ? settled : wanted
+  const grid = useMemo(
+    () => (
+      <ProductGrid
+        products={cards.shown}
+        priorityCount={4}
+        colorFor={(product) => colorForFamilies(product, cards.colors)}
+        onSelect={() => trackEvent('select_item', listName)}
+        insert={cards.plain ? <QuizStrip /> : undefined}
+      />
+    ),
+    [cards, listName]
+  )
 
   if (error) return <ProductsLoadError />
 
@@ -200,7 +222,7 @@ export function Catalog({ products, basePath, pathCategory, lockedGroups = [], l
         className="mt-8 lg:mt-10 grid grid-cols-[minmax(0,1fr)] lg:grid-cols-[220px_minmax(0,1fr)] gap-12 scroll-mt-32 outline-none"
       >
         <aside className="hidden lg:block" aria-label={t('filters.filter')}>
-          {!loading && <FilterPanel products={products} filters={filters} groups={groups} toggleFilter={toggleFilter} />}
+          {!loading && beside && <FilterPanel products={products} filters={filters} groups={groups} toggleFilter={toggleFilter} />}
         </aside>
 
         <div>
@@ -228,13 +250,7 @@ export function Catalog({ products, basePath, pathCategory, lockedGroups = [], l
           ) : (
             <>
               <h2 className="sr-only">{t('footer.allProducts')}</h2>
-              <ProductGrid
-                products={shown}
-                priorityCount={4}
-                colorFor={colorFor}
-                onSelect={() => trackEvent('select_item', listName)}
-                insert={basePath === '/shop' && page === 1 && chips.length === 0 ? <QuizStrip /> : undefined}
-              />
+              {grid}
               <Pagination page={page} totalPages={totalPages} onChange={setPage} />
             </>
           )}

@@ -7,7 +7,8 @@ import de from '@/i18n/locales/de.json'
 import es from '@/i18n/locales/es.json'
 import { localizePath } from './locale'
 import { cartSuggestions } from './recommendations'
-import { CONTACT_EMAIL, amountToFreeShipping, calculateShipping, shippingPolicy } from './store'
+import { CONTACT_EMAIL, amountToFreeShipping, calculateShipping, shippingPolicy, socialLinks } from './store'
+import page from '../../index.html?raw'
 import { photoSrcSet, productImage } from './productImage'
 import { CONTACT_EMAIL as SERVER_CONTACT } from '../../server/src/lib/contact'
 import { photoFile } from '../../server/src/lib/photoFile'
@@ -92,5 +93,12 @@ describe('what the page and the server both have to know', () => {
 
   it('is one contact address', () => {
     expect(SERVER_CONTACT).toBe(CONTACT_EMAIL)
+  })
+})
+
+describe('social links', () => {
+  it('are the same in the footer and in what search engines are told', () => {
+    const sameAs = JSON.parse(`[${/"sameAs": \[([^\]]*)\]/.exec(page)?.[1]}]`)
+    expect([...sameAs].sort()).toEqual(socialLinks.map((s) => s.href).sort())
   })
 })

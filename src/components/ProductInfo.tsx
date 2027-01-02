@@ -71,7 +71,7 @@ export function ProductInfo({ product, purchase, onOpenGuide }: ProductInfoProps
         <div className="mt-8">
           <p className="text-xs tracking-widest uppercase text-paper mb-2">{t('product.notifyMe')}</p>
           <p className="text-sm text-mist">{t('product.notifyMeBody', { name })}</p>
-          <NotifyMeForm productName={name} />
+          <NotifyMeForm key={product.id} productId={product.id} productName={name} />
         </div>
       ) : (
         <>
